@@ -28,7 +28,7 @@ async function runAutomation(manual: boolean) {
       await sql.query("UPDATE blog_automation_settings SET enabled=CASE WHEN $2 THEN enabled ELSE FALSE END,keyword_index=$1,locked_until=NULL,next_run_at=CASE WHEN $2 THEN next_run_at ELSE NULL END,last_status='completed',last_message='Tüm kelimeler tamamlandı.',updated_at=NOW() WHERE id=1", [index, manual]);
       return NextResponse.json({ ok: true, message: "Tamamlandı" });
     }
-    const pages = await Promise.all(urls.map(async (url) => {
+    const pageResults = await Promise.allSettled(urls.map(async (url) => {
       const u = new URL(url);
       if (!["http:", "https:"].includes(u.protocol) || !/^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(u.hostname) || u.hostname === "localhost" || u.hostname.endsWith(".local")) throw new Error("Rakip URL geçersiz.");
       const res = await fetch(url, { signal: AbortSignal.timeout(18000), redirect: "follow", headers: { "User-Agent": "Mozilla/5.0 (compatible; AntalyaBlogResearch/1.0)" } });
@@ -40,6 +40,8 @@ async function runAutomation(manual: boolean) {
       const text = html.replace(/<script[^>]*>[\s\S]*?<\/script>|<style[^>]*>[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;|&amp;/g, " ").replace(/\s+/g, " ").slice(0, 2500);
       return "Rakip: " + (titleMatch ? titleMatch[1] : u.hostname) + "\n" + text;
     }));
+    const pages = pageResults.filter((item): item is PromiseFulfilledResult<string> => item.status === "fulfilled").map(item => item.value);
+    if (pages.length < 3) throw new Error(`Rakip sayfaların yalnızca ${pages.length}/5 tanesi okunabildi. En az 3 açık rakip bağlantısı gerekli; URL’leri kontrol et.`);
     const research = pages.join("\n\n---\n\n");
     const ai = await fetch("https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -49,11 +51,21 @@ async function runAutomation(manual: boolean) {
       ] }),
       signal: AbortSignal.timeout(90000)
     });
-    if (!ai.ok) throw new Error("Ücretsiz AI servisi yanıt vermedi: " + ai.status);
+    if (!ai.ok) {
+      const detail = (await ai.text()).slice(0, 180);
+      throw new Error(`Ücretsiz AI servisi yanıt vermedi (${ai.status}). ${detail}`);
+    }
     const data: any = await ai.json();
     const raw = data.choices?.[0]?.message?.content;
     if (typeof raw !== "string" || !raw.trim()) throw new Error("Ücretsiz AI servisi boş içerik döndürdü.");
-    const article = JSON.parse(raw);
+    const cleaned = raw.replace(/<think>[\\s\\S]*?<\\/think>/gi, "").replace(/^\\s*\\x60{3}(?:json)?\\s*/i, "").replace(/\\s*\\x60{3}\\s*$/, "").trim();
+    let article: any;
+    try { article = JSON.parse(cleaned); }
+    catch {
+      const first = cleaned.indexOf("{"); const last = cleaned.lastIndexOf("}");
+      if (first < 0 || last <= first) throw new Error("AI yanıtı geçerli JSON içermiyor.");
+      article = JSON.parse(cleaned.slice(first, last + 1));
+    }
     const title = String(article.title || "").slice(0, 180);
     const content = String(article.content || "").replace(/^#\s+.*(?:\r?\n)+/, "").slice(0, 18000);
     if (!title || content.length < 600 || /\b(escort|fuhuş|seks|sex|cinsel hizmet|yetişkin ilan)\b/i.test(keyword + title + content)) throw new Error("İçerik yayın kalite kontrolünden geçemedi.");
@@ -67,6 +79,7 @@ async function runAutomation(manual: boolean) {
     return NextResponse.json({ ok: true, keyword, url: postUrl, completed: done });
   } catch (error) {
     const message = error instanceof Error ? error.message.slice(0, 300) : "Otomasyon başarısız.";
+    console.error("[blog-automation]", manual ? "manual" : "scheduled", message);
     try { await sql.query("UPDATE blog_automation_settings SET locked_until=NULL,last_run_at=NOW(),next_run_at=CASE WHEN $2 THEN next_run_at ELSE NOW()+(interval_minutes*INTERVAL '1 minute') END,last_status='error',last_message=$1 WHERE id=1", [message, manual]); } catch {}
     return NextResponse.json({ ok: false, error: message }, { status: 500 });
   }
