@@ -37,7 +37,7 @@ export async function GET(request: Request) {
     const ai = await fetch("https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ model: "Qwen3-32B", temperature: 0.55, max_tokens: 3500, response_format: { type: "json_object" }, messages: [
-        { role: "system", content: "Türkçe şehir rehberi SEO editörüsün. Sadece gezi, kültür, yemek, doğa, tarih, ulaşım ve genel şehir yaşamı yaz. Yetişkin hizmeti, eskort, cinsel hizmet, flört, ilan tanıtımı veya ticari hizmet yazma. Rakipleri analiz et ama kopyalama. 650-850 kelime, H1, 4-6 H2, kısa paragraflar, 3 SSS ve sonuç yaz. Ana kelimeyi doğal kullan, tekrar yapma, bilgi uydurma. Görsel üretme. JSON: {\\"title\\":\\"\\",\\"excerpt\\":\\"\\",\\"seo_title\\":\\"\\",\\"seo_description\\":\\"\\",\\"content\\":\\"\\",\\"keywords\\":[]}." },
+        { role: "system", content: "Türkçe şehir rehberi SEO editörüsün. Sadece gezi, kültür, yemek, doğa, tarih, ulaşım ve genel şehir yaşamı hakkında özgün, doğru ve SEO uyumlu içerik yaz. Yetişkin hizmeti, eskort, cinsel hizmet, flört, ilan tanıtımı veya ticari hizmet yazma. Rakipleri analiz et ama kopyalama. 650-850 kelime, H1, 4-6 H2, kısa paragraflar, 3 SSS ve sonuç yaz. Ana kelimeyi doğal kullan, tekrar yapma, bilgi uydurma. Görsel üretme. Başlık, özet, SEO başlığı, SEO açıklaması, içerik ve anahtar kelimeler alanlarını içeren geçerli bir JSON nesnesi döndür." },
         { role: "user", content: "Anahtar kelime: " + keyword + ". Bölge Antalya. Beş rakibin konu başlıklarını, arama niyetini ve eksiklerini analiz ederek özgün blog yaz: " + research }
       ] })
     });
