@@ -608,12 +608,12 @@ body,.portal{max-width:100%;overflow-x:clip}
 
 
 /* Homepage polish: pulse the existing ad link color and slightly shorten the top header */
-@keyframes post-ad-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: .42; }
+@keyframes post-ad-text-glow {
+  0%, 100% { text-shadow: 0 0 0 transparent; transform:scale(1); }
+  50% { text-shadow: 0 0 9px currentColor, 0 0 16px currentColor; transform:scale(1.012); }
 }
 .post-ad {
-  animation: post-ad-pulse 1.25s ease-in-out infinite;
+  animation: post-ad-text-glow 1.6s ease-in-out infinite;
 }
 .site-header,
 .site-header .icon-button {
