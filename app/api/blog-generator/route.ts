@@ -132,12 +132,12 @@ export async function POST(request: NextRequest) {
     if (topic.length < 3) return NextResponse.json({ error: "En az 3 karakterlik bir anahtar kelime gir." }, { status: 400 });
     if (!competitorUrls.length) return NextResponse.json({ error: "Araştırma için en az bir rakip site bağlantısı gir." }, { status: 400 });
 
-    const normalized = [...new Set(competitorUrls.map((value: string) => {
+    const normalized: string[] = [...new Set<string>(competitorUrls.map((value: string) => {
       const withProtocol = /^https:\/\//i.test(value) ? value : "https://" + value;
       if (!isPublicWebUrl(withProtocol)) throw new Error("Geçersiz veya güvenli olmayan site adresi: " + value);
       return withProtocol;
     }))];
-    const settled = await Promise.allSettled(normalized.map(researchCompetitor));
+    const settled = await Promise.allSettled(normalized.map((url: string) => researchCompetitor(url)));
     const sources = settled.flatMap((item) => item.status === "fulfilled" ? [item.value] : []);
     if (!sources.length) {
       const firstError = settled.find((item): item is PromiseRejectedResult => item.status === "rejected");
