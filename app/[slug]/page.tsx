@@ -29,65 +29,78 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
   return (
     <main className="detail-page">
       <header className="detail-header">
-        <Link href="/" className="detail-brand" aria-label="Antalya Vitrin ana sayfa">
-          <span className="detail-brand-mark">A</span><span>ANTALYA<span className="detail-brand-dot">.</span></span>
-        </Link>
-        <span className="detail-header-note">PROFİL VİTRİNİ</span>
-        <span className="detail-age-mark">18+</span>
+        <div className="detail-header-inner">
+          <Link href="/" className="detail-brand" aria-label="Antalya Vitrin ana sayfa">
+            <span className="detail-brand-mark">AV</span>
+            <span className="detail-brand-name">ANTALYA <b>VİTRİN</b></span>
+          </Link>
+          <Link href="/" className="detail-header-back"><ArrowLeft size={17} /> İlanlara dön</Link>
+        </div>
       </header>
 
       <div className="detail-container">
         <nav className="detail-breadcrumb" aria-label="Sayfa yolu">
-          <Link href="/"><ArrowLeft size={16} /> Tüm ilanlar</Link>
-          <span>/</span><span>{item.area}</span><span>/</span><strong>{item.name}</strong>
+          <Link href="/">Ana sayfa</Link><span>/</span><span>{item.area}</span><span>/</span><strong>{item.name}</strong>
         </nav>
 
         <article className="detail-card">
-          <div className="detail-gallery-wrap">
-            <div className="detail-gallery-heading">
-              <span><Images size={15} /> FOTOĞRAF GALERİSİ</span>
-              <span>18+ PROFİL</span>
+          <div className="detail-titlebar">
+            <div>
+              <div className="detail-eyebrow">ANTALYA PROFİL İLANI</div>
+              <h1>{item.name}</h1>
+              <div className="detail-subtitle"><MapPin size={18} /> {item.area}, Antalya</div>
             </div>
-            <ListingGallery images={item.images || []} name={item.name} initials={item.initials} />
+            <div className="detail-age"><span>YAŞ</span><strong>{item.age}</strong></div>
           </div>
 
-          <div className="detail-body">
-            <section className="detail-intro">
-              <div className="detail-kicker"><span className="detail-live-dot" /> ANTALYA · {item.area.toLocaleUpperCase("tr-TR")}</div>
-              <h1>{item.name}</h1>
-              <div className="detail-facts">
-                <span><MapPin size={16} /> {item.area}, Antalya</span>
-                <i />
-                <span><UserRound size={16} /> {item.age} yaş</span>
-              </div>
-              <div className="detail-tags">{item.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
+          <div className="detail-content-grid">
+            <section className="detail-gallery-column" aria-label="Fotoğraflar">
+              <div className="detail-section-heading"><Images size={18} /> Fotoğraflar</div>
+              <ListingGallery images={item.images || []} name={item.name} initials={item.initials} />
+              <p className="detail-photo-note">Fotoğraflar ilan sahibi tarafından eklenmiştir.</p>
             </section>
 
-            <div className="detail-rule" />
-
-            <section className="detail-description">
-              <h2>Profil hakkında</h2>
-              <p>{item.description || "Bu profil için henüz açıklama eklenmemiş."}</p>
-            </section>
-
-            {phone && (
-              <section className="detail-contact">
-                <div><span className="detail-contact-icon"><Phone size={19} /></span><div><strong>İletişim</strong><small>Telefon ile iletişime geç</small></div></div>
-                <a href={`tel:${phone}`}>Ara <Phone size={16} /></a>
+            <aside className="detail-info-column">
+              <section className="detail-info-section">
+                <h2>Profil bilgileri</h2>
+                <dl className="detail-facts">
+                  <div><dt><MapPin size={17} /> Bölge</dt><dd>{item.area}, Antalya</dd></div>
+                  <div><dt><UserRound size={17} /> Yaş</dt><dd>{item.age}</dd></div>
+                </dl>
+                {item.tags.length > 0 && <div className="detail-tags" aria-label="Özellikler">{item.tags.map(tag => <span key={tag}>{tag}</span>)}</div>}
               </section>
-            )}
 
-            <aside className="detail-safety">
-              <ShieldCheck size={20} />
-              <p><strong>Güvenli yayın ilkesi</strong><br />Yalnızca 18 yaşını doldurmuş kişilere ait, açık rıza ve yayın hakkı bulunan içerikler yayınlanmalıdır. Şüpheli veya izinsiz içerikleri bildirin.</p>
+              <section className="detail-info-section detail-description">
+                <h2>Hakkında</h2>
+                <p>{item.description || "Bu profil için henüz açıklama eklenmemiş."}</p>
+              </section>
+
+              {phone && (
+                <section className="detail-contact">
+                  <div className="detail-contact-copy">
+                    <span className="detail-contact-icon"><Phone size={20} /></span>
+                    <span><strong>Telefonla iletişim</strong><small>Arama yapmak için butona dokunun.</small></span>
+                  </div>
+                  <a href={`tel:${phone}`}><Phone size={18} /> Telefon et</a>
+                </section>
+              )}
+
+              <aside className="detail-safety">
+                <ShieldCheck size={21} />
+                <p><strong>Önemli bilgilendirme</strong><br />Platform yalnızca 18 yaş ve üzeri kullanıcılar içindir. İçeriklerin yasalara ve kişilerin açık rızasına uygun olması gerekir. Şüpheli veya izinsiz içerikleri bildirin.</p>
+              </aside>
             </aside>
           </div>
         </article>
 
-        <div className="detail-bottom-nav"><Link href="/"><ArrowLeft size={16} /> Diğer ilanlara dön</Link><span>ANTALYA VİTRİN · 18+</span></div>
+        <div className="detail-bottom-nav"><Link href="/"><ArrowLeft size={17} /> Tüm ilanlara geri dön</Link><span>18+ · Yalnızca yetişkinler</span></div>
       </div>
 
-      <footer className="detail-footer"><Link href="/" className="detail-footer-brand">ANTALYA<span>.</span></Link><span>© 2026 Antalya Vitrin. Tüm hakları saklıdır.</span><span>18+</span></footer>
+      <footer className="detail-footer">
+        <Link href="/" className="detail-footer-brand">ANTALYA VİTRİN</Link>
+        <span>© 2026 Antalya Vitrin. Tüm hakları saklıdır.</span>
+        <span>18+</span>
+      </footer>
     </main>
   );
 }
