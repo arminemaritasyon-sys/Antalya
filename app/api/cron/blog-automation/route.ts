@@ -22,6 +22,7 @@ export async function GET(request: Request) {
     if (!rows.length) return NextResponse.json({ ok: true, message: "Beklemede" });
 
     const cfg = rows[0];
+    console.info("[blog-automation] Zamanı gelen blog üretimi başladı.");
     const urls: string[] = Array.isArray(cfg.competitor_urls) ? cfg.competitor_urls : [];
     const words: string[] = Array.isArray(cfg.keywords) ? cfg.keywords : [];
     const index = Number(cfg.keyword_index || 0);
@@ -62,7 +63,7 @@ export async function GET(request: Request) {
       headers: { "Content-Type": "application/json" },
       signal: AbortSignal.timeout(240000),
       body: JSON.stringify({
-        model: "Qwen3-32B", temperature: 0.6, max_tokens: 4500,
+        model: "Olala-v1.0-mini-7A1B", temperature: 0.6, max_tokens: 4500,
         response_format: { type: "json_object" },
         messages: [
           {
@@ -96,9 +97,11 @@ export async function GET(request: Request) {
       "UPDATE blog_automation_settings SET keyword_index=$1,enabled=$2,locked_until=NULL,last_run_at=NOW(),next_run_at=CASE WHEN $2 THEN NULL ELSE NOW()+(interval_minutes*INTERVAL '1 minute') END,last_status=$3,last_message=$4,last_keyword=$5,last_post_url=$6 WHERE id=1",
       [next, !done, done ? "completed" : "success", done ? "Listedeki tüm kelimeler yayınlandı." : "Blog yayınlandı; sıradaki kelime zamanını bekliyor.", keyword, postUrl]
     );
+    console.info("[blog-automation] Blog başarıyla yayınlandı:", keyword, postUrl);
     return NextResponse.json({ ok: true, keyword, url: postUrl, completed: done });
   } catch (error) {
     const message = error instanceof Error ? error.message.slice(0, 300) : "Otomasyon başarısız.";
+    console.error("[blog-automation] Üretim hatası:", message);
     try {
       await sql.query("UPDATE blog_automation_settings SET locked_until=NULL,last_run_at=NOW(),next_run_at=NOW()+(interval_minutes*INTERVAL '1 minute'),last_status='error',last_message=$1 WHERE id=1 AND enabled=TRUE", [message]);
     } catch {}
