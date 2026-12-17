@@ -75,8 +75,8 @@ export async function PATCH(req: Request) {
 export async function DELETE(req: Request) {
   if (!(await isAdmin())) return NextResponse.json({ error: "Yetkisiz." }, { status: 401 });
   try {
-    const { id } = await req.json(id);
-    if (!Number.isInteger(Number(id)) || Number(id) < 1) return NextResponse.json({ error: "Blog seçmedi." }, { status: 400 });
+    const { id } = await req.json();
+    if (!Number.isInteger(Number(id)) || Number(id) < 1) return NextResponse.json({ error: "Blog seçilmedi." }, { status: 400 });
     const sql = await ensureBlogTable();
     await sql`DELETE FROM blog_posts WHERE id=${Number(id)}`;
     return NextResponse.json({ ok: true });
