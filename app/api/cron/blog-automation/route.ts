@@ -31,7 +31,7 @@ export async function GET(request: Request) {
     }
     const pages = await Promise.all(urls.map(async (url) => {
       const u = new URL(url);
-      if (!["http:", "https:"].includes(u.protocol) || u.hostname === "localhost" || u.hostname.endsWith(".local")) throw new Error("Rakip URL geçersiz.");
+      if (!["http:", "https:"].includes(u.protocol) || !/^([a-z0-9-]+\\.)+[a-z]{2,}$/i.test(u.hostname) || u.hostname === "localhost" || u.hostname.endsWith(".local")) throw new Error("Rakip URL geçersiz.");
       const res = await fetch(url, { signal: AbortSignal.timeout(12000), redirect: "error", headers: { "User-Agent": "Mozilla/5.0" } });
       if (!res.ok) throw new Error("Rakip sayfası okunamadı: " + url);
       const html = (await res.text()).slice(0, 500000);
@@ -43,7 +43,7 @@ export async function GET(request: Request) {
     const ai = await fetch("https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ model: "Qwen3-32B", temperature: 0.55, max_tokens: 3500, response_format: { type: "json_object" }, messages: [
-        { role: "system", content: "Türkçe şehir rehberi SEO editörüsün. Sadece gezi, kültür, yemek, doğa, tarih, ulaşım ve genel şehir yaşamı yaz. Yetişkin hizmeti, eskort, cinsel hizmet, flört, ilan tanıtımı veya ticari hizmet yazma. Rakipleri analiz et ama kopyalama. 650-850 kelime, H1, 4-6 H2, kısa paragraflar, 3 SSS ve sonuç yaz. Ana kelimeyi doğal kullan, tekrar yapma, bilgi uydurma. Görsel üretme. JSON: {\\"title\\":\\"\\",\\"excerpt\\":\\"\\",\\"seo_title\\":\\"\\",\\"seo_description\\":\\"\\",\\"content\\":\\"\\",\\"keywords\\":[]}." },
+        { role: "system", content: "Türkçe şehir rehberi SEO editörüsün. Sadece gezi, kültür, yemek, doğa, tarih, ulaşım ve genel şehir yaşamı yaz. Yetişkin hizmeti, eskort, cinsel hizmet, flört, ilan tanıtımı veya ticari hizmet yazma. Rakipleri analiz et ama kopyalama. 650-850 kelime, H1, 4-6 H2, kısa paragraflar, 3 SSS ve sonuç yaz. Ana kelimeyi doğal kullan, tekrar yapma, bilgi uydurma. Görsel üretme. Yanıtı yalnızca JSON nesnesi olarak, title, excerpt, seo_title, seo_description, content ve keywords alanlarıyla döndür." },
         { role: "user", content: "Anahtar kelime: " + keyword + ". Bölge Antalya. Beş rakibin konu başlıklarını, arama niyetini ve eksiklerini analiz ederek özgün blog yaz: " + research }
       ] })
     });
