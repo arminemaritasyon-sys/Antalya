@@ -31,7 +31,7 @@ export async function GET(request: Request) {
     }
     const pages = await Promise.all(urls.map(async (url) => {
       const u = new URL(url);
-      if (!["http:", "https:"].includes(u.protocol) || !/^([a-z0-9-]+\\.)+[a-z]{2,}$/i.test(u.hostname) || u.hostname === "localhost" || u.hostname.endsWith(".local")) throw new Error("Rakip URL geçersiz.");
+      if (!["http:", "https:"].includes(u.protocol) || !/^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(u.hostname) || u.hostname === "localhost" || u.hostname.endsWith(".local")) throw new Error("Rakip URL geçersiz.");
       const res = await fetch(url, { signal: AbortSignal.timeout(12000), redirect: "error", headers: { "User-Agent": "Mozilla/5.0" } });
       if (!res.ok) throw new Error("Rakip sayfası okunamadı: " + url);
       const html = (await res.text()).slice(0, 500000);
