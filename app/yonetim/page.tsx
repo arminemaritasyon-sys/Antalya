@@ -1,18 +1,13 @@
-import Link from "next/link";
+import "./../admin.css";
 
-export const metadata = { title: "Yönetim | Antalya", robots: { index: false, follow: false } };
+"use client";
+import {useState} from "react";
 
-export default function AdminPage() {
-  return (
-    <main className="admin-page">
-      <header className="topbar"><Link href="/" className="brand"><span className="brand-mark">A</span><span>antalya<span className="brand-dot">.</span></span></Link><span className="adult-mark">YÖNETİM</span></header>
-      <section className="admin-wrap">
-        <p className="eyebrow muted">YÖNETİM ALANI</p>
-        <h1>Kontrol paneli</h1>
-        <p className="section-copy">Bu ekran şu an taslak arayüzdür. Güvenli yönetici girişi, veritabanı ve profil onay akışı bağlanmadan herkese açık kullanıma alınmamalıdır.</p>
-        <div className="admin-grid"><div className="admin-tile"><span>01</span><h2>Profil yönetimi</h2><p>Profil ekleme, düzenleme ve yayından kaldırma.</p></div><div className="admin-tile"><span>02</span><h2>Doğrulama</h2><p>Yetişkinlik, açık rıza ve yayın hakkı kontrolleri.</p></div><div className="admin-tile"><span>03</span><h2>SEO ve içerik</h2><p>Sayfa başlıkları, açıklamalar ve indeksleme ayarları.</p></div></div>
-        <Link href="/" className="back-link"><span>←</span> Siteye dön</Link>
-      </section>
-    </main>
-  );
+export const metadata = undefined;
+export default function AdminPage(){
+ const [password,setPassword]=useState("");const [logged,setLogged]=useState(false);const [name,setName]=useState("");const [area,setArea]=useState("Lara");const [age,setAge]=useState("18");const [description,setDescription]=useState("");const [files,setFiles]=useState<FileList|null>(null);const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");
+ async function login(e:React.FormEvent){e.preventDefault();setBusy(true);setMessage("");const r=await fetch("/api/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password})});setBusy(false);if(r.ok)setLogged(true);else setMessage("Şifre yanlış.");}
+ async function save(e:React.FormEvent){e.preventDefault();setBusy(true);setMessage("");try{let images:string[]=[];if(files?.length){const fd=new FormData();Array.from(files).forEach(f=>fd.append("files",f));const up=await fetch("/api/admin/upload",{method:"POST",body:fd});const data=await up.json();if(!up.ok)throw new Error(data.error);images=data.urls;}const r=await fetch("/api/admin/listings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,area,age:Number(age),description,images})});const d=await r.json();if(!r.ok)throw new Error(d.error);setMessage("İlan kaydedildi.");setName("");setDescription("");setFiles(null);(document.getElementById("photos") as HTMLInputElement).value="";}catch(e){setMessage(e instanceof Error?e.message:"Hata oluştu.");}finally{setBusy(false);}}
+ if(!logged)return <main className="admin-shell"><form className="admin-card" onSubmit={login}><h1>Antalya Yönetim</h1><p>Yönetici girişi</p><label>Admin şifresi<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required autoComplete="current-password"/></label><button disabled={busy}>{busy?"Kontrol ediliyor…":"Giriş yap"}</button>{message&&<small>{message}</small>}<a href="/">← Siteye dön</a></form></main>;
+ return <main className="admin-shell"><form className="admin-card" onSubmit={save}><h1>İlan yönetimi</h1><p>Yeni ilan ekle · Fotoğraf yükle</p><label>İlan adı<input value={name} onChange={e=>setName(e.target.value)} required/></label><label>Bölge<select value={area} onChange={e=>setArea(e.target.value)}>{["Lara","Konyaaltı","Muratpaşa","Kepez","Döşemealtı","Aksu"].map(x=><option key={x}>{x}</option>)}</select></label><label>Yaş (18+)<input type="number" min="18" max="99" value={age} onChange={e=>setAge(e.target.value)} required/></label><label>Açıklama<textarea value={description} onChange={e=>setDescription(e.target.value)}/></label><label>Fotoğraflar (en fazla 8, her biri 8 MB)<input id="photos" type="file" accept="image/*" multiple onChange={e=>setFiles(e.target.files)}/></label>{files&&<small>{files.length} fotoğraf seçildi</small>}<button disabled={busy}>{busy?"Kaydediliyor…":"İlanı yayınla"}</button>{message&&<small>{message}</small>}<button type="button" className="secondary" onClick={async()=>{await fetch("/api/admin/login",{method:"DELETE"});setLogged(false);}}>Çıkış yap</button><a href="/">← Siteyi görüntüle</a></form></main>;
 }
