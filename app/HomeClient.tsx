@@ -29,9 +29,7 @@ export default function HomeClient({ listings }: { listings: Listing[] }) {
       {filtered.map(item => <article className="showcase" key={item.slug}>
         <Link href={"/"+item.slug} className="showcase-link" aria-label={item.name+" profilini görüntüle"}>
           <div className="showcase-photo">
-            {item.images?.[0] ? <img className="listing-image" src={item.images[0]} alt={item.name+" profil fotoğrafı"} /> : <div className="full-photo-placeholder"><span className="placeholder-initials">{item.initials}</span><span className="photo-location">{item.area.toLocaleUpperCase("tr")} · ANTALYA</span></div>}
-            <div className="showcase-copy"><span className="showcase-kicker">{item.area.toLocaleUpperCase("tr")} · ANTALYA</span><h2>{item.name}</h2><span className="showcase-sub">{item.tags.join(" · ")}</span></div>
-            {item.featured && <span className="showcase-ribbon">ÖNE ÇIKAN İLAN</span>}
+            {item.images?.[0] ? <img className="listing-image" src={item.images[0]} alt={item.name+" profil fotoğrafı"} /> : <div className="full-photo-placeholder"><span className="placeholder-initials">{item.initials}</span></div>}
           </div>
         </Link>
       </article>)}
