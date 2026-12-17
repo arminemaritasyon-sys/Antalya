@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{
  const {slug}=await params;const item=await getPublicListing(slug);
  if(!item)return {title:"Profil bulunamadı | Antalya Vitrin"};
- return {title:item.seoTitle||item.name+" | Antalya Profil Vitrini",description:item.seoDescription||item.description.slice(0,160),robots:{index:true,follow:true},alternates:{canonical:"https://antalya-wolf-03d1.vercel.app/"+item.slug}};
+ return {title:item.seoTitle||item.name+" | Antalya Profil Vitrini",description:item.seoDescription||item.description.slice(0,160),robots:{index:true,follow:true},alternates:{canonical:"https://www.antalyaescort.cloud/"+item.slug}};
 }
 
 export default async function ProfilePage({ params }: { params: Promise<{ slug: string }> }) {
