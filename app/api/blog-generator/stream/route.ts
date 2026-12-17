@@ -41,76 +41,65 @@ async function readPage(url: string) {
   if (excerpt.length < 120) throw new Error("Sayfa içeriği alınamadı");
   return { title, link: url, description: "", headings, excerpt };
 }
-async function googleTopFive(keyword: string) {
-  const query = encodeURIComponent(keyword);
-  const attempts = [
-    "https://www.google.com/search?gbv=1&q=" + query + "&num=10&hl=tr&gl=tr",
-    "https://www.google.com/search?q=" + query + "&num=10&hl=tr&gl=tr",
-    "https://www.google.com/search?udm=14&q=" + query + "&num=10&hl=tr&gl=tr"
-  ];
-  const extractGoogleLinks = async (html: string) => {
-    const found: string[] = [];
-    const anchors = html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi);
-    for (const match of anchors) {
-      const attrs = match[1];
-      const inner = match[2];
-      if (!/<h[23][\s>]/i.test(inner) && !/\b(?:jsname=["']UWckNb|class=["'][^"']*zReHs|data-ved=)/i.test(attrs)) continue;
-      const hrefMatch = attrs.match(/\bhref\s*=\s*["']([^"']+)["']/i);
-      if (!hrefMatch) continue;
-      let destination = decode(hrefMatch[1]);
-      try {
-        let parsed = new URL(destination, "https://www.google.com");
-        const googleHost = parsed.hostname === "google.com" || parsed.hostname === "www.google.com" || parsed.hostname.endsWith(".google.com");
-        if (googleHost && parsed.pathname === "/goto") {
-          const redirected = await fetch(parsed.href, {
-            headers: {
-              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-              "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-              "Accept-Language": "tr-TR,tr;q=0.9,en-US;q=0.7,en;q=0.6"
-            },
-            redirect: "follow",
-            signal: AbortSignal.timeout(10000),
-            cache: "no-store"
-          });
-          destination = redirected.url;
-          if (!redirected.ok || !destination || new URL(destination).hostname.endsWith("google.com")) continue;
-        } else if (googleHost) {
-          destination = parsed.searchParams.get("q") || parsed.searchParams.get("url") || "";
-        }
-        parsed = new URL(destination);
-        const host = parsed.hostname.toLowerCase();
-        if (parsed.protocol !== "https:" || host === "google.com" || host.endsWith(".google.com") || host.endsWith(".gstatic.com") || host.endsWith(".googleusercontent.com") || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || /^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) continue;
-        parsed.hash = "";
-        if (!found.includes(parsed.href)) found.push(parsed.href);
-      } catch {}
-      if (found.length === 5) break;
-    }
-    return found;
-  };
-
-  let lastStatus = "yanıt alınamadı";
-  for (const url of attempts) {
+async function googleTopFive(keyword: string, apiKey: string) {
+  let last = "Google Search kaynakları alınamadı.";
+  for (const model of ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]) {
     try {
-      const response = await fetch(url, {
-        headers: {
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-          "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-          "Accept-Language": "tr-TR,tr;q=0.9,en-US;q=0.7,en;q=0.6"
-        },
-        signal: AbortSignal.timeout(15000),
+      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({
+          model,
+          input: "Google Search aracını gerçekten kullanarak şu Türkçe arama sorgusu için Google'daki güncel organik web sayfalarını araştır: " + keyword + ". Reklamları, haritaları, sosyal ağ profillerini ve Google'ın kendi sayfalarını kaynak olarak seçme. En alakalı web sayfalarını bul. Yanıtında kaynakların başlıklarını ve URL'lerini belirt; kaynak uydurma.",
+          tools: [{ type: "google_search" }],
+          store: false
+        }),
+        signal: AbortSignal.timeout(90000),
         cache: "no-store"
       });
-      lastStatus = "HTTP " + response.status;
-      if (!response.ok) continue;
-      const html = await response.text();
-      const found = await extractGoogleLinks(html);
-      if (found.length) return { urls: found, engine: "Google" };
-      lastStatus = "HTTP 200 ancak Google sonuç bağlantıları HTML içinde bulunamadı";
+      const data: any = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        last = data?.error?.message || "Google Search destekli Gemini HTTP " + response.status;
+        if ([429, 500, 503].includes(response.status) || /high demand|overload|capacity|temporar|resource exhausted/i.test(last)) continue;
+        throw new Error(last);
+      }
+      const steps = Array.isArray(data?.steps) ? data.steps : [];
+      const didSearch = steps.some((step: any) => step?.type === "google_search_call");
+      const hasSearchResults = steps.some((step: any) => step?.type === "google_search_result");
+      if (!didSearch || !hasSearchResults) {
+        last = "Gemini yanıtında gerçek Google Search çağrısı ve arama sonucu adımları doğrulanamadı.";
+        continue;
+      }
+      const candidates: { url: string; title: string }[] = [];
+      for (const step of steps) {
+        if (step?.type !== "model_output" || !Array.isArray(step.content)) continue;
+        for (const part of step.content) {
+          const annotations = Array.isArray(part?.annotations) ? part.annotations : [];
+          for (const annotation of annotations) {
+            const url = annotation?.url || annotation?.uri || annotation?.url_citation?.url;
+            const title = annotation?.title || annotation?.url_citation?.title || "";
+            if (typeof url !== "string") continue;
+            try {
+              const parsed = new URL(url);
+              const host = parsed.hostname.toLowerCase();
+              if (parsed.protocol !== "https:" || host === "google.com" || host.endsWith(".google.com") || host.endsWith(".gstatic.com") || host.endsWith(".googleusercontent.com")) continue;
+              parsed.hash = "";
+              if (!candidates.some(item => item.url === parsed.href)) candidates.push({ url: parsed.href, title: String(title).trim() || host });
+            } catch {}
+          }
+        }
+      }
+      if (!candidates.length) {
+        last = "Google Search çalıştı ancak Gemini yanıtında doğrulanabilir kaynak bağlantıları bulunamadı.";
+        continue;
+      }
+      return { urls: candidates.slice(0, 5).map(item => item.url), sources: candidates.slice(0, 5), engine: "Google Search" };
     } catch (error) {
-      lastStatus = error instanceof Error ? error.message.slice(0, 100) : "bağlantı hatası";
+      last = error instanceof Error ? error.message : "Google Search bağlantı hatası.";
+      if (/HTTP 4\\d\\d/.test(last) && !/429/.test(last)) throw error;
     }
   }
-  throw new Error("Yalnızca Google araması yapıldı ancak ilk 5 organik sonuç bağlantısı alınamadı (" + lastStatus + "). Google bu sunucudan gelen otomatik istekleri sınırlıyor olabilir.");
+  throw new Error("Google Search üzerinden kaynak bulunamadı. " + last.slice(0, 240));
 }
 
 async function askGemini(prompt: string, apiKey: string) {
@@ -151,11 +140,10 @@ export async function POST(request: NextRequest) {
   const stream = new ReadableStream({
     async start(controller) {
       try {
-        send(controller, { type: "step", step: 0, status: "active", message: "Google'da arama yapılıyor…" });
-        const search = await googleTopFive(topic);
+        send(controller, { type: "step", step: 0, status: "active", message: "Gemini üzerinden Google Search çalıştırılıyor…" });
+        const search = await googleTopFive(topic, apiKey);
         const urls = search.urls;
-        const searchMessage = search.engine === "Google" ? "Google ilk 5 organik sonucu bulundu." : "Google sonuçları okunamadı; ücretsiz alternatif aramadan ilk 5 sonuç alındı (" + search.engine + ").";
-        send(controller, { type: "step", step: 0, status: "done", message: searchMessage, sources: urls.map(link => ({ link, title: new URL(link).hostname })) });
+        send(controller, { type: "step", step: 0, status: "done", message: "Google Search gerçekten çalıştı; " + urls.length + " kaynak bağlantısı alındı.", sources: search.sources.map(source => ({ link: source.url, title: source.title })) });
         send(controller, { type: "step", step: 1, status: "active", message: "İlk 5 sayfa taranıyor…" });
         const pages = await Promise.allSettled(urls.map(readPage));
         const sources = pages.flatMap(p => p.status === "fulfilled" ? [p.value] : []);
