@@ -1,48 +1,34 @@
 import { neon } from "@neondatabase/serverless";
 import type { Listing } from "@/app/data";
 
-function sqlClient() {
-  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL_MISSING");
-  return neon(process.env.DATABASE_URL);
+function sqlClient(){if(!process.env.DATABASE_URL) throw new Error("DATABASE_URL_MISSING");return neon(process.env.DATABASE_URL);}
+async function ensureTable(){
+ const sql=sqlClient();
+ await sql`CREATE TABLE IF NOT EXISTS listings (
+  id BIGSERIAL PRIMARY KEY, slug TEXT UNIQUE NOT NULL, name TEXT NOT NULL, area TEXT NOT NULL,
+  age INTEGER NOT NULL CHECK (age >= 18), description TEXT NOT NULL DEFAULT '',
+  images JSONB NOT NULL DEFAULT '[]'::jsonb, published BOOLEAN NOT NULL DEFAULT TRUE,
+  contact_phone TEXT NOT NULL DEFAULT '', seo_title TEXT NOT NULL DEFAULT '',
+  seo_description TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+ )`;
+ await sql`ALTER TABLE listings ADD COLUMN IF NOT EXISTS contact_phone TEXT NOT NULL DEFAULT ''`;
+ await sql`ALTER TABLE listings ADD COLUMN IF NOT EXISTS seo_title TEXT NOT NULL DEFAULT ''`;
+ await sql`ALTER TABLE listings ADD COLUMN IF NOT EXISTS seo_description TEXT NOT NULL DEFAULT ''`;
+ return sql;
 }
-
-async function ensureTable() {
-  const sql = sqlClient();
-  await sql`CREATE TABLE IF NOT EXISTS listings (
-    id BIGSERIAL PRIMARY KEY,
-    slug TEXT UNIQUE NOT NULL,
-    name TEXT NOT NULL,
-    area TEXT NOT NULL,
-    age INTEGER NOT NULL CHECK (age >= 18),
-    description TEXT NOT NULL DEFAULT '',
-    images JSONB NOT NULL DEFAULT '[]'::jsonb,
-    published BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-  )`;
-  return sql;
+function toListing(row:any):Listing{return{
+ slug:String(row.slug),name:String(row.name),area:String(row.area),age:Number(row.age),
+ description:String(row.description||""),initials:String(row.name).slice(0,2).toLocaleUpperCase("tr"),
+ tags:[String(row.area)],images:Array.isArray(row.images)?row.images:[],
+ contactPhone:String(row.contact_phone||""),seoTitle:String(row.seo_title||""),seoDescription:String(row.seo_description||"")
+};}
+export async function getPublicListings():Promise<Listing[]>{
+ const sql=await ensureTable();
+ const rows=await sql`SELECT slug,name,area,age,description,images,contact_phone,seo_title,seo_description FROM listings WHERE published=TRUE ORDER BY created_at DESC`;
+ return rows.map(toListing);
 }
-
-function toListing(row: any): Listing {
-  return {
-    slug: String(row.slug),
-    name: String(row.name),
-    area: String(row.area),
-    age: Number(row.age),
-    description: String(row.description || ""),
-    initials: String(row.name).slice(0, 2).toLocaleUpperCase("tr"),
-    tags: [String(row.area)],
-    images: Array.isArray(row.images) ? row.images : [],
-  };
-}
-
-export async function getPublicListings(): Promise<Listing[]> {
-  const sql = await ensureTable();
-  const rows = await sql`SELECT slug, name, area, age, description, images FROM listings WHERE published = TRUE ORDER BY created_at DESC`;
-  return rows.map(toListing);
-}
-
-export async function getPublicListing(slug: string): Promise<Listing | null> {
-  const sql = await ensureTable();
-  const rows = await sql`SELECT slug, name, area, age, description, images FROM listings WHERE published = TRUE AND slug = ${slug} LIMIT 1`;
-  return rows.length ? toListing(rows[0]) : null;
+export async function getPublicListing(slug:string):Promise<Listing|null>{
+ const sql=await ensureTable();
+ const rows=await sql`SELECT slug,name,area,age,description,images,contact_phone,seo_title,seo_description FROM listings WHERE published=TRUE AND slug=${slug} LIMIT 1`;
+ return rows.length?toListing(rows[0]):null;
 }
