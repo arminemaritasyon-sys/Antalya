@@ -10,19 +10,18 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     const keywords = String(body.keywords ?? "").trim().slice(0, 500);
-    const key = process.env.OPENAI_API_KEY;
-    if (!key) return NextResponse.json({
-      error: "Yapay zekâ hizmeti şu anda kullanılamıyor. Lütfen daha sonra tekrar dene."
-    }, { status: 503 });
+    // Anonymous OVHcloud AI Endpoints free lane; no account or API key required.
+    const endpoint = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions";
     if (keywords.length < 2) return NextResponse.json({ error: "Konu kelimelerini gir." }, { status: 400 });
     if (blocked.test(keywords)) return NextResponse.json({ error: "Yalnızca genel yaşam, kültür, gezi, yemek, doğa ve şehir rehberi konuları kullanılabilir." }, { status: 400 });
 
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    const response = await fetch(endpoint, {
       method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
+        model: "Qwen3-32B",
         temperature: 0.7,
+        max_tokens: 5000,
         response_format: { type: "json_object" },
         messages: [
           {
@@ -34,7 +33,10 @@ export async function POST(req: Request) {
       }),
       signal: AbortSignal.timeout(50000)
     });
-    if (!response.ok) return NextResponse.json({ error: "AI servisi yanıt vermedi. API anahtarını ve kullanım limitini kontrol et." }, { status: 502 });
+    if (!response.ok) {
+      if (response.status === 429) return NextResponse.json({ error: "Ücretsiz AI servisi şu anda yoğun. Lütfen 1 dakika sonra tekrar dene." }, { status: 429 });
+      return NextResponse.json({ error: "Ücretsiz AI servisi şu anda yanıt vermiyor. Biraz sonra tekrar dene." }, { status: 502 });
+    }
     const data = await response.json();
     const rawResult = data.choices?.[0]?.message?.content;
     if (typeof rawResult !== "string") throw new Error("AI_EMPTY");
