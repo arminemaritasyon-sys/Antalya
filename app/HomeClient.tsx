@@ -6,14 +6,12 @@ import { Menu, Search, X } from "lucide-react";
 
 export default function HomeClient({ listings }: { listings: Listing[] }) {
   const [query, setQuery] = useState("");
-  const [area, setArea] = useState("Tümü");
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const areas = ["Tümü", "Lara", "Konyaaltı", "Muratpaşa"];
   const filtered = useMemo(() => listings.filter((item) => {
     const q = query.toLocaleLowerCase("tr");
-    return (item.name + " " + item.area + " " + item.tags.join(" ")).toLocaleLowerCase("tr").includes(q) && (area === "Tümü" || item.area === area);
-  }), [listings, query, area]);
+    return (item.name + " " + item.area + " " + item.tags.join(" ")).toLocaleLowerCase("tr").includes(q);
+  }), [listings, query]);
 
   return <main className="portal">
     <header className="site-header">
@@ -35,7 +33,6 @@ export default function HomeClient({ listings }: { listings: Listing[] }) {
       </article>)}
       {filtered.length===0 && <p className="no-results">Bu aramayla eşleşen ilan bulunamadı.</p>}
     </section>
-    <section className="directory-tools" id="bolgeler"><div className="tools-heading"><span>BÖLGEYE GÖRE KEŞFET</span><strong>Antalya</strong></div><div className="area-filters">{areas.map(a=><button key={a} className={area===a?"active":""} onClick={()=>setArea(a)}>{a}</button>)}</div></section>
     <section className="notice" id="iletisim"><strong>İlan ve yayın bilgileri</strong><p>Yalnızca 18 yaşını doldurmuş kişilerin, kendi açık rızalarıyla sağladığı içerikler yayınlanabilir. Fotoğraf, iletişim ve profil bilgileri yayın öncesinde doğrulanmalıdır.</p><a href="mailto:iletisim@antalyaescort.cloud">İlan başvurusu için iletişim</a></section>
     <footer className="portal-footer"><strong>ANTALYA VİTRİN</strong><span>© 2026 · Tüm hakları saklıdır · 18+</span><a href="/amp">AMP sürümü</a></footer>
   </main>;
