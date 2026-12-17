@@ -393,3 +393,11 @@ body,.portal{max-width:100%;overflow-x:clip}
   color:#fff;
 }
 .detail-rework .profile-sticky-contact a:hover { background:#1DA851; }
+
+
+/* Listing detail: shorter gallery and hidden breadcrumb navigation */
+.detail-rework .detail-breadcrumb{display:none!important}
+.detail-rework .profile-hero .gallery-stage{height:clamp(300px,48vw,520px);min-height:260px;max-height:520px}
+@media(max-width:650px){
+  .detail-rework .profile-hero .gallery-stage{height:82vw;min-height:250px;max-height:420px}
+}
