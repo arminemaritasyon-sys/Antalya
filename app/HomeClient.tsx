@@ -27,7 +27,7 @@ export default function HomeClient({ listings }: { listings: Listing[] }) {
       {filtered.map(item => <article className="showcase" key={item.slug}>
         <Link href={"/"+item.slug} className="showcase-link" aria-label={item.name+" profilini görüntüle"}>
           <div className="showcase-photo">
-            {item.images?.[0] ? <img className="listing-image" src={item.images[0]} alt={item.name+" profil fotoğrafı"} /> : <div className="full-photo-placeholder"><span className="placeholder-initials">{item.initials}</span></div>}
+            {(item.coverImage || item.images?.[0]) ? <img className="listing-image" src={item.coverImage || item.images![0]} alt={item.name+" profil fotoğrafı"} /> : <div className="full-photo-placeholder"><span className="placeholder-initials">{item.initials}</span></div>}
           </div>
         </Link>
       </article>)}
