@@ -16,7 +16,7 @@ async function runAutomation(manual: boolean) {
     const urls: string[] = Array.isArray(cfg.competitor_urls) ? cfg.competitor_urls : [];
     const words: string[] = Array.isArray(cfg.keywords) ? cfg.keywords : [];
     let index = Number(cfg.keyword_index || 0);
-    if (urls.length !== 5 || !words.length) throw new Error("5 rakip bağlantısı ve anahtar kelime gerekli.");
+    if (urls.length < 1 || !words.length) throw new Error("En az 1 rakip bağlantısı ve en az 1 anahtar kelime gerekli.");
     const blog: any = await ensureBlogTable();
     let keyword = "";
     while (index < words.length) {
@@ -41,7 +41,7 @@ async function runAutomation(manual: boolean) {
       return "Rakip: " + (titleMatch ? titleMatch[1] : u.hostname) + "\n" + text;
     }));
     const pages = pageResults.filter((item): item is PromiseFulfilledResult<string> => item.status === "fulfilled").map(item => item.value);
-    if (pages.length < 3) throw new Error(`Rakip sayfaların yalnızca ${pages.length}/5 tanesi okunabildi. En az 3 açık rakip bağlantısı gerekli; URL’leri kontrol et.`);
+    if (pages.length < 1) throw new Error("Eklediğin rakip bağlantılarının hiçbiri okunamadı. En az bir erişilebilir rakip sayfası ekle.");
     const research = pages.join("\n\n---\n\n");
     const ai = await fetch("https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions", {
       method: "POST", headers: { "Content-Type": "application/json" },
