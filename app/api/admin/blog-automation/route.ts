@@ -99,7 +99,7 @@ export async function PUT(request: Request) {
     const requestedInterval = Number(body.interval_minutes);
     const interval = [1, 5, 10].includes(requestedInterval) ? requestedInterval : 10;
     const enabled = Boolean(body.enabled);
-    if (enabled && urls.length !== 5) return NextResponse.json({ error: "Otomatik yayın için 5 rakip bağlantısının tamamını ekle." }, { status: 400 });
+    if (enabled && urls.length < 1) return NextResponse.json({ error: "Otomatik yayın için en az 1 rakip bağlantısı ekle. En fazla 5 bağlantı kullanabilirsin." }, { status: 400 });
     if (enabled && !keywords.length) return NextResponse.json({ error: "Otomatik yayın için en az bir anahtar kelime ekle." }, { status: 400 });
     const sql = await ensureTable();
     const keywordJson = JSON.stringify(keywords);
