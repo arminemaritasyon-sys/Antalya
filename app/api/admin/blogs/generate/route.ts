@@ -3,7 +3,7 @@ import { isAdmin } from "@/lib/admin-auth";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
-const blocked = /\\b(escort|fuhuş|seks|sex|cinsel hizmet|yetişkin ilan)\\b/i;
+const blocked = /\b(escort|fuhuş|seks|sex|cinsel hizmet|yetişkin ilan)\b/i;
 
 export async function POST(req: Request) {
   if (!(await isAdmin())) return NextResponse.json({ error: "Yetkisiz." }, { status: 401 });
@@ -45,8 +45,8 @@ export async function POST(req: Request) {
     if (blocked.test(`${result.title ?? ""} ${result.content ?? ""}`)) return NextResponse.json({ error: "Taslak içerik yayın kurallarına uymadığı için gösterilmedi." }, { status: 400 });
 
     let contentText = String(result.content ?? "").slice(0, 30000);
-    contentText = contentText.replace(/\\[[^\\]]+\\]\\([^)]+\\)/g, (match) => match.match(/^\\[([^\\]]+)\\]/)?.[1] || "");
-    contentText += "\\n\\n## İlgili sayfalar\\n[Antalya ana sayfası](/) · [Blog arşivi](/blog)";
+    contentText = contentText.replace(/\[([^\]]+)\]\([^)]+\)/g, (match) => match.match(/^\[([^\]]+)\]/)?.[1] || "");
+    contentText += "\n\n## İlgili sayfalar\n[Antalya ana sayfası](/) · [Blog arşivi](/blog)";
 
     return NextResponse.json({
       title: String(result.title ?? "").slice(0, 180),
