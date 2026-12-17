@@ -48,25 +48,40 @@ async function googleTopFive(keyword: string) {
     "https://www.google.com/search?q=" + query + "&num=10&hl=tr&gl=tr",
     "https://www.google.com/search?udm=14&q=" + query + "&num=10&hl=tr&gl=tr"
   ];
-  const extractGoogleLinks = (html: string) => {
+  const extractGoogleLinks = async (html: string) => {
     const found: string[] = [];
-    const anchors = html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi);
+    const anchors = html.matchAll(/<a\\b([^>]*)>([\\s\\S]*?)<\\/a>/gi);
     for (const match of anchors) {
       const attrs = match[1];
       const inner = match[2];
-      if (!/<h[23][\s>]/i.test(inner)) continue;
-      const hrefMatch = attrs.match(/\bhref\s*=\s*["']([^"']+)["']/i);
+      // Google result links may use a signed /goto redirect and not a plain destination URL.
+      if (!/<h[23][\\s>]/i.test(inner) && !/\\b(?:jsname=[\"']UWckNb|class=[\"'][^\\"']*zReHs|data-ved=)/i.test(attrs)) continue;
+      const hrefMatch = attrs.match(/\\bhref\\s*=\\s*[\"']([^\"']+)[\"']/i);
       if (!hrefMatch) continue;
-      let href = decode(hrefMatch[1]);
+      let destination = decode(hrefMatch[1]).replace(/&amp;/g, "&");
       try {
-        let parsed = new URL(href, "https://www.google.com");
-        if (parsed.hostname === "www.google.com" || parsed.hostname === "google.com" || parsed.hostname.endsWith(".google.com")) {
-          href = parsed.searchParams.get("q") || parsed.searchParams.get("url") || "";
-          if (!href) continue;
+        let parsed = new URL(destination, "https://www.google.com");
+        const googleHost = parsed.hostname === "google.com" || parsed.hostname === "www.google.com" || parsed.hostname.endsWith(".google.com");
+        if (googleHost && parsed.pathname === "/goto") {
+          // Let Google's own redirect resolve its signed token to the actual organic URL.
+          const redirected = await fetch(parsed.href, {
+            headers: {
+              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+              "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+              "Accept-Language": "tr-TR,tr;q=0.9,en-US;q=0.7,en;q=0.6"
+            },
+            redirect: "follow",
+            signal: AbortSignal.timeout(10000),
+            cache: "no-store"
+          });
+          destination = redirected.url;
+          if (!redirected.ok || !destination || new URL(destination).hostname.endsWith("google.com")) continue;
+        } else if (googleHost) {
+          destination = parsed.searchParams.get("q") || parsed.searchParams.get("url") || "";
         }
-        parsed = new URL(href);
+        parsed = new URL(destination);
         const host = parsed.hostname.toLowerCase();
-        if (parsed.protocol !== "https:" || host === "google.com" || host.endsWith(".google.com") || host.endsWith(".gstatic.com") || host.endsWith(".googleusercontent.com") || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || /^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) continue;
+        if (parsed.protocol !== "https:" || host === "google.com" || host.endsWith(".google.com") || host.endsWith(".gstatic.com") || host.endsWith(".googleusercontent.com") || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || /^(10\\.|127\\.|169\\.254\\.|192\\.168\\.|172\\.(1[6-9]|2\\d|3[01])\\.)/.test(host)) continue;
         parsed.hash = "";
         if (!found.includes(parsed.href)) found.push(parsed.href);
       } catch {}
@@ -90,7 +105,7 @@ async function googleTopFive(keyword: string) {
       lastStatus = "HTTP " + response.status;
       if (!response.ok) continue;
       const html = await response.text();
-      const found = extractGoogleLinks(html);
+      const found = await extractGoogleLinks(html);
       if (found.length) return { urls: found, engine: "Google" };
       lastStatus = "HTTP 200 ancak Google sonuç bağlantıları HTML içinde bulunamadı";
     } catch (error) {
