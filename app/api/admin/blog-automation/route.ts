@@ -14,7 +14,7 @@ async function ensureTable(){
     last_keyword TEXT NOT NULL DEFAULT '', last_post_url TEXT NOT NULL DEFAULT '', updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`;
   await sql`ALTER TABLE blog_automation_settings DROP CONSTRAINT IF EXISTS blog_automation_settings_interval_minutes_check`;
-  await sql`ALTER TABLE blog_automation_settings ADD CONSTRAINT blog_automation_settings_interval_minutes_check CHECK (interval_minutes BETWEEN 1 AND 1440)`;
+  await sql`DO $ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='blog_automation_settings_interval_range_check' AND conrelid='blog_automation_settings'::regclass) THEN ALTER TABLE blog_automation_settings ADD CONSTRAINT blog_automation_settings_interval_range_check CHECK (interval_minutes BETWEEN 1 AND 1440); END IF; END $`;
   await sql`INSERT INTO blog_automation_settings(id) VALUES(1) ON CONFLICT(id) DO NOTHING`;
   return sql;
 }
