@@ -1,18 +1,17 @@
 import { NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
 import { ensureBlogTable, makeBlogSlug } from "@/lib/blogs";
+import { isAdmin } from "@/lib/admin-auth";
 export const runtime = "nodejs";
 export const maxDuration = 300;
 
-export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET || "";
-  if (!secret || request.headers.get("authorization") !== "Bearer " + secret) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
+async function runAutomation(manual: boolean) {
   const sql: any = neon(process.env.DATABASE_URL || "");
   try {
     await sql.query("CREATE TABLE IF NOT EXISTS blog_automation_settings (id SMALLINT PRIMARY KEY DEFAULT 1, enabled BOOLEAN NOT NULL DEFAULT FALSE, interval_minutes INTEGER NOT NULL DEFAULT 10, competitor_urls JSONB NOT NULL DEFAULT '[]'::jsonb, keywords JSONB NOT NULL DEFAULT '[]'::jsonb, keyword_index INTEGER NOT NULL DEFAULT 0, next_run_at TIMESTAMPTZ, locked_until TIMESTAMPTZ, last_run_at TIMESTAMPTZ, last_status TEXT DEFAULT 'idle', last_message TEXT DEFAULT '', last_keyword TEXT DEFAULT '', last_post_url TEXT DEFAULT '', updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
     await sql.query("INSERT INTO blog_automation_settings(id) VALUES(1) ON CONFLICT(id) DO NOTHING");
-    const rows = await sql.query("UPDATE blog_automation_settings SET locked_until=NOW()+INTERVAL '6 minutes' WHERE id=1 AND enabled=TRUE AND (next_run_at IS NULL OR next_run_at<=NOW()) AND (locked_until IS NULL OR locked_until<NOW()) RETURNING *", []);
-    if (!rows.length) return NextResponse.json({ ok: true, message: "Beklemede" });
+    const rows = await sql.query("UPDATE blog_automation_settings SET locked_until=NOW()+INTERVAL '6 minutes' WHERE id=1 AND (enabled=TRUE OR $1=TRUE) AND ($1=TRUE OR next_run_at IS NULL OR next_run_at<=NOW()) AND (locked_until IS NULL OR locked_until<NOW()) RETURNING *", [manual]);
+    if (!rows.length) return NextResponse.json({ ok: true, message: manual ? "Başka bir üretim işlemi devam ediyor." : "Beklemede" }, { status: manual ? 409 : 200 });
     const cfg = rows[0];
     const urls: string[] = Array.isArray(cfg.competitor_urls) ? cfg.competitor_urls : [];
     const words: string[] = Array.isArray(cfg.keywords) ? cfg.keywords : [];
@@ -26,7 +25,7 @@ export async function GET(request: Request) {
       index++;
     }
     if (!keyword) {
-      await sql.query("UPDATE blog_automation_settings SET enabled=FALSE,keyword_index=$1,locked_until=NULL,next_run_at=NULL,last_status='completed',last_message='Tüm kelimeler tamamlandı.',updated_at=NOW() WHERE id=1", [index]);
+      await sql.query("UPDATE blog_automation_settings SET enabled=CASE WHEN $2 THEN enabled ELSE FALSE END,keyword_index=$1,locked_until=NULL,next_run_at=CASE WHEN $2 THEN next_run_at ELSE NULL END,last_status='completed',last_message='Tüm kelimeler tamamlandı.',updated_at=NOW() WHERE id=1", [index, manual]);
       return NextResponse.json({ ok: true, message: "Tamamlandı" });
     }
     const pages = await Promise.all(urls.map(async (url) => {
@@ -60,11 +59,23 @@ export async function GET(request: Request) {
     const next = index + 1;
     const done = next >= words.length;
     const postUrl = "https://www.antalyaescort.cloud/blog/" + saved[0].slug;
-    await sql.query("UPDATE blog_automation_settings SET keyword_index=$1,enabled=$2,locked_until=NULL,last_run_at=NOW(),next_run_at=CASE WHEN $2 THEN NULL ELSE NOW()+(interval_minutes*INTERVAL '1 minute') END,last_status=$3,last_message=$4,last_keyword=$5,last_post_url=$6,updated_at=NOW() WHERE id=1", [next, !done, done ? "completed" : "success", done ? "Listedeki tüm kelimeler yayınlandı." : "Blog yayınlandı; sıradaki kelime bekliyor.", keyword, postUrl]);
+    await sql.query("UPDATE blog_automation_settings SET keyword_index=$1,enabled=CASE WHEN $7 THEN enabled ELSE $2 END,locked_until=NULL,last_run_at=NOW(),next_run_at=CASE WHEN $7 THEN next_run_at WHEN $2 THEN NULL ELSE NOW()+(interval_minutes*INTERVAL '1 minute') END,last_status=$3,last_message=$4,last_keyword=$5,last_post_url=$6,updated_at=NOW() WHERE id=1", [next, !done, done ? "completed" : "success", manual ? "Blog hemen oluşturuldu ve yayınlandı." : done ? "Listedeki tüm kelimeler yayınlandı." : "Blog yayınlandı; sıradaki kelime bekliyor.", keyword, postUrl, manual]);
     return NextResponse.json({ ok: true, keyword, url: postUrl, completed: done });
   } catch (error) {
     const message = error instanceof Error ? error.message.slice(0, 300) : "Otomasyon başarısız.";
-    try { await sql.query("UPDATE blog_automation_settings SET locked_until=NULL,last_run_at=NOW(),next_run_at=NOW()+(interval_minutes*INTERVAL '1 minute'),last_status='error',last_message=$1 WHERE id=1 AND enabled=TRUE", [message]); } catch {}
+    try { await sql.query("UPDATE blog_automation_settings SET locked_until=NULL,last_run_at=NOW(),next_run_at=CASE WHEN $2 THEN next_run_at ELSE NOW()+(interval_minutes*INTERVAL '1 minute') END,last_status='error',last_message=$1 WHERE id=1", [message, manual]); } catch {}
     return NextResponse.json({ ok: false, error: message }, { status: 500 });
   }
+}
+
+
+export async function GET(request: Request) {
+  const secret = process.env.CRON_SECRET || "";
+  if (!secret || request.headers.get("authorization") !== "Bearer " + secret) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
+  return runAutomation(false);
+}
+
+export async function POST() {
+  if (!(await isAdmin())) return NextResponse.json({ error: "Yönetici girişi gerekli." }, { status: 401 });
+  return runAutomation(true);
 }
