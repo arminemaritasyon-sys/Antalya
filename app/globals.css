@@ -276,3 +276,71 @@ body,.portal{max-width:100%;overflow-x:clip}
  .detail-footer{padding:17px 15px;font-size:12px}
 }
 @media(max-width:380px){.detail-header-back{font-size:13px;padding:9px}.detail-titlebar h1{font-size:28px}.detail-age{width:58px;height:58px;flex-basis:58px}}
+
+
+/* Photo-first listing page with a large, fixed WhatsApp action */
+.detail-rework{background:#f4f2ed;padding-bottom:76px}
+.detail-rework .detail-container{width:min(980px,100%);padding-top:14px}
+.detail-rework .detail-breadcrumb{padding:0 4px;margin-bottom:12px;font-size:14px}
+.detail-rework .detail-card{border:1px solid #dedbd3;border-radius:3px;box-shadow:none}
+.profile-hero{position:relative;background:#171717}
+.profile-hero .listing-gallery{border:0;border-radius:0;background:#171717}
+.profile-hero .gallery-stage{height:clamp(360px,68vw,690px);min-height:300px;max-height:690px;background:#171717}
+.profile-hero .gallery-stage>img{object-fit:contain}
+.profile-hero .gallery-arrow{width:48px;height:48px;border-radius:50%;background:#0009}
+.profile-hero .gallery-count{font-size:14px}
+.profile-hero .gallery-thumbs{background:#171717;padding:12px 15px;justify-content:center}
+.profile-hero .gallery-thumbs button{width:74px;height:62px;flex-basis:74px;border-radius:2px;border-color:#777}
+.profile-hero .gallery-thumbs button.active{border-color:#e5c27c}
+.profile-hero-count{position:absolute;top:14px;right:14px;z-index:2;padding:8px 12px;background:#0009;color:#fff;font-size:13px;border-radius:2px}
+.profile-heading{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:26px 30px 23px;background:#fff;border-bottom:1px solid #e8e5de}
+.profile-location{display:flex;align-items:center;gap:7px;color:#63766b;font-size:13px;font-weight:800;letter-spacing:1px}
+.profile-heading h1{margin:9px 0 8px;color:#252b28;font-size:clamp(32px,5vw,44px);font-weight:700;line-height:1.12}
+.profile-heading-main>p{display:flex;align-items:center;gap:8px;margin:0;color:#666963;font-size:17px}
+.profile-heading-main>p svg{color:#63766b}
+.profile-heading-main>p span{padding:0 3px;color:#aaa}
+.profile-age-box{width:76px;height:76px;flex:0 0 76px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f5f1e7;border:1px solid #d8cfbd;color:#40564b}
+.profile-age-box strong{font-size:31px;line-height:1.1}
+.profile-age-box span{margin-top:3px;font-size:11px;font-weight:800;letter-spacing:1px}
+.profile-details,.profile-local-seo{padding:24px 30px;background:#fff;border-bottom:1px solid #e8e5de}
+.profile-details h2,.profile-local-seo h2{margin:0 0 13px;color:#303b35;font-size:22px;font-weight:700}
+.profile-description,.profile-local-seo p{margin:0;color:#4e514c;font-size:17px;line-height:1.85;white-space:pre-line;overflow-wrap:anywhere}
+.profile-tags{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}
+.profile-tags span{padding:8px 13px;background:#f2f4ef;border:1px solid #d9e0d7;border-radius:2px;color:#405d4e;font-size:14px;font-weight:700}
+.profile-local-seo{background:#faf9f6}
+.profile-local-seo h2{font-size:19px}
+.profile-local-seo p{font-size:15px;line-height:1.8}
+.profile-notice{display:flex;align-items:flex-start;gap:12px;margin:0;padding:18px 30px;background:#f7f6f2;color:#5d605b}
+.profile-notice svg{flex:0 0 auto;color:#577568;margin-top:2px}
+.profile-notice p{margin:0;font-size:14px;line-height:1.7}
+.profile-notice strong{color:#343d37;font-size:15px}
+.profile-sticky-contact{position:fixed;z-index:100;left:0;right:0;bottom:0;padding:10px max(14px,calc((100vw - 980px)/2));background:#fff;border-top:1px solid #ddd8ce;box-shadow:0 -4px 18px #00000012}
+.profile-sticky-contact a{min-height:56px;display:flex;align-items:center;justify-content:center;gap:12px;background:#218c4b;color:#fff;border-radius:4px;font-size:19px;font-weight:800;letter-spacing:.2px}
+.profile-sticky-contact a:hover{background:#18733c}
+.detail-rework .detail-bottom-nav{padding:18px 3px}
+@media(max-width:650px){
+ .detail-rework{padding-bottom:82px}
+ .detail-rework .detail-container{padding-top:0}
+ .detail-rework .detail-breadcrumb{padding:11px 14px;margin:0;font-size:12px}
+ .detail-rework .detail-card{border-left:0;border-right:0}
+ .profile-hero .gallery-stage{height:112vw;min-height:300px;max-height:560px}
+ .profile-hero .gallery-arrow{width:42px;height:42px}
+ .profile-hero .gallery-thumbs{justify-content:flex-start;padding:10px}
+ .profile-hero .gallery-thumbs button{width:66px;height:56px;flex-basis:66px}
+ .profile-hero-count{top:10px;right:10px;font-size:12px;padding:7px 9px}
+ .profile-heading{padding:21px 17px 19px;gap:10px}
+ .profile-heading h1{font-size:34px;margin:8px 0}
+ .profile-location{font-size:11px;letter-spacing:.7px}
+ .profile-heading-main>p{font-size:15px;flex-wrap:wrap;gap:6px}
+ .profile-age-box{width:61px;height:61px;flex-basis:61px}
+ .profile-age-box strong{font-size:26px}
+ .profile-details,.profile-local-seo{padding:21px 17px}
+ .profile-details h2,.profile-local-seo h2{font-size:20px}
+ .profile-description{font-size:17px;line-height:1.8}
+ .profile-local-seo p{font-size:15px;line-height:1.8}
+ .profile-notice{padding:17px}
+ .profile-notice p{font-size:13px}
+ .profile-sticky-contact{padding:9px 12px calc(9px + env(safe-area-inset-bottom))}
+ .profile-sticky-contact a{min-height:58px;font-size:19px}
+ .detail-rework .detail-bottom-nav{padding:15px}
+}
