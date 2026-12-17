@@ -1,59 +1,105 @@
 import { NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
 import { ensureBlogTable, makeBlogSlug } from "@/lib/blogs";
-export const runtime="nodejs";
-export const maxDuration=300;
+export const runtime = "nodejs";
+export const maxDuration = 300;
 
-export async function GET(request:Request){
- const secret=process.env.CRON_SECRET||"";
- if(!secret||request.headers.get("authorization")!=="Bearer "+secret)return NextResponse.json({error:"Yetkisiz"},{status:401});
- if(!process.env.DATABASE_URL)return NextResponse.json({error:"Veritabanı bağlantısı eksik."},{status:503});
- const sql:any=neon(process.env.DATABASE_URL);
- try{
-  await sql.query("CREATE TABLE IF NOT EXISTS blog_automation_settings (id SMALLINT PRIMARY KEY DEFAULT 1, enabled BOOLEAN NOT NULL DEFAULT FALSE, interval_minutes INTEGER NOT NULL DEFAULT 30, competitor_urls JSONB NOT NULL DEFAULT '[]'::jsonb, keywords JSONB NOT NULL DEFAULT '[]'::jsonb, keyword_index INTEGER NOT NULL DEFAULT 0, next_run_at TIMESTAMPTZ, locked_until TIMESTAMPTZ, last_run_at TIMESTAMPTZ, last_status TEXT DEFAULT 'idle', last_message TEXT DEFAULT '', last_keyword TEXT DEFAULT '', last_post_url TEXT DEFAULT '')");
-  await sql.query("ALTER TABLE blog_automation_settings DROP CONSTRAINT IF EXISTS blog_automation_settings_interval_minutes_check");
-  await sql.query("ALTER TABLE blog_automation_settings ADD CONSTRAINT blog_automation_settings_interval_minutes_check CHECK (interval_minutes BETWEEN 1 AND 1440)");
-  await sql.query("INSERT INTO blog_automation_settings(id) VALUES(1) ON CONFLICT(id) DO NOTHING");
-  const rows=await sql.query("UPDATE blog_automation_settings SET locked_until=NOW()+INTERVAL '6 minutes' WHERE id=1 AND enabled=TRUE AND (next_run_at IS NULL OR next_run_at<=NOW()) AND (locked_until IS NULL OR locked_until<NOW()) RETURNING *",[]);
-  if(!rows.length)return NextResponse.json({ok:true,message:"Beklemede"});
-  const cfg=rows[0];const urls:string[]=Array.isArray(cfg.competitor_urls)?cfg.competitor_urls:[];const words:string[]=Array.isArray(cfg.keywords)?cfg.keywords:[];
-  const index=Number(cfg.keyword_index||0);
-  if(!words.length||index>=words.length){
-   await sql.query("UPDATE blog_automation_settings SET enabled=FALSE,locked_until=NULL,next_run_at=NULL,last_status='completed',last_message='Tüm anahtar kelimeler tamamlandı.' WHERE id=1");
-   return NextResponse.json({ok:true,message:"Tamamlandı"});
+export async function GET(request: Request) {
+  const secret = process.env.CRON_SECRET || "";
+  if (!secret || request.headers.get("authorization") !== "Bearer " + secret) {
+    return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
   }
-  const keyword=words[index];
-  const pages=await Promise.all(urls.map(async(raw)=>{
-   const u=new URL(raw);const host=u.hostname.toLowerCase();
-   if(!["http:","https:"].includes(u.protocol)||u.username||u.password||host==="localhost"||host.endsWith(".local")||host.endsWith(".internal"))throw new Error("Rakip URL güvenlik kontrolünden geçemedi.");
-   const res=await fetch(u.toString(),{signal:AbortSignal.timeout(12000),redirect:"error",headers:{"User-Agent":"Mozilla/5.0 (compatible; AntalyaContentBot/1.0)"}});
-   if(!res.ok)throw new Error("Rakip sayfası okunamadı: "+host);
-   const html=(await res.text()).slice(0,500000);
-   const title=html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i);
-   const text=html.replace(/<script[^>]*>[\\s\\S]*?<\\/script>|<style[^>]*>[\\s\\S]*?<\\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;|&amp;/g," ").replace(/\\s+/g," ").slice(0,2500);
-   return "Rakip: "+(title?title[1]:host)+"\\n"+text;
-  }));
-  const research=pages.length?pages.join("\\n\\n---\\n\\n"):"Rakip URL girilmedi. Yalnızca anahtar kelimeyi, Antalya bağlamını ve doğrulanabilir genel bilgiyi kullan; güncel veya özel veri uydurma.";
-  const ai=await fetch("https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(240000),body:JSON.stringify({
-   model:"Qwen3-32B",temperature:0.6,max_tokens:4500,response_format:{type:"json_object"},
-   messages:[
-    {role:"system",content:"Türkçe, Antalya odaklı ve 18 yaş üstü yetişkinlere hitap eden bir web sitesi için deneyimli SEO editörüsün. Turizmle sınırlı kalma: yetişkin sosyal yaşamı, partner uyumu, doğru kişiyi seçme, beklentileri açıkça konuşma, karşılıklı rıza, sınırlar, mahremiyet, güvenli buluşma, dolandırıcılıktan korunma, cinsel sağlık ve güvenli cinsellik hakkında saygılı, bilgilendirici ve pratik yazılar yazabilirsin. İlişki ve yetişkin konularında yargılayıcı, kadınları nesneleştiren veya ayrımcı dil kullanma; partnerleri karşılıklı tercihleri, uyum ve saygı üzerinden anlat. Açık pornografik tasvir, grafik cinsel eylem anlatımı, reşit olmayanlarla ilgili cinsel içerik, zorlama, şiddet, insan ticareti veya yasa dışı faaliyeti teşvik etme. Sağlık ve hukuk konusunda kesin tanı, garanti veya uydurma mevzuat verme; gerektiğinde uzman kaynağına yönlendir. Rakip metinleri kopyalama; konu boşluklarını ve arama niyetini analiz ederek özgün içerik yaz. Turizm, şehir rehberi ve genel yaşam konuları da uygundur. 650-900 kelime, güçlü başlık, giriş, 4-6 H2 alt başlık, kısa paragraflar, 3 sık sorulan soru ve sonuç kullan. Anahtar kelimeyi doğal yerleştir, tekrar doldurma yapma, doğrulanmamış işletme/kişi bilgisi uydurma. Sadece geçerli JSON döndür: title, excerpt, seo_title, seo_description, content, keywords alanları olsun. Görsel üretme."},
-    {role:"user",content:"Anahtar kelime: "+keyword+". Bölge: Antalya. Rakip araştırması ve içerik bağlamı: "+research}
-   ]
-  })});
-  if(!ai.ok)throw new Error("Ücretsiz AI servisi yanıt vermedi: "+ai.status);
-  const data:any=await ai.json();const raw=data.choices?.[0]?.message?.content;if(typeof raw!=="string")throw new Error("AI boş içerik döndürdü.");
-  const article=JSON.parse(raw);const title=String(article.title||"").slice(0,180);const content=String(article.content||"").slice(0,22000);
-  if(!title||content.length<900)throw new Error("İçerik yayın kalite kontrolünden geçemedi.");
-  const blog:any=await ensureBlogTable();const slug=makeBlogSlug(title)+"-"+Date.now().toString(36);
-  const keys=[keyword,...(Array.isArray(article.keywords)?article.keywords.slice(0,10):[])];
-  const saved=await blog.query("INSERT INTO blog_posts(slug,title,excerpt,content,seo_title,seo_description,keywords,cover_image,status) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,'','published') RETURNING slug",[slug,title,String(article.excerpt||"").slice(0,350),content,String(article.seo_title||title).slice(0,65),String(article.seo_description||article.excerpt||"").slice(0,170),JSON.stringify(keys)]);
-  const next=index+1;const done=next>=words.length;const postUrl="https://www.antalyaescort.cloud/blog/"+saved[0].slug;
-  await sql.query("UPDATE blog_automation_settings SET keyword_index=$1,enabled=$2,locked_until=NULL,last_run_at=NOW(),next_run_at=CASE WHEN $2 THEN NULL ELSE NOW()+(interval_minutes*INTERVAL '1 minute') END,last_status=$3,last_message=$4,last_keyword=$5,last_post_url=$6 WHERE id=1",[next,!done,done?"completed":"success",done?"Listedeki tüm kelimeler yayınlandı.":"Blog yayınlandı; sıradaki kelime zamanını bekliyor.",keyword,postUrl]);
-  return NextResponse.json({ok:true,keyword,url:postUrl,completed:done});
- }catch(error){
-  const message=error instanceof Error?error.message.slice(0,300):"Otomasyon başarısız.";
-  try{await sql.query("UPDATE blog_automation_settings SET locked_until=NULL,last_run_at=NOW(),next_run_at=NOW()+(interval_minutes*INTERVAL '1 minute'),last_status='error',last_message=$1 WHERE id=1 AND enabled=TRUE",[message]);}catch{}
-  return NextResponse.json({ok:false,error:message},{status:500});
- }
+  if (!process.env.DATABASE_URL) return NextResponse.json({ error: "Veritabanı bağlantısı eksik." }, { status: 503 });
+  const sql: any = neon(process.env.DATABASE_URL);
+  try {
+    await sql.query("CREATE TABLE IF NOT EXISTS blog_automation_settings (id SMALLINT PRIMARY KEY DEFAULT 1, enabled BOOLEAN NOT NULL DEFAULT FALSE, interval_minutes INTEGER NOT NULL DEFAULT 30, competitor_urls JSONB NOT NULL DEFAULT '[]'::jsonb, keywords JSONB NOT NULL DEFAULT '[]'::jsonb, keyword_index INTEGER NOT NULL DEFAULT 0, next_run_at TIMESTAMPTZ, locked_until TIMESTAMPTZ, last_run_at TIMESTAMPTZ, last_status TEXT DEFAULT 'idle', last_message TEXT DEFAULT '', last_keyword TEXT DEFAULT '', last_post_url TEXT DEFAULT '')");
+    await sql.query("ALTER TABLE blog_automation_settings DROP CONSTRAINT IF EXISTS blog_automation_settings_interval_minutes_check");
+    await sql.query("DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='blog_automation_settings_interval_range_check' AND conrelid='blog_automation_settings'::regclass) THEN ALTER TABLE blog_automation_settings ADD CONSTRAINT blog_automation_settings_interval_range_check CHECK (interval_minutes BETWEEN 1 AND 1440); END IF; END $$");
+    await sql.query("INSERT INTO blog_automation_settings(id) VALUES(1) ON CONFLICT(id) DO NOTHING");
+
+    const rows = await sql.query("UPDATE blog_automation_settings SET locked_until=NOW()+INTERVAL '6 minutes' WHERE id=1 AND enabled=TRUE AND (next_run_at IS NULL OR next_run_at<=NOW()) AND (locked_until IS NULL OR locked_until<NOW()) RETURNING *", []);
+    if (!rows.length) return NextResponse.json({ ok: true, message: "Beklemede" });
+
+    const cfg = rows[0];
+    const urls: string[] = Array.isArray(cfg.competitor_urls) ? cfg.competitor_urls : [];
+    const words: string[] = Array.isArray(cfg.keywords) ? cfg.keywords : [];
+    const index = Number(cfg.keyword_index || 0);
+    if (!words.length || index >= words.length) {
+      await sql.query("UPDATE blog_automation_settings SET enabled=FALSE,locked_until=NULL,next_run_at=NULL,last_status='completed',last_message='Tüm anahtar kelimeler tamamlandı.' WHERE id=1");
+      return NextResponse.json({ ok: true, message: "Tamamlandı" });
+    }
+
+    const keyword = words[index];
+    const pages = await Promise.all(urls.map(async (raw) => {
+      const u = new URL(raw);
+      const host = u.hostname.toLowerCase();
+      if (!["http:", "https:"].includes(u.protocol) || u.username || u.password || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) {
+        throw new Error("Rakip URL güvenlik kontrolünden geçemedi.");
+      }
+      const res = await fetch(u.toString(), {
+        signal: AbortSignal.timeout(12000), redirect: "error",
+        headers: { "User-Agent": "Mozilla/5.0 (compatible; AntalyaContentBot/1.0)" }
+      });
+      if (!res.ok) throw new Error("Rakip sayfası okunamadı: " + host);
+      const html = (await res.text()).slice(0, 500000);
+      const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+      const text = html
+        .replace(/<script[^>]*>[\s\S]*?<\/script>|<style[^>]*>[\s\S]*?<\/style>/gi, " ")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/&nbsp;|&amp;/g, " ")
+        .replace(/\s+/g, " ")
+        .slice(0, 2500);
+      return "Rakip: " + (title ? title[1] : host) + "\n" + text;
+    }));
+    const research = pages.length
+      ? pages.join("\n\n---\n\n")
+      : "Rakip URL girilmedi. Yalnızca anahtar kelimeyi, Antalya bağlamını ve doğrulanabilir genel bilgiyi kullan; güncel veya özel veri uydurma.";
+
+    const ai = await fetch("https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(240000),
+      body: JSON.stringify({
+        model: "Qwen3-32B", temperature: 0.6, max_tokens: 4500,
+        response_format: { type: "json_object" },
+        messages: [
+          {
+            role: "system",
+            content: "Türkçe, Antalya odaklı ve 18 yaş üstü yetişkinlere hitap eden bir web sitesi için deneyimli SEO editörüsün. Turizmle sınırlı kalma: yetişkin sosyal yaşamı, partner uyumu, doğru kişiyi seçme, beklentileri açıkça konuşma, karşılıklı rıza, sınırlar, mahremiyet, güvenli buluşma, dolandırıcılıktan korunma, cinsel sağlık ve güvenli cinsellik hakkında saygılı, bilgilendirici ve pratik yazılar yazabilirsin. İlişki ve yetişkin konularında yargılayıcı, kadınları nesneleştiren veya ayrımcı dil kullanma; partnerleri karşılıklı tercihleri, uyum ve saygı üzerinden anlat. Açık pornografik tasvir, grafik cinsel eylem anlatımı, reşit olmayanlarla ilgili cinsel içerik, zorlama, şiddet, insan ticareti veya yasa dışı faaliyeti teşvik etme. Sağlık ve hukuk konusunda kesin tanı, garanti veya uydurma mevzuat verme; gerektiğinde uzman kaynağına yönlendir. Rakip metinleri kopyalama; konu boşluklarını ve arama niyetini analiz ederek özgün içerik yaz. Turizm, şehir rehberi ve genel yaşam konuları da uygundur. 650-900 kelime, güçlü başlık, giriş, 4-6 H2 alt başlık, kısa paragraflar, 3 sık sorulan soru ve sonuç kullan. Anahtar kelimeyi doğal yerleştir, tekrar doldurma yapma, doğrulanmamış işletme/kişi bilgisi uydurma. Sadece geçerli JSON döndür: title, excerpt, seo_title, seo_description, content, keywords alanları olsun. Görsel üretme."
+          },
+          { role: "user", content: "Anahtar kelime: " + keyword + ". Bölge: Antalya. Rakip araştırması ve içerik bağlamı: " + research }
+        ]
+      })
+    });
+    if (!ai.ok) throw new Error("Ücretsiz AI servisi yanıt vermedi: " + ai.status);
+    const data: any = await ai.json();
+    const raw = data.choices?.[0]?.message?.content;
+    if (typeof raw !== "string") throw new Error("AI boş içerik döndürdü.");
+    const article = JSON.parse(raw);
+    const title = String(article.title || "").slice(0, 180);
+    const content = String(article.content || "").slice(0, 22000);
+    if (!title || content.length < 900) throw new Error("İçerik yayın kalite kontrolünden geçemedi.");
+
+    const blog: any = await ensureBlogTable();
+    const slug = makeBlogSlug(title) + "-" + Date.now().toString(36);
+    const keys = [keyword, ...(Array.isArray(article.keywords) ? article.keywords.slice(0, 10) : [])];
+    const saved = await blog.query(
+      "INSERT INTO blog_posts(slug,title,excerpt,content,seo_title,seo_description,keywords,cover_image,status) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,'','published') RETURNING slug",
+      [slug, title, String(article.excerpt || "").slice(0, 350), content, String(article.seo_title || title).slice(0, 65), String(article.seo_description || article.excerpt || "").slice(0, 170), JSON.stringify(keys)]
+    );
+    const next = index + 1;
+    const done = next >= words.length;
+    const postUrl = "https://www.antalyaescort.cloud/blog/" + saved[0].slug;
+    await sql.query(
+      "UPDATE blog_automation_settings SET keyword_index=$1,enabled=$2,locked_until=NULL,last_run_at=NOW(),next_run_at=CASE WHEN $2 THEN NULL ELSE NOW()+(interval_minutes*INTERVAL '1 minute') END,last_status=$3,last_message=$4,last_keyword=$5,last_post_url=$6 WHERE id=1",
+      [next, !done, done ? "completed" : "success", done ? "Listedeki tüm kelimeler yayınlandı." : "Blog yayınlandı; sıradaki kelime zamanını bekliyor.", keyword, postUrl]
+    );
+    return NextResponse.json({ ok: true, keyword, url: postUrl, completed: done });
+  } catch (error) {
+    const message = error instanceof Error ? error.message.slice(0, 300) : "Otomasyon başarısız.";
+    try {
+      await sql.query("UPDATE blog_automation_settings SET locked_until=NULL,last_run_at=NOW(),next_run_at=NOW()+(interval_minutes*INTERVAL '1 minute'),last_status='error',last_message=$1 WHERE id=1 AND enabled=TRUE", [message]);
+    } catch {}
+    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+  }
 }
