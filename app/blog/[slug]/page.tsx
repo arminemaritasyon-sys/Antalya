@@ -72,16 +72,16 @@ export default async function BlogDetail({ params }: Props) {
   return (
     <main style={{ maxWidth: 820, margin: "0 auto", padding: "44px 22px", color: "#242424" }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
-      <Link href="/blog" style={{ color: "inherit" }}>← Antalya Rehberi</Link>
+      <Link href="/" style={{ color: "inherit" }}>← Ana sayfa</Link>
       <article style={{ marginTop: 42 }}>
-        <p style={{ fontSize: 12, letterSpacing: 2, color: "#8a6a45" }}>ANTALYA • GEZİ VE ŞEHİR REHBERİ</p>
+        <p style={{ fontSize: 12, letterSpacing: 2, color: "#8a6a45" }}>ANTALYA • YETİŞKİNLERE ÖZEL REHBER</p>
         <h1 style={{ fontSize: "clamp(34px,6vw,58px)", lineHeight: 1.12 }}>{post.title}</h1>
         {post.excerpt && <p style={{ fontSize: 19, lineHeight: 1.7, color: "#666" }}>{post.excerpt}</p>}
         {post.cover_image && <img src={post.cover_image} alt={post.title} fetchPriority="high" style={{ width: "100%", aspectRatio: "16 / 9", objectFit: "cover", borderRadius: 12, margin: "22px 0" }} />}
         <div style={{ height: 1, background: "#ddd", margin: "30px 0" }} />
         <div>{articleContent(post.content)}</div>
       </article>
-      <nav aria-label="Blog gezinme" style={{ marginTop: 48, paddingTop: 22, borderTop: "1px solid #ddd" }}><Link href="/blog">Diğer Antalya rehber yazıları →</Link></nav>
+      
     </main>
   );
 }
