@@ -29,15 +29,15 @@ export async function GET(request: Request) {
       const res = await fetch(url, { signal: AbortSignal.timeout(12000), redirect: "error", headers: { "User-Agent": "Mozilla/5.0" } });
       if (!res.ok) throw new Error("Rakip sayfası okunamadı: " + url);
       const html = (await res.text()).slice(0, 500000);
-      const titleMatch = html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i);
-      const text = html.replace(/<script[^>]*>[\\s\\S]*?<\\/script>|<style[^>]*>[\\s\\S]*?<\\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;|&amp;/g, " ").replace(/\\s+/g, " ").slice(0, 2500);
-      return "Rakip: " + (titleMatch ? titleMatch[1] : u.hostname) + "\\n" + text;
+      const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+      const text = html.replace(/<script[^>]*>[\s\S]*?<\/script>|<style[^>]*>[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;|&amp;/g, " ").replace(/\s+/g, " ").slice(0, 2500);
+      return "Rakip: " + (titleMatch ? titleMatch[1] : u.hostname) + "\n" + text;
     }));
-    const research = pages.join("\\n\\n---\\n\\n");
+    const research = pages.join("\n\n---\n\n");
     const ai = await fetch("https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ model: "Qwen3-32B", temperature: 0.55, max_tokens: 3500, response_format: { type: "json_object" }, messages: [
-        { role: "system", content: "Türkçe şehir rehberi SEO editörüsün. Sadece gezi, kültür, yemek, doğa, tarih, ulaşım ve genel şehir yaşamı yaz. Yetişkin hizmeti, eskort, cinsel hizmet, flört, ilan tanıtımı veya ticari hizmet yazma. Rakipleri analiz et ama kopyalama. 650-850 kelime, H1, 4-6 H2, kısa paragraflar, 3 SSS ve sonuç yaz. Ana kelimeyi doğal kullan, tekrar yapma, bilgi uydurma. Görsel üretme. JSON: {\\\"title\\\":\\\"\\\",\\\"excerpt\\\":\\\"\\\",\\\"seo_title\\\":\\\"\\\",\\\"seo_description\\\":\\\"\\\",\\\"content\\\":\\\"\\\",\\\"keywords\\\":[]}." },
+        { role: "system", content: "Türkçe şehir rehberi SEO editörüsün. Sadece gezi, kültür, yemek, doğa, tarih, ulaşım ve genel şehir yaşamı yaz. Yetişkin hizmeti, eskort, cinsel hizmet, flört, ilan tanıtımı veya ticari hizmet yazma. Rakipleri analiz et ama kopyalama. 650-850 kelime, H1, 4-6 H2, kısa paragraflar, 3 SSS ve sonuç yaz. Ana kelimeyi doğal kullan, tekrar yapma, bilgi uydurma. Görsel üretme. JSON: {\\"title\\":\\"\\",\\"excerpt\\":\\"\\",\\"seo_title\\":\\"\\",\\"seo_description\\":\\"\\",\\"content\\":\\"\\",\\"keywords\\":[]}." },
         { role: "user", content: "Anahtar kelime: " + keyword + ". Bölge Antalya. Beş rakibin konu başlıklarını, arama niyetini ve eksiklerini analiz ederek özgün blog yaz: " + research }
       ] })
     });
@@ -47,7 +47,7 @@ export async function GET(request: Request) {
     const article = JSON.parse(raw);
     const title = String(article.title || "").slice(0, 180);
     const content = String(article.content || "").slice(0, 18000);
-    if (!title || content.length < 900 || /\\b(escort|fuhuş|seks|sex|cinsel hizmet|yetişkin ilan)\\b/i.test(keyword + title + content)) throw new Error("İçerik yayın kalite kontrolünden geçemedi.");
+    if (!title || content.length < 900 || /\b(escort|fuhuş|seks|sex|cinsel hizmet|yetişkin ilan)\b/i.test(keyword + title + content)) throw new Error("İçerik yayın kalite kontrolünden geçemedi.");
     const blog: any = await ensureBlogTable();
     const slug = makeBlogSlug(title) + "-" + Date.now().toString(36);
     const keys = [keyword, ...(Array.isArray(article.keywords) ? article.keywords.slice(0, 10) : [])];
