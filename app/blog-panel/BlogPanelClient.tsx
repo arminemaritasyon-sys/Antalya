@@ -20,9 +20,10 @@ function safeHtml(input: string) {
 export default function BlogPanelClient() {
   const [password, setPassword] = useState("");
   const [topic, setTopic] = useState("");
+  const [competitors, setCompetitors] = useState(["", "", "", "", ""]);
   const [steps, setSteps] = useState<{label:string;status:"waiting"|"active"|"done"}[]>([
-    {label:"Google Search ile en fazla 5 kaynak bulunuyor",status:"waiting"},
-    {label:"İlk 5 sayfa taranıyor",status:"waiting"},
+    {label:"5 rakip sitesi bağlantısı doğrulanıyor",status:"waiting"},
+    {label:"Eklediğin 5 rakip sayfası taranıyor",status:"waiting"},
     {label:"Rakip analizi ve içerik planı hazırlanıyor",status:"waiting"},
     {label:"Blog yazısı oluşturuluyor",status:"waiting"},
     {label:"SEO başlığı ve meta açıklaması düzenleniyor",status:"waiting"},
@@ -36,9 +37,11 @@ export default function BlogPanelClient() {
 
   async function generate() {
     setBusy(true); setError(""); setResult(null); setPublishedUrl("");
+    const validCompetitors = competitors.map(value => value.trim());
+    if (validCompetitors.some(value => !value)) { setError("Lütfen 5 rakip sitesinin tamamını gir."); return; }
     setSteps([
-      {label:"Google Search ile en fazla 5 kaynak bulunuyor",status:"active"},
-      {label:"İlk 5 sayfa taranıyor",status:"waiting"},
+      {label:"5 rakip sitesi bağlantısı doğrulanıyor",status:"active"},
+      {label:"Eklediğin 5 rakip sayfası taranıyor",status:"waiting"},
       {label:"Rakip analizi ve içerik planı hazırlanıyor",status:"waiting"},
       {label:"Blog yazısı oluşturuluyor",status:"waiting"},
       {label:"SEO başlığı ve meta açıklaması düzenleniyor",status:"waiting"},
@@ -47,7 +50,7 @@ export default function BlogPanelClient() {
       const response = await fetch("/api/blog-generator/stream", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-blog-panel-password": password },
-        body: JSON.stringify({ topic }),
+        body: JSON.stringify({ topic, competitors: validCompetitors }),
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
@@ -122,10 +125,18 @@ export default function BlogPanelClient() {
         <label style={{ display: "grid", gap: 7, fontWeight: 700, fontSize: 13 }}>Ana konu / hedef anahtar kelime
           <input value={topic} onChange={e => setTopic(e.target.value)} maxLength={180} placeholder="Örn. Antalya'da gezilecek yerler" style={field} />
         </label>
-        <button disabled={busy || !password.trim() || !topic.trim()} onClick={generate} style={{ border: 0, borderRadius: 8, padding: 15, color: "#fff", background: busy ? "#999" : "#c90036", fontWeight: 800, fontSize: 15 }}>
-          {busy ? "Google sonuçları inceleniyor ve blog hazırlanıyor…" : "Google’da Araştır ve Blog Oluştur"}
+        <div style={{ display: "grid", gap: 9 }}>
+          <div style={{ fontWeight: 800, fontSize: 14 }}>Rakip siteler (5 adet)</div>
+          <p style={{ margin: "0 0 2px", color: "#777", fontSize: 12, lineHeight: 1.5 }}>Google'da bulduğun 5 rakibin tam sayfa adresini buraya yapıştır. Örnek: https://ornek.com/ilgili-yazi</p>
+          {competitors.map((value, index) => <label key={index} style={{ display: "grid", gap: 5, fontSize: 12, fontWeight: 700 }}>
+            Rakip {index + 1}
+            <input type="url" inputMode="url" value={value} onChange={e => setCompetitors(current => current.map((item, i) => i === index ? e.target.value : item))} placeholder="https://..." style={field} />
+          </label>)}
+        </div>
+        <button disabled={busy || !password.trim() || !topic.trim() || competitors.some(value => !value.trim())} onClick={generate} style={{ border: 0, borderRadius: 8, padding: 15, color: "#fff", background: busy ? "#999" : "#c90036", fontWeight: 800, fontSize: 15 }}>
+          {busy ? "5 rakip inceleniyor ve blog hazırlanıyor…" : "Rakipleri Analiz Et ve Blog Oluştur"}
         </button>
-        <p style={{ margin: 0, color: "#777", fontSize: 12, lineHeight: 1.5 }}>Yalnızca anahtar kelimeyi gir. Google Search üzerinden en fazla 5 organik web kaynağı bulunup incelenir. Google sonuç sıralamasındaki ilk 5 bağlantının birebir aynısı garanti edilemez. Yazı özgün hazırlanır ve sen onaylamadan yayınlanmaz.</p>
+        <p style={{ margin: 0, color: "#777", fontSize: 12, lineHeight: 1.5 }}>Otomatik rakip araması kapalıdır. Yalnızca eklediğin 5 rakip sayfası incelenir. İçerik planı, özgün blog yazımı ve SEO düzenlemesi aynı şekilde devam eder. Yazı sen onaylamadan yayınlanmaz.</p>
         {error && <div role="alert" style={{ background: "#fff1f1", color: "#a40024", borderRadius: 8, padding: 12, fontSize: 13 }}>{error}</div>}
       </section>
       {(busy || steps.some(s => s.status !== "waiting")) && <div style={{ background:"#fff", border:"1px solid #e3e5e8",borderRadius:12,padding:16,marginTop:14 }}>
