@@ -61,10 +61,10 @@ export default function BlogPanelClient() {
         const {done,value} = await reader.read();
         if (done) break;
         buffer += decoder.decode(value,{stream:true});
-        const chunks = buffer.split("\\n\\n");
+        const chunks = buffer.split("\n\n");
         buffer = chunks.pop() || "";
         for (const chunk of chunks) {
-          const line = chunk.split("\\n").find(v => v.startsWith("data: "));
+          const line = chunk.split("\n").find(v => v.startsWith("data: "));
           if (!line) continue;
           const event = JSON.parse(line.slice(6));
           if (event.type === "step") {
@@ -88,7 +88,7 @@ export default function BlogPanelClient() {
     if (!result || publishing) return;
     setPublishing(true); setError("");
     try {
-      const articleTitle = result.markdown.match(/^#\\s+(.+)$/m)?.[1]?.trim() || result.title;
+      const articleTitle = result.markdown.match(/^#\s+(.+)$/m)?.[1]?.trim() || result.title;
       const response = await fetch("/api/blog-generator/publish", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-blog-panel-password": password },
