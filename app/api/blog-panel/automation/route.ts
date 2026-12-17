@@ -15,7 +15,7 @@ function database() {
   if (!process.env.DATABASE_URL) throw new Error("Veritabanı bağlantısı yapılandırılmamış.");
   return neon(process.env.DATABASE_URL);
 }
-async function ensureSettings(sql: ReturnType<typeof neon>) {
+async function ensureSettings(sql: any) {
   await sql`CREATE TABLE IF NOT EXISTS blog_automation_settings (
     id SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id=1),
     enabled BOOLEAN NOT NULL DEFAULT FALSE,
