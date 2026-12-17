@@ -24,11 +24,13 @@ export default function BlogPanelClient() {
   const [competitorUrls, setCompetitorUrls] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [publishedUrl, setPublishedUrl] = useState("");
   const [error, setError] = useState("");
   const preview = useMemo(() => result ? safeHtml(result.markdown) : "", [result]);
 
   async function generate() {
-    setBusy(true); setError(""); setResult(null);
+    setBusy(true); setError(""); setResult(null); setPublishedUrl("");
     try {
       const urls = competitorUrls.split(/[\n,;]+/).map(value => value.trim()).filter(Boolean);
       const response = await fetch("/api/blog-generator", {
@@ -41,6 +43,22 @@ export default function BlogPanelClient() {
       setResult(data);
     } catch (e) { setError(e instanceof Error ? e.message : "Bir hata oluştu."); }
     finally { setBusy(false); }
+  }
+  async function publish() {
+    if (!result || publishing) return;
+    setPublishing(true); setError("");
+    try {
+      const articleTitle = result.markdown.match(/^#\\s+(.+)$/m)?.[1]?.trim() || result.title;
+      const response = await fetch("/api/blog-generator/publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-blog-panel-password": password },
+        body: JSON.stringify({ title: articleTitle, seoTitle: result.title, metaDescription: result.metaDescription, markdown: result.markdown, topic }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Blog yayınlanamadı.");
+      setPublishedUrl("https://www.antalyaescort.cloud" + data.url);
+    } catch (e) { setError(e instanceof Error ? e.message : "Yayınlama sırasında hata oluştu."); }
+    finally { setPublishing(false); }
   }
   function download(name: string, content: string, type: string) {
     const blob = new Blob([content], { type });
@@ -82,6 +100,13 @@ export default function BlogPanelClient() {
         <div style={{ background: "#fff", border: "1px solid #e3e5e8", borderRadius: 12, padding: 16, marginBottom: 12 }}>
           <div style={{ fontSize: 11, color: "#c00036", fontWeight: 800 }}>SEO BAŞLIK</div><h2 style={{ margin: "7px 0 12px", fontSize: 23 }}>{result.title}</h2>
           <div style={{ fontSize: 11, color: "#c00036", fontWeight: 800 }}>META AÇIKLAMASI</div><p style={{ margin: "6px 0 0", lineHeight: 1.6 }}>{result.metaDescription}</p>
+          <div style={{ marginTop: 16 }}>
+            {publishedUrl ? <div style={{ background: "#eef8f0", border: "1px solid #b9dfc0", borderRadius: 9, padding: 12, color: "#17652a", fontSize: 14 }}>
+              <strong>Blog başarıyla yayınlandı.</strong><br /><a href={publishedUrl} target="_blank" rel="noreferrer" style={{ color: "#17652a", display: "inline-block", marginTop: 6, fontWeight: 700 }}>Yayınlanan yazıyı görüntüle ↗</a>
+            </div> : <button disabled={publishing} onClick={publish} style={{ width: "100%", border: 0, borderRadius: 8, padding: 15, background: publishing ? "#999" : "#c90036", color: "#fff", fontWeight: 800, fontSize: 15 }}>
+              {publishing ? "Yayınlanıyor…" : "✓ Blogu Sitede Yayınla"}
+            </button>}
+          </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 16 }}>
             <button onClick={() => download(slug + ".md", result.markdown, "text/markdown;charset=utf-8")} style={action}>Markdown indir</button>
             <button onClick={() => download(slug + ".html", "<!doctype html><html lang='tr'><head><meta charset='utf-8'><title>" + result.title + "</title></head><body>" + preview + "</body></html>", "text/html;charset=utf-8")} style={action}>HTML indir</button>
