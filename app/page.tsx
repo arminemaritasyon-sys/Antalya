@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { listings } from "./data";
+import { getPublicListings } from "@/lib/listings";
 import { Menu, Search, MapPin, ChevronRight, X } from "lucide-react";
 
-export default function HomePage() {
+export default async function HomePage() {\n  const listings = await getPublicListings();
   const [query, setQuery] = useState("");
   const [area, setArea] = useState("Tümü");
   const [menuOpen, setMenuOpen] = useState(false);
