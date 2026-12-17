@@ -29,14 +29,46 @@ async function readPage(url: string) {
 async function googleTopFive(keyword: string) {
   const query = encodeURIComponent(keyword);
   const attempts = [
-    "https://www.google.com/search?gbv=1&q=" + query + "&num=10&hl=tr&gl=tr",
-    "https://www.google.com/search?udm=14&q=" + query + "&num=10&hl=tr&gl=tr",
-    "https://www.google.com/search?q=" + query + "&num=10&hl=tr&gl=tr"
+    { engine: "Google", url: "https://www.google.com/search?gbv=1&q=" + query + "&num=10&hl=tr&gl=tr" },
+    { engine: "Google", url: "https://www.google.com/search?udm=14&q=" + query + "&num=10&hl=tr&gl=tr" },
+    { engine: "Google", url: "https://www.google.com/search?q=" + query + "&num=10&hl=tr&gl=tr" }
   ];
-  let lastStatus = 0;
-  for (const searchUrl of attempts) {
+  const extract = (html: string, engine: string) => {
+    const found: string[] = [];
+    for (const match of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
+      const attrs = match[1];
+      const inner = match[2];
+      const isResult = engine === "Google"
+        ? /<h3[\s>]/i.test(inner)
+        : /result__a|result-link|b_algo/i.test(attrs) || /<h2[\s>]/i.test(inner);
+      if (!isResult) continue;
+      const hrefMatch = attrs.match(/\bhref\s*=\s*["']([^"']+)["']/i);
+      if (!hrefMatch) continue;
+      let href = decode(hrefMatch[1]);
+      try {
+        let parsed = new URL(href, engine === "Google" ? "https://www.google.com" : "https://html.duckduckgo.com");
+        if (engine === "Google" && /(^|\.)google\.com$/i.test(parsed.hostname)) {
+          const redirected = parsed.searchParams.get("q") || parsed.searchParams.get("url");
+          if (redirected) href = redirected;
+          else continue;
+        }
+        if (engine === "DuckDuckGo" && parsed.searchParams.has("uddg")) {
+          href = parsed.searchParams.get("uddg") || href;
+        }
+        parsed = new URL(href);
+        const host = parsed.hostname.toLowerCase();
+        if (parsed.protocol !== "https:" || host === "google.com" || host.endsWith(".google.com") || host.endsWith(".duckduckgo.com") || host.endsWith(".bing.com") || host.endsWith(".youtube.com") || host.endsWith(".googleusercontent.com") || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || /^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) continue;
+        parsed.hash = "";
+        if (!found.includes(parsed.href)) found.push(parsed.href);
+      } catch {}
+      if (found.length === 5) break;
+    }
+    return found;
+  };
+
+  for (const attempt of attempts) {
     try {
-      const response = await fetch(searchUrl, {
+      const response = await fetch(attempt.url, {
         headers: {
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
           "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -45,38 +77,32 @@ async function googleTopFive(keyword: string) {
         signal: AbortSignal.timeout(15000),
         cache: "no-store"
       });
-      lastStatus = response.status;
       if (!response.ok) continue;
       const html = await response.text();
-      const found: string[] = [];
-      // Parse complete anchors so Google's changing attribute order does not break extraction.
-      for (const anchor of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
-        if (!/<h3[\s>]/i.test(anchor[2])) continue;
-        const hrefMatch = anchor[1].match(/\bhref\s*=\s*["']([^"']+)["']/i);
-        if (!hrefMatch) continue;
-        let href = decode(hrefMatch[1]);
-        try {
-          let parsed = new URL(href, "https://www.google.com");
-          if (parsed.hostname === "www.google.com" || parsed.hostname === "google.com") {
-            const redirected = parsed.searchParams.get("q") || parsed.searchParams.get("url");
-            if (redirected) href = redirected;
-            else continue;
-          }
-          parsed = new URL(href);
-          const host = parsed.hostname.toLowerCase();
-          if (parsed.protocol !== "https:" || host === "google.com" || host.endsWith(".google.com") || host.endsWith(".youtube.com") || host.endsWith(".googleusercontent.com") || /webcache|translate\.google/i.test(host)) continue;
-          parsed.hash = "";
-          if (!found.includes(parsed.href)) found.push(parsed.href);
-        } catch {}
-        if (found.length === 5) break;
-      }
-      if (found.length) return found;
-    } catch {
-      // Try the next Google result-page format.
-    }
+      const found = extract(html, "Google");
+      if (found.length) return { urls: found, engine: "Google" };
+    } catch {}
   }
-  if (lastStatus) throw new Error("Google arama isteği yanıtlandı ancak sonuçlar okunamadı (son HTTP durumu: " + lastStatus + "). Google erişimi sınırlamış olabilir; biraz sonra tekrar dene.");
-  throw new Error("Google sonuç sayfası bu sunucudan okunamadı. Google erişimi geçici olarak sınırlamış olabilir; biraz sonra tekrar dene.");
+
+  // Google may return HTTP 200 with a consent or alternate page layout.
+  // If that happens, use a clearly disclosed no-key fallback rather than stopping the user's workflow.
+  try {
+    const response = await fetch("https://html.duckduckgo.com/html/?q=" + query, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml",
+        "Accept-Language": "tr-TR,tr;q=0.9,en;q=0.7"
+      },
+      signal: AbortSignal.timeout(15000),
+      cache: "no-store"
+    });
+    if (response.ok) {
+      const found = extract(await response.text(), "DuckDuckGo");
+      if (found.length) return { urls: found, engine: "DuckDuckGo (Google sonuçları okunamadı)" };
+    }
+  } catch {}
+
+  throw new Error("Google sonuçları HTTP 200 ile geldi ancak sonuç bağlantıları ayıklanamadı. Ücretsiz alternatif arama da sonuç vermedi; daha sonra tekrar dene.");
 }
 async function askGemini(prompt: string, apiKey: string) {
   let last = "Model yanıt vermedi.";
@@ -117,8 +143,10 @@ export async function POST(request: NextRequest) {
     async start(controller) {
       try {
         send(controller, { type: "step", step: 0, status: "active", message: "Google'da arama yapılıyor…" });
-        const urls = await googleTopFive(topic);
-        send(controller, { type: "step", step: 0, status: "done", message: "Google ilk 5 organik sonucu bulundu.", sources: urls.map(link => ({ link, title: new URL(link).hostname })) });
+        const search = await googleTopFive(topic);
+        const urls = search.urls;
+        const searchMessage = search.engine === "Google" ? "Google ilk 5 organik sonucu bulundu." : "Google sonuçları okunamadı; ücretsiz alternatif aramadan ilk 5 sonuç alındı (" + search.engine + ").";
+        send(controller, { type: "step", step: 0, status: "done", message: searchMessage, sources: urls.map(link => ({ link, title: new URL(link).hostname })) });
         send(controller, { type: "step", step: 1, status: "active", message: "İlk 5 sayfa taranıyor…" });
         const pages = await Promise.allSettled(urls.map(readPage));
         const sources = pages.flatMap(p => p.status === "fulfilled" ? [p.value] : []);
