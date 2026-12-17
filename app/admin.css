@@ -66,3 +66,23 @@
 .image-chips button{position:absolute;right:-6px;top:-6px;border:1px solid #fff;width:22px;height:22px;background:#a9002d;color:#fff;font-size:16px;cursor:pointer}
 @media(max-width:980px){.admin-columns{grid-template-columns:1fr}.listing-panel{order:2}}
 @media(max-width:680px){.admin-dashboard{display:block}.admin-sidebar{position:relative;top:auto;height:auto;min-height:0;padding:10px 12px;display:grid;grid-template-columns:38px 1fr;align-items:center;gap:0 9px}.admin-sidebar>.admin-brand{width:36px;height:36px;font-size:22px;margin:0;grid-row:span 2}.admin-sidebar>strong{font-size:11px}.admin-sidebar>small{font-size:8px}.admin-sidebar nav{grid-column:1/-1;flex-direction:row;overflow-x:auto;margin:10px 0 0;border-top:1px solid #444}.admin-sidebar nav a{white-space:nowrap;padding:9px 10px;font-size:10px;border-bottom:0;border-right:1px solid #41464e}.sidebar-bottom{grid-column:1/-1;flex-direction:row;margin-top:6px;padding-top:5px}.admin-main{padding:14px 10px 35px}.admin-top h1{font-size:21px}.admin-stats{gap:5px}.admin-stats>div{padding:10px 8px}.admin-stats span{font-size:8px}.admin-stats b{font-size:20px}.editor-panel,.listing-panel{padding:12px}.form-grid{grid-template-columns:1fr;gap:0}.list-actions button{padding:6px 5px}}
+
+
+/* Blog management: calmer spacing and responsive cards */
+.admin-main .editor-panel,.admin-main .listing-panel{border:1px solid #d8dde3;border-radius:10px;padding:18px;box-shadow:0 3px 14px #1d29390a}
+.admin-main .panel-heading{margin-bottom:16px;padding-bottom:13px}
+.admin-main .panel-heading h2{font-size:18px}
+.admin-main .admin-listings article{gap:13px;padding:14px 2px}
+.admin-main .list-thumb{width:58px;height:58px;border-radius:7px}
+.admin-main .list-info strong{font-size:13px;white-space:normal;line-height:1.35}
+.admin-main .list-actions{flex-direction:row;align-items:center;flex-wrap:wrap}
+.admin-main .list-actions button,.admin-main .list-actions a{border:1px solid #d2d7de;background:#f7f8fa;color:#344054;border-radius:6px;padding:8px 10px;font-size:11px;font-weight:700;text-decoration:none}
+.admin-main .list-actions .delete-btn{border-color:#e7c5cd;background:#fff6f8;color:#a0002b}
+.admin-main .admin-message{border-radius:7px;line-height:1.5}
+@media(max-width:680px){
+  .admin-main .editor-panel,.admin-main .listing-panel{padding:13px;border-radius:9px}
+  .admin-main .admin-listings article{align-items:flex-start;flex-wrap:wrap}
+  .admin-main .list-info{flex-basis:calc(100% - 78px)}
+  .admin-main .list-actions{width:100%;padding-left:71px}
+  .admin-main .admin-top{align-items:flex-start}
+}
