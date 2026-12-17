@@ -1,8 +1,13 @@
 import type { MetadataRoute } from "next";
 
+const siteUrl = "https://www.antalyaescort.cloud";
+
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: [{ userAgent: "*", allow: "/" }],
-    sitemap: "https://antalya-wolf-03d1.vercel.app/sitemap.xml"
+    rules: [
+      { userAgent: "*", allow: "/" }
+    ],
+    sitemap: `${siteUrl}/sitemap.xml`,
+    host: siteUrl
   };
 }
