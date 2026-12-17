@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title, description,
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
     alternates: { canonical: `https://www.antalyaescort.cloud/${item.slug}` },
-    openGraph: { title, description, type: "profile", images: item.images?.[0] ? [item.images[0]] : undefined }
+    openGraph: { title, description, type: "profile", images: item.coverImage ? [item.coverImage] : item.images?.[0] ? [item.images[0]] : undefined }
   };
 }
 
