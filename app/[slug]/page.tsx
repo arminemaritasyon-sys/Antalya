@@ -24,9 +24,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
       <div className="profile-wrap">
         <Link href="/" className="back-link"><ArrowLeft size={16} /> Tüm profiller</Link>
         <div className="profile-card">
-          <div className="profile-cover">
-            {item.images?.[0] ? <img src={item.images[0]} alt={item.name + " profil fotoğrafı"} style={{width:"100%",height:"100%",objectFit:"contain",background:"#111"}} /> : <div className="profile-avatar">{item.initials}</div>}
-          </div>
+          <ListingGallery images={item.images || []} name={item.name} initials={item.initials} />
           <div className="profile-content">
             <p className="eyebrow muted">ANTALYA · PROFİL</p>
             <h1>{item.name}</h1>
