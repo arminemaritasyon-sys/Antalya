@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import "../../admin.css";
+import BlogAutomationPanel from "./AutomationPanel";
 
 type Post = {
   id: number; slug: string; title: string; excerpt: string; content: string;
@@ -126,6 +127,7 @@ export default function BlogAdmin() {
       </aside>
       <section className="admin-main">
         <header className="admin-top"><div><span>İÇERİK / BLOG</span><h1>Blog yönetimi</h1></div><a className="refresh-btn" href="/blog" target="_blank">Blogu görüntüle ↗</a></header>
+        <BlogAutomationPanel />
         <div className="admin-stats">
           <div><span>TOPLAM YAZI</span><b>{posts.length}</b></div>
           <div><span>YAYINDA</span><b>{posts.filter((post) => post.status === "published").length}</b></div>
