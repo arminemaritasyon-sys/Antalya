@@ -1,9 +1,9 @@
+"use client";
 import "./../admin.css";
 
 "use client";
 import {useState} from "react";
 
-export const metadata = undefined;
 export default function AdminPage(){
  const [password,setPassword]=useState("");const [logged,setLogged]=useState(false);const [name,setName]=useState("");const [area,setArea]=useState("Lara");const [age,setAge]=useState("18");const [description,setDescription]=useState("");const [files,setFiles]=useState<FileList|null>(null);const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");
  async function login(e:React.FormEvent){e.preventDefault();setBusy(true);setMessage("");const r=await fetch("/api/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password})});setBusy(false);if(r.ok)setLogged(true);else setMessage("Şifre yanlış.");}
