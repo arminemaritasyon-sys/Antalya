@@ -32,9 +32,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 function inlineContent(line: string, keyPrefix: string) {
-  const parts = line.split(/(\[[^\]]+\]\(\/[^)]+\))/g);
+  const parts = line.split(/(\[[^\]]+\]\(\/[^)]*\))/g);
   return parts.map((part, index) => {
-    const match = part.match(/^\[([^\]]+)\]\((\/[^)]+)\)$/);
+    const match = part.match(/^\[([^\]]+)\]\((\/[^)]*)\)$/);
     return match ? <Link key={keyPrefix + index} href={match[2]}>{match[1]}</Link> : part;
   });
 }
