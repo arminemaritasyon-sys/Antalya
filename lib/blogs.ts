@@ -1,0 +1,72 @@
+import { neon } from "@neondatabase/serverless";
+
+export type BlogPost = {
+  id: number;
+  slug: string;
+  title: string;
+  excerpt: string;
+  content: string;
+  seo_title: string;
+  seo_description: string;
+  keywords: string[];
+  status: "draft" | "published";
+  created_at: string;
+  updated_at: string;
+};
+
+function sqlClient() {
+  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL_MISSING");
+  return neon(process.env.DATABASE_URL);
+}
+
+export async function ensureBlogTable() {
+  const sql = sqlClient();
+  await sql`CREATE TABLE IF NOT EXISTS blog_posts (
+    id BIGSERIAL PRIMARY KEY,
+    slug TEXT UNIQUE NOT NULL,
+    title TEXT NOT NULL,
+    excerpt TEXT NOT NULL DEFAULT '',
+    content TEXT NOT NULL DEFAULT '',
+    seo_title TEXT NOT NULL DEFAULT '',
+    seo_description TEXT NOT NULL DEFAULT '',
+    keywords JSONB NOT NULL DEFAULT '[]'::jsonb,
+    status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`;
+  return sql;
+}
+
+export async function getPublishedBlogs(): Promise<BlogPost[]> {
+  const sql = await ensureBlogTable();
+  const rows = await sql`SELECT id,slug,title,excerpt,content,seo_title,seo_description,keywords,status,created_at,updated_at
+    FROM blog_posts WHERE status='published' ORDER BY created_at DESC`;
+  return rows.map((row: any) => ({
+    ...row,
+    id: Number(row.id),
+    keywords: Array.isArray(row.keywords) ? row.keywords : [],
+    status: row.status === "published" ? "published" : "draft"
+  }));
+}
+
+export async function getPublishedBlog(slug: string): Promise<BlogPost | null> {
+  const sql = await ensureBlogTable();
+  const rows = await sql`SELECT id,slug,title,excerpt,content,seo_title,seo_description,keywords,status,created_at,updated_at
+    FROM blog_posts WHERE status='published' AND slug=${slug} LIMIT 1`;
+  if (!rows.length) return null;
+  const row: any = rows[0];
+  return {
+    ...row,
+    id: Number(row.id),
+    keywords: Array.isArray(row.keywords) ? row.keywords : [],
+    status: "published"
+  };
+}
+
+export function makeBlogSlug(value: string) {
+  return value.toLocaleLowerCase("tr")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/ı/g, "i").replace(/ğ/g, "g").replace(/ü/g, "u")
+    .replace(/ş/g, "s").replace(/ö/g, "o").replace(/ç/g, "c")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80) || "yazi";
+}
