@@ -19,6 +19,14 @@ function safeHtml(input: string) {
 
 export default function BlogPanelClient() {
   const [password, setPassword] = useState("");
+  const [automationKeywords, setAutomationKeywords] = useState("");
+  const [automationCompetitors, setAutomationCompetitors] = useState("");
+  const [automationInterval, setAutomationInterval] = useState("30");
+  const [automationEnabled, setAutomationEnabled] = useState(false);
+  const [automationBusy, setAutomationBusy] = useState(false);
+  const [automationLoaded, setAutomationLoaded] = useState(false);
+  const [automationStatus, setAutomationStatus] = useState("");
+  const [automationDetails, setAutomationDetails] = useState<any>(null);
   const [topic, setTopic] = useState("");
   const [competitors, setCompetitors] = useState("");
   const [steps, setSteps] = useState<{label:string;status:"waiting"|"active"|"done"}[]>([
@@ -102,6 +110,53 @@ export default function BlogPanelClient() {
     } catch (e) { setError(e instanceof Error ? e.message : "Yayınlama sırasında hata oluştu."); }
     finally { setPublishing(false); }
   }
+  function splitLines(value: string) {
+    return value.split(/[\\n,;]+/).map(item => item.trim()).filter(Boolean);
+  }
+  async function loadAutomation() {
+    if (!password.trim()) { setAutomationStatus("Önce panel şifresini gir."); return; }
+    setAutomationBusy(true); setAutomationStatus("");
+    try {
+      const response = await fetch("/api/blog-panel/automation", { headers: { "x-blog-panel-password": password }, cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Otomasyon ayarları yüklenemedi.");
+      setAutomationKeywords((data.keywords || []).join("\\n"));
+      setAutomationCompetitors((data.competitor_urls || []).join("\\n"));
+      setAutomationInterval(String(data.interval_minutes || 30));
+      setAutomationEnabled(Boolean(data.enabled));
+      setAutomationDetails(data);
+      setAutomationLoaded(true);
+      setAutomationStatus(data.enabled ? "Otomasyon açık · sıradaki blog bekleniyor." : "Kayıtlı ayarlar yüklendi · otomasyon kapalı.");
+    } catch (e) { setAutomationStatus(e instanceof Error ? e.message : "Ayarlar yüklenemedi."); }
+    finally { setAutomationBusy(false); }
+  }
+  async function saveAutomation(enabled: boolean) {
+    if (!password.trim()) { setAutomationStatus("Önce panel şifresini gir."); return; }
+    const keywords = splitLines(automationKeywords);
+    if (enabled && !keywords.length) { setAutomationStatus("Otomasyonu başlatmak için en az bir anahtar kelime ekle."); return; }
+    setAutomationBusy(true); setAutomationStatus("");
+    try {
+      const response = await fetch("/api/blog-panel/automation", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "x-blog-panel-password": password },
+        body: JSON.stringify({
+          enabled,
+          interval_minutes: Number(automationInterval) || 30,
+          competitor_urls: splitLines(automationCompetitors),
+          keywords
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Otomasyon ayarları kaydedilemedi.");
+      setAutomationEnabled(Boolean(data.enabled));
+      setAutomationDetails(data);
+      setAutomationLoaded(true);
+      setAutomationStatus(data.enabled
+        ? "Otomasyon başlatıldı. İlk blog seçtiğin dakika aralığından sonra oluşturulacak."
+        : "Ayarlar kaydedildi. Otomasyon durduruldu.");
+    } catch (e) { setAutomationStatus(e instanceof Error ? e.message : "Ayarlar kaydedilemedi."); }
+    finally { setAutomationBusy(false); }
+  }
   function download(name: string, content: string, type: string) {
     const blob = new Blob([content], { type });
     const url = URL.createObjectURL(blob);
@@ -134,6 +189,44 @@ export default function BlogPanelClient() {
         </button>
         <p style={{ margin: 0, color: "#777", fontSize: 12, lineHeight: 1.5 }}>Otomatik Google araması yapılmaz. Yalnızca eklediğin bağlantılar incelenir; bağlantı girmek zorunlu değildir. İçerik Antalya’da yetişkinlere yönelik güven, rıza, partner uyumu ve bilinçli cinsel yaşam gibi konuları da kapsayabilir. Yazı sen onaylamadan yayınlanmaz.</p>
         {error && <div role="alert" style={{ background: "#fff1f1", color: "#a40024", borderRadius: 8, padding: 12, fontSize: 13 }}>{error}</div>}
+      </section>
+      <section style={{ background: "#fff", border: "1px solid #e3e5e8", borderRadius: 12, padding: 18, marginTop: 14, display: "grid", gap: 13 }}>
+        <div>
+          <div style={{ color: "#c00036", fontSize: 11, fontWeight: 800, letterSpacing: 1 }}>SUNUCU TABANLI OTOMATİK YAYIN</div>
+          <h2 style={{ margin: "5px 0", fontSize: 21 }}>Blog otomasyonu</h2>
+          <p style={{ margin: 0, color: "#777", fontSize: 13, lineHeight: 1.55 }}>Rakip siteleri ve anahtar kelimeleri kaydet. Otomasyonu başlattığında sistem seçtiğin dakika aralığında sıradaki kelime için blog oluşturup otomatik yayınlar. Paneli veya telefonunu açık tutman gerekmez.</p>
+        </div>
+        <button type="button" disabled={automationBusy || !password.trim()} onClick={loadAutomation} style={{ ...action, width: "100%" }}>
+          {automationBusy ? "Yükleniyor…" : "Kayıtlı otomasyon ayarlarını yükle"}
+        </button>
+        <label style={{ display: "grid", gap: 7, fontWeight: 700, fontSize: 13 }}>Otomatik kullanılacak rakip sayfalar
+          <textarea value={automationCompetitors} onChange={e => setAutomationCompetitors(e.target.value)} rows={4} placeholder={"https://ornek.com/yazi\nhttps://ornek2.com/rehber"} style={{ ...field, resize: "vertical" }} />
+          <span style={{ color: "#777", fontSize: 12, fontWeight: 400 }}>Her satıra bir bağlantı yaz. İstersen boş bırakabilirsin; rakip sayfa olmadan da anahtar kelimelerden içerik hazırlanır.</span>
+        </label>
+        <label style={{ display: "grid", gap: 7, fontWeight: 700, fontSize: 13 }}>Anahtar kelimeler
+          <textarea value={automationKeywords} onChange={e => setAutomationKeywords(e.target.value)} rows={6} placeholder={"Antalya'da doğru partner seçimi\nAntalya güvenli buluşma önerileri\nAntalya yetişkin sosyal yaşam"} style={{ ...field, resize: "vertical" }} />
+          <span style={{ color: "#777", fontSize: 12, fontWeight: 400 }}>Her satıra bir anahtar kelime yaz. Sırayla bir blog oluşturulur ve yayınlanır.</span>
+        </label>
+        <label style={{ display: "grid", gap: 7, fontWeight: 700, fontSize: 13 }}>Kaç dakikada bir blog yayınlansın?
+          <input type="number" min={1} max={1440} value={automationInterval} onChange={e => setAutomationInterval(e.target.value)} style={field} />
+          <span style={{ color: "#777", fontSize: 12, fontWeight: 400 }}>1–1440 dakika arasında seçim yapabilirsin.</span>
+        </label>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+          <button type="button" disabled={automationBusy} onClick={() => saveAutomation(automationEnabled)} style={{ ...action, background: "#fff" }}>
+            {automationBusy ? "Kaydediliyor…" : "Ayarları Kaydet"}
+          </button>
+          <button type="button" disabled={automationBusy} onClick={() => saveAutomation(!automationEnabled)} style={{ border: 0, borderRadius: 8, padding: 12, color: "#fff", background: automationEnabled ? "#555" : "#16803c", fontWeight: 800, fontSize: 13 }}>
+            {automationBusy ? "İşleniyor…" : automationEnabled ? "Otomasyonu Durdur" : "Otomasyonu Başlat"}
+          </button>
+        </div>
+        {automationStatus && <div role="status" style={{ background: automationEnabled ? "#eef8f0" : "#f4f5f7", borderRadius: 8, padding: 11, color: "#333", fontSize: 13 }}>{automationStatus}</div>}
+        {automationLoaded && automationDetails && <div style={{ borderTop: "1px solid #eee", paddingTop: 11, color: "#666", fontSize: 12, lineHeight: 1.7 }}>
+          <strong style={{ color: automationEnabled ? "#16803c" : "#666" }}>{automationEnabled ? "Otomasyon açık" : "Otomasyon kapalı"}</strong><br />
+          {automationDetails.last_keyword ? <>Son işlenen kelime: {automationDetails.last_keyword}<br /></> : null}
+          {automationDetails.last_message || "Henüz otomatik blog işlemi yapılmadı."}
+          {automationDetails.last_post_url ? <><br /><a href={automationDetails.last_post_url} target="_blank" rel="noreferrer" style={{ color: "#b00032" }}>Son yayınlanan blogu aç ↗</a></> : null}
+          {automationDetails.next_run_at ? <><br />Sonraki çalışma: {new Date(automationDetails.next_run_at).toLocaleString("tr-TR")}</> : null}
+        </div>}
       </section>
       {(busy || steps.some(s => s.status !== "waiting")) && <div style={{ background:"#fff", border:"1px solid #e3e5e8",borderRadius:12,padding:16,marginTop:14 }}>
         <strong style={{display:"block",marginBottom:12}}>Canlı işlem durumu</strong>
