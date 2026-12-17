@@ -78,3 +78,13 @@ body,.portal{max-width:100%;overflow-x:clip}
 .full-photo-placeholder:before{display:none!important}
 .showcase-copy,.showcase-ribbon,.photo-location{display:none!important}
 @media(min-width:760px){.listing-feed{gap:4px!important}.showcase-photo{height:auto!important}}
+
+
+/* Fix: let each listing image define its own height; never center it in a tall 4:3 box */
+.listing-feed{display:flex!important;flex-direction:column!important;gap:2px!important;padding:0!important}
+.showcase{height:auto!important;min-height:0!important;margin:0!important;padding:0!important}
+.showcase-link{display:block!important;height:auto!important}
+.showcase-photo{position:relative!important;display:block!important;width:100%!important;height:auto!important;min-height:0!important;aspect-ratio:auto!important;overflow:hidden!important;background:#fff!important;line-height:0!important}
+.listing-image{position:static!important;display:block!important;width:100%!important;height:auto!important;max-width:100%!important;object-fit:contain!important;object-position:center!important;background:#fff!important}
+.showcase-photo:has(.full-photo-placeholder){aspect-ratio:4/3!important;min-height:180px!important}
+.full-photo-placeholder{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important}
