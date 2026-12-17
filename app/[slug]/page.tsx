@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPublicListing } from "@/lib/listings";
 import { ArrowLeft, MapPin, ShieldCheck } from "lucide-react";
+import ListingGallery from "./ListingGallery";
 
 export const dynamic = "force-dynamic";
 
