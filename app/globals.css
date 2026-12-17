@@ -93,3 +93,8 @@ body,.portal{max-width:100%;overflow-x:clip}
 /* Slightly more breathing room between consecutive listings */
 .listing-feed{gap:8px!important}
 @media(min-width:760px){.listing-feed{gap:8px!important}}
+
+
+/* User-requested slightly wider separation between listings */
+.listing-feed{gap:10px!important}
+@media(min-width:760px){.listing-feed{gap:10px!important}}
