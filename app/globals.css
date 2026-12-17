@@ -67,3 +67,14 @@ body,.portal{max-width:100%;overflow-x:clip}
 @media(max-width:600px){.showcase-photo{aspect-ratio:4/3;height:auto!important}.showcase-copy h2{font-size:clamp(20px,6vw,30px)}.site-title{font-size:16px}}
 
 .profile-cover{height:min(75vw,460px);background:#111;overflow:hidden}.profile-contact{display:inline-block;margin:18px 0;padding:12px 18px;border-radius:6px;background:#c9003c;color:#fff;font-weight:900}.profile-cover img{object-fit:contain!important}
+
+
+/* Latest visual corrections: clean listings, white photo surround, hairline spacing */
+.listing-feed{gap:4px!important;padding:0 0 8px!important}
+.showcase{background:#fff!important}
+.showcase-photo{background:#fff!important;aspect-ratio:4/3;height:auto!important}
+.listing-image{background:#fff!important;object-fit:contain!important}
+.full-photo-placeholder{background:#f3f3f3!important}
+.full-photo-placeholder:before{display:none!important}
+.showcase-copy,.showcase-ribbon,.photo-location{display:none!important}
+@media(min-width:760px){.listing-feed{gap:4px!important}.showcase-photo{height:auto!important}}
