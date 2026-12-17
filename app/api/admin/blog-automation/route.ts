@@ -56,7 +56,7 @@ function normalizeKeywords(value: unknown) {
   const values = Array.isArray(value) ? value : [];
   const result: string[] = [];
   for (const item of values) {
-    const word = String(item || "").trim().replace(/\\s+/g, " ").slice(0, 120);
+    const word = String(item || "").trim().replace(/\s+/g, " ").slice(0, 120);
     if (word.length < 2) continue;
     if (!result.some(existing => existing.toLocaleLowerCase("tr") === word.toLocaleLowerCase("tr"))) result.push(word);
   }
