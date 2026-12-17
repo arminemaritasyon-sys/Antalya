@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getPublishedBlog } from "@/lib/blogs";
+import { getPublicListings } from "@/lib/listings";
+import HomeClient from "../../HomeClient";
 import { notFound } from "next/navigation";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -69,19 +71,22 @@ export default async function BlogDetail({ params }: Props) {
     publisher: { "@type": "Organization", name: "Antalya Rehberi" },
     keywords: post.keywords.join(", ")
   };
+  const listings = await getPublicListings();
   return (
-    <main style={{ maxWidth: 820, margin: "0 auto", padding: "44px 22px", color: "#242424" }}>
+    <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
-      <Link href="/" style={{ color: "inherit" }}>← Ana sayfa</Link>
-      <article style={{ marginTop: 42 }}>
-        <p style={{ fontSize: 12, letterSpacing: 2, color: "#8a6a45" }}>ANTALYA • YETİŞKİNLERE ÖZEL REHBER</p>
-        <h1 style={{ fontSize: "clamp(34px,6vw,58px)", lineHeight: 1.12 }}>{post.title}</h1>
-        {post.excerpt && <p style={{ fontSize: 19, lineHeight: 1.7, color: "#666" }}>{post.excerpt}</p>}
-        {post.cover_image && <img src={post.cover_image} alt={post.title} fetchPriority="high" style={{ width: "100%", aspectRatio: "16 / 9", objectFit: "cover", borderRadius: 12, margin: "22px 0" }} />}
-        <div style={{ height: 1, background: "#ddd", margin: "30px 0" }} />
-        <div>{articleContent(post.content)}</div>
-      </article>
-      
-    </main>
+      <HomeClient listings={listings}>
+        <section style={{ maxWidth: 900, margin: "0 auto", padding: "30px 18px 46px", color: "#242424", background: "#fff", width: "100%" }}>
+          <article>
+            <p style={{ fontSize: 12, letterSpacing: 2, color: "#8a6a45" }}>ANTALYA • YETİŞKİNLERE ÖZEL REHBER</p>
+            <h1 style={{ fontSize: "clamp(30px,6vw,48px)", lineHeight: 1.15, margin: "10px 0 16px" }}>{post.title}</h1>
+            {post.excerpt && <p style={{ fontSize: 18, lineHeight: 1.7, color: "#666" }}>{post.excerpt}</p>}
+            {post.cover_image && <img src={post.cover_image} alt={post.title} fetchPriority="high" style={{ width: "100%", aspectRatio: "16 / 9", objectFit: "cover", borderRadius: 10, margin: "18px 0" }} />}
+            <div style={{ height: 1, background: "#ddd", margin: "24px 0" }} />
+            <div>{articleContent(post.content)}</div>
+          </article>
+        </section>
+      </HomeClient>
+    </>
   );
 }
