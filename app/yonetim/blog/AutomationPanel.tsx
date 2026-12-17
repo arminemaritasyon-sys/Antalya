@@ -51,11 +51,21 @@ export default function BlogAutomationPanel() {
     setBusy(true);
     setMessage("");
     try {
+      const urls = urlsText.split(/[\\n,]+/).map(value => value.trim()).filter(Boolean);
+      const keywords = keywordsText.split(/[,\\n;]+/).map(value => value.trim()).filter(Boolean);
+      const saved = await fetch("/api/admin/blog-automation", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled, interval_minutes: interval, competitor_urls: urls, keywords })
+      });
+      const savedData = await saved.json();
+      if (!saved.ok) throw new Error(savedData.error || "Önce ayarlar kaydedilemedi.");
+      setStatus(savedData);
       const response = await fetch("/api/cron/blog-automation", { method: "POST" });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || data.message || "Şimdi oluşturma işlemi başarısız.");
+      if (!response.ok || !data.ok) throw new Error(data.error || data.message || "Blog oluşturulamadı.");
       await load();
-      setMessage(data.url ? "Blog hemen yayınlandı: " + data.url : data.message || "İşlem tamamlandı.");
+      setMessage(data.url ? "Blog yayınlandı: " + data.url : data.message || "İşlem tamamlandı.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Bir hata oluştu.");
       try { await load(); } catch {}
@@ -79,7 +89,7 @@ export default function BlogAutomationPanel() {
       setEnabled(Boolean(data.enabled));
       setUrlsText((data.competitor_urls || []).join("\n"));
       setKeywordsText((data.keywords || []).join(", "));
-      setMessage(nextEnabled ? "Otomatik yayın açıldı. İlk işlem zamanlanmış görevde başlayacak." : "Ayarlar kaydedildi; otomatik yayın durduruldu.");
+      setMessage(nextEnabled ? "Otomatik yayın açıldı. Sunucu zamanlayıcısı ilk kelimeyi işleyecek." : "Ayarlar kaydedildi; otomatik yayın durduruldu.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Bir hata oluştu.");
     } finally { setBusy(false); }
