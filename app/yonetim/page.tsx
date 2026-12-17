@@ -1,79 +1,44 @@
 "use client";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect,useState,type FormEvent } from "react";
 import "./../admin.css";
-
-type AdminListing = { slug:string; name:string; area:string; age:number; description:string; images:string[]; created_at?:string };
-
+type Listing={slug:string;name:string;area:string;age:number;description:string;images:string[];published:boolean;contact_phone:string;seo_title:string;seo_description:string;created_at:string};
+const blank={slug:"",name:"",area:"Lara",age:"18",description:"",contact_phone:"",seo_title:"",seo_description:"",published:true,images:[] as string[]};
 export default function AdminPage(){
- const [password,setPassword]=useState("");
- const [logged,setLogged]=useState(false);
- const [name,setName]=useState("");
- const [area,setArea]=useState("Lara");
- const [age,setAge]=useState("18");
- const [description,setDescription]=useState("");
- const [files,setFiles]=useState<FileList|null>(null);
- const [busy,setBusy]=useState(false);
- const [message,setMessage]=useState("");
- const [listings,setListings]=useState<AdminListing[]>([]);
- const [listLoading,setListLoading]=useState(false);
-
- async function loadListings(){
-  setListLoading(true);
-  try{
-   const r=await fetch("/api/admin/listings",{cache:"no-store"});
-   if(!r.ok) throw new Error("İlan listesi alınamadı.");
-   setListings(await r.json());
-  }catch(e){setMessage(e instanceof Error?e.message:"İlanlar yüklenemedi.");}
-  finally{setListLoading(false);}
- }
- useEffect(()=>{if(logged) void loadListings();},[logged]);
-
- async function login(e:FormEvent){
-  e.preventDefault();setBusy(true);setMessage("");
-  try{
-   const r=await fetch("/api/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password})});
-   if(r.ok)setLogged(true);else setMessage("Şifre yanlış.");
-  }catch{setMessage("Giriş sırasında hata oluştu.");}
-  finally{setBusy(false);}
- }
- async function save(e:FormEvent){
-  e.preventDefault();setBusy(true);setMessage("");
-  try{
-   let images:string[]=[];
-   if(files?.length){
-    const fd=new FormData();Array.from(files).forEach(f=>fd.append("files",f));
-    const up=await fetch("/api/admin/upload",{method:"POST",body:fd});
-    const data=await up.json();if(!up.ok)throw new Error(data.error);images=data.urls;
-   }
-   const r=await fetch("/api/admin/listings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,area,age:Number(age),description,images})});
-   const d=await r.json();if(!r.ok)throw new Error(d.error);
-   setMessage("İlan kaydedildi.");setName("");setDescription("");setFiles(null);
-   (document.getElementById("photos") as HTMLInputElement).value="";
-   await loadListings();
-  }catch(e){setMessage(e instanceof Error?e.message:"Hata oluştu.");}
-  finally{setBusy(false);}
- }
- if(!logged)return <main className="admin-shell"><form className="admin-card" onSubmit={login}><h1>Antalya Yönetim</h1><p>Yönetici girişi</p><label>Admin şifresi<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required autoComplete="current-password"/></label><button disabled={busy}>{busy?"Kontrol ediliyor…":"Giriş yap"}</button>{message&&<small>{message}</small>}<a href="/">← Siteye dön</a></form></main>;
- return <main className="admin-shell">
-  <div className="admin-layout">
-   <form className="admin-card" onSubmit={save}>
-    <h1>İlan yönetimi</h1><p>Yeni ilan ekle · Fotoğraf yükle</p>
-    <label>İlan adı<input value={name} onChange={e=>setName(e.target.value)} required/></label>
-    <label>Bölge<select value={area} onChange={e=>setArea(e.target.value)}>{["Lara","Konyaaltı","Muratpaşa","Kepez","Döşemealtı","Aksu"].map(x=><option key={x}>{x}</option>)}</select></label>
-    <label>Yaş (18+)<input type="number" min="18" max="99" value={age} onChange={e=>setAge(e.target.value)} required/></label>
-    <label>Açıklama<textarea value={description} onChange={e=>setDescription(e.target.value)}/></label>
-    <label>Fotoğraflar (en fazla 8, her biri 8 MB)<input id="photos" type="file" accept="image/*" multiple onChange={e=>setFiles(e.target.files)}/></label>
-    {files&&<small>{files.length} fotoğraf seçildi</small>}
-    <button disabled={busy}>{busy?"Kaydediliyor…":"İlanı yayınla"}</button>
-    {message&&<small>{message}</small>}
-    <button type="button" className="secondary" onClick={async()=>{await fetch("/api/admin/login",{method:"DELETE"});setLogged(false);}}>Çıkış yap</button>
-    <a href="/">← Siteyi görüntüle</a>
-   </form>
-   <section className="admin-card admin-list">
-    <h2>Daha önce eklenen ilanlar</h2>
-    {listLoading?<p>İlanlar yükleniyor…</p>:listings.length===0?<p>Henüz eklenmiş ilan yok.</p>:<ul>{listings.map(item=><li key={item.slug}><div><strong>{item.name}</strong><span>{item.area} · {item.age} yaş</span></div><a href={"/"+item.slug} target="_blank" rel="noreferrer">Görüntüle ↗</a></li>)}</ul>}
-    <button type="button" className="secondary" onClick={()=>void loadListings()} disabled={listLoading}>Listeyi yenile</button>
-   </section>
-  </div>
+ const [logged,setLogged]=useState(false),[password,setPassword]=useState("");
+ const [items,setItems]=useState<Listing[]>([]),[form,setForm]=useState(blank),[files,setFiles]=useState<FileList|null>(null);
+ const [busy,setBusy]=useState(false),[loading,setLoading]=useState(false),[message,setMessage]=useState("");
+ async function load(){setLoading(true);try{const r=await fetch("/api/admin/listings",{cache:"no-store"});if(!r.ok)throw new Error("İlanlar alınamadı. Oturumun açık olduğundan emin ol.");setItems(await r.json());}catch(e){setMessage(e instanceof Error?e.message:"Liste yüklenemedi.");}finally{setLoading(false);}}
+ useEffect(()=>{if(logged)void load();},[logged]);
+ async function login(e:FormEvent){e.preventDefault();setBusy(true);setMessage("");try{const r=await fetch("/api/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password})});if(r.ok)setLogged(true);else setMessage("Şifre hatalı.");}catch{setMessage("Giriş başarısız.");}finally{setBusy(false);}}
+ function edit(item:Listing){setForm({slug:item.slug,name:item.name,area:item.area,age:String(item.age),description:item.description||"",contact_phone:item.contact_phone||"",seo_title:item.seo_title||"",seo_description:item.seo_description||"",published:item.published,images:item.images||[]});setFiles(null);window.scrollTo({top:0,behavior:"smooth"});}
+ function reset(){setForm(blank);setFiles(null);const el=document.getElementById("admin-photos") as HTMLInputElement|null;if(el)el.value="";}
+ async function save(e:FormEvent){e.preventDefault();setBusy(true);setMessage("");try{
+  let images=[...form.images];
+  if(files?.length){const fd=new FormData();Array.from(files).forEach(f=>fd.append("files",f));const up=await fetch("/api/admin/upload",{method:"POST",body:fd});const d=await up.json();if(!up.ok)throw new Error(d.error||"Fotoğraf yüklenemedi.");images=[...images,...d.urls];}
+  const payload={...form,age:Number(form.age),images};
+  const r=await fetch("/api/admin/listings",{method:form.slug?"PATCH":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"Kayıt başarısız.");
+  setMessage(form.slug?"İlan güncellendi.":"Yeni ilan yayınlandı.");reset();await load();
+ }catch(e){setMessage(e instanceof Error?e.message:"Bir hata oluştu.");}finally{setBusy(false);}}
+ async function remove(slug:string){if(!window.confirm("Bu ilan kalıcı olarak silinsin mi?"))return;setBusy(true);try{const r=await fetch("/api/admin/listings",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({slug})});if(!r.ok)throw new Error("İlan silinemedi.");setItems(v=>v.filter(x=>x.slug!==slug));if(form.slug===slug)reset();setMessage("İlan silindi.");}catch(e){setMessage(e instanceof Error?e.message:"Silme başarısız.");}finally{setBusy(false);}}
+ if(!logged)return <main className="admin-login"><form className="login-panel" onSubmit={login}><div className="admin-brand">A<span>•</span></div><h1>Yönetim Paneli</h1><p>Antalya Profil Vitrini · Güvenli yönetici girişi</p><label>Yönetici şifresi<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required autoComplete="current-password"/></label><button disabled={busy}>{busy?"Kontrol ediliyor…":"Giriş yap"}</button>{message&&<small>{message}</small>}</form></main>;
+ return <main className="admin-dashboard">
+  <aside className="admin-sidebar"><div className="admin-brand">A<span>•</span></div><strong>ANTALYA</strong><small>YÖNETİM MERKEZİ</small><nav><a className="selected" href="#dashboard">▦ Genel Bakış</a><a href="#editor">＋ İlan ekle</a><a href="#listing-table">▤ İlanlar</a></nav><div className="sidebar-bottom"><a href="/" target="_blank">Siteyi aç ↗</a><button onClick={async()=>{await fetch("/api/admin/login",{method:"DELETE"});setLogged(false);}}>Güvenli çıkış</button></div></aside>
+  <section className="admin-main" id="dashboard"><header className="admin-top"><div><span>YÖNETİM / KONTROL PANELİ</span><h1>Kontrol Paneli</h1></div><button className="refresh-btn" onClick={()=>void load()} disabled={loading}>↻ Yenile</button></header>
+   <div className="admin-stats"><div><span>TOPLAM İLAN</span><b>{items.length}</b></div><div><span>YAYINDA</span><b>{items.filter(x=>x.published).length}</b></div><div><span>TASLAK</span><b>{items.filter(x=>!x.published).length}</b></div></div>
+   <div className="admin-columns">
+    <form className="editor-panel" id="editor" onSubmit={save}>
+     <div className="panel-heading"><div><span>İÇERİK YÖNETİMİ</span><h2>{form.slug?"İlanı düzenle":"Yeni ilan oluştur"}</h2></div>{form.slug&&<button type="button" className="text-btn" onClick={reset}>Yeni ilan</button>}</div>
+     <div className="form-grid"><label>İlan başlığı *<input value={form.name} onChange={e=>setForm({...form,name:e.target.value})} required placeholder="Profil adı"/></label><label>Bölge *<select value={form.area} onChange={e=>setForm({...form,area:e.target.value})}>{["Lara","Konyaaltı","Muratpaşa","Kepez","Döşemealtı","Aksu"].map(x=><option key={x}>{x}</option>)}</select></label><label>Yaş (18+) *<input type="number" min="18" max="99" value={form.age} onChange={e=>setForm({...form,age:e.target.value})} required/></label><label>İrtibat telefonu<input type="tel" value={form.contact_phone} onChange={e=>setForm({...form,contact_phone:e.target.value})} placeholder="+90 5xx xxx xx xx"/></label></div>
+     <label className="wide-label">İlan açıklaması<textarea rows={5} value={form.description} onChange={e=>setForm({...form,description:e.target.value})} placeholder="İlan sahibinin onayladığı açıklama"/></label>
+     <div className="seo-box"><div className="panel-heading"><div><span>ARAMA MOTORU OPTİMİZASYONU</span><h3>SEO ayarları</h3></div></div><label>SEO başlığı<input maxLength={65} value={form.seo_title} onChange={e=>setForm({...form,seo_title:e.target.value})} placeholder="Arama sonuçlarında görünecek başlık"/></label><label>SEO açıklaması<textarea rows={3} maxLength={170} value={form.seo_description} onChange={e=>setForm({...form,seo_description:e.target.value})} placeholder="Arama sonuçlarında görünecek kısa açıklama"/></label><small>{form.seo_title.length}/65 · {form.seo_description.length}/170 karakter</small></div>
+     <label className="wide-label">Fotoğraflar <input id="admin-photos" type="file" accept="image/*" multiple onChange={e=>setFiles(e.target.files)}/><small>En fazla 8 yeni fotoğraf, her biri 8 MB. Var olan görseller korunur.</small></label>
+     {form.images.length>0&&<div className="image-chips">{form.images.map((src,i)=><div key={src}><img src={src} alt={"Mevcut fotoğraf "+(i+1)}/><button type="button" onClick={()=>setForm({...form,images:form.images.filter((_,n)=>n!==i)})}>×</button></div>)}</div>}
+     <label className="publish-toggle"><input type="checkbox" checked={form.published} onChange={e=>setForm({...form,published:e.target.checked})}/> İlanı sitede yayınla</label>
+     <div className="form-actions"><button disabled={busy}>{busy?"Kaydediliyor…":form.slug?"Değişiklikleri kaydet":"İlanı oluştur"}</button>{form.slug&&<button type="button" className="cancel-btn" onClick={reset}>Vazgeç</button>}</div>{message&&<p className="admin-message">{message}</p>}
+    </form>
+    <section className="listing-panel" id="listing-table"><div className="panel-heading"><div><span>VERİTABANI</span><h2>İlanlar</h2></div><b>{items.length} kayıt</b></div>{loading?<p>Yükleniyor…</p>:items.length===0?<p className="empty-list">Henüz ilan eklenmemiş.</p>:<div className="admin-listings">{items.map(item=><article key={item.slug}><div className="list-thumb">{item.images?.[0]?<img src={item.images[0]} alt=""/>:<span>{item.name.slice(0,1)}</span>}</div><div className="list-info"><strong>{item.name}</strong><small>{item.area} · {item.age} yaş</small><em className={item.published?"status-live":"status-draft"}>{item.published?"YAYINDA":"TASLAK"}</em></div><div className="list-actions"><button onClick={()=>edit(item)}>Düzenle</button><button className="delete-btn" onClick={()=>void remove(item.slug)}>Sil</button></div></article>)}</div>}</section>
+   </div>
+  </section>
  </main>;
 }
