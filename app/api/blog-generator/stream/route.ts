@@ -74,7 +74,8 @@ export async function POST(request: NextRequest) {
   if (!apiKey) return new Response(JSON.stringify({ error: "GEMINI_API_KEY bulunamadı." }), { status: 503 });
   let body: any;
   try { body = await request.json(); } catch { return new Response(JSON.stringify({ error: "Geçersiz istek." }), { status: 400 }); }
-  const topic = String(body.topic || "").trim().slice(0, 180);\n  const intensity = Math.max(0, Math.min(100, Number(body.intensity ?? 55)));
+  const topic = String(body.topic || "").trim().slice(0, 180);
+  const intensity = Math.max(0, Math.min(100, Number(body.intensity ?? 55)));
   if (topic.length < 3) return new Response(JSON.stringify({ error: "En az 3 karakterlik anahtar kelime gir." }), { status: 400 });
   const rawCompetitors = Array.isArray(body.competitors) ? body.competitors : [];
   const competitors: string[] = [];
