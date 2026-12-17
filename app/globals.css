@@ -344,3 +344,43 @@ body,.portal{max-width:100%;overflow-x:clip}
  .profile-sticky-contact a{min-height:58px;font-size:19px}
  .detail-rework .detail-bottom-nav{padding:15px}
 }
+
+
+/* Detail page: align with Antalya Vitrin brand and improve readability */
+.detail-page.detail-rework,
+.detail-rework .detail-card,
+.detail-rework .profile-heading,
+.detail-rework .profile-details,
+.detail-rework .profile-local-seo {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+}
+.detail-page.detail-rework { background:#f4f4f4; color:#202124; }
+.detail-rework .detail-header { background:#d4002e; border-bottom:0; }
+.detail-rework .detail-brand-mark { background:#b90027; border-radius:4px; }
+.detail-rework .detail-brand-dot,
+.detail-rework .detail-age-mark,
+.detail-rework .detail-footer-brand span { color:#fff; }
+.detail-rework .detail-breadcrumb a { color:#c0002b; }
+.detail-rework .profile-heading h1 { color:#202124; font-family:inherit; font-weight:750; letter-spacing:-.5px; }
+.detail-rework .profile-location { color:#b90027; }
+.detail-rework .profile-heading-main>p { color:#555b61; }
+.detail-rework .profile-age-box { background:#fff5f6; border-color:#edc4cd; color:#b90027; }
+.detail-rework .profile-details h2,
+.detail-rework .profile-local-seo h2 { color:#252a30; font-family:inherit; font-weight:700; }
+.detail-rework .profile-description,
+.detail-rework .profile-local-seo p { color:#41464d; font-family:inherit; }
+.detail-rework .profile-tags span { background:#fff5f6; border-color:#f0cbd3; color:#a90029; }
+.detail-rework .profile-notice { border-top:1px solid #eee; background:#fafafa; }
+.detail-rework .profile-notice svg { color:#c0002b; }
+.detail-rework .detail-footer { background:#252525; }
+.detail-rework .profile-sticky-contact { padding:0; border-top:0; background:transparent; box-shadow:0 -3px 16px #0002; }
+.detail-rework .profile-sticky-contact a {
+  width:100%; min-height:62px; border-radius:0; background:#d4002e; color:#fff;
+  font-family:inherit; font-size:18px; font-weight:750; letter-spacing:0;
+}
+.detail-rework .profile-sticky-contact a:hover { background:#b90027; }
+@media(max-width:650px) {
+  .detail-rework { padding-bottom:calc(70px + env(safe-area-inset-bottom)); }
+  .detail-rework .profile-sticky-contact { padding:0 0 env(safe-area-inset-bottom); }
+  .detail-rework .profile-sticky-contact a { min-height:62px; font-size:18px; }
+}
