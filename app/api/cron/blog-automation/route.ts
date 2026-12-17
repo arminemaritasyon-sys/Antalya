@@ -34,7 +34,7 @@ async function runAutomation(manual: boolean) {
       const res = await fetch(url, { signal: AbortSignal.timeout(18000), redirect: "follow", headers: { "User-Agent": "Mozilla/5.0 (compatible; AntalyaBlogResearch/1.0)" } });
       if (!res.ok) throw new Error("Rakip sayfası okunamadı: " + url);
       const finalUrl = new URL(res.url || url);
-      if (!["http:", "https:"].includes(finalUrl.protocol) || !/^([a-z0-9-]+\\.)+[a-z]{2,}$/i.test(finalUrl.hostname)) throw new Error("Rakip bağlantısı güvenli bir adrese yönlenmedi.");
+      if (!["http:", "https:"].includes(finalUrl.protocol) || !/^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(finalUrl.hostname)) throw new Error("Rakip bağlantısı güvenli bir adrese yönlenmedi.");
       const html = (await res.text()).slice(0, 500000);
       const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
       const text = html.replace(/<script[^>]*>[\s\S]*?<\/script>|<style[^>]*>[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;|&amp;/g, " ").replace(/\s+/g, " ").slice(0, 2500);
@@ -58,7 +58,7 @@ async function runAutomation(manual: boolean) {
     const data: any = await ai.json();
     const raw = data.choices?.[0]?.message?.content;
     if (typeof raw !== "string" || !raw.trim()) throw new Error("Ücretsiz AI servisi boş içerik döndürdü.");
-    const cleaned = raw.replace(/<think>[\\s\\S]*?<\\/think>/gi, "").replaceAll("```json", "").replaceAll("```", "").trim();
+    const cleaned = raw.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
     let article: any;
     try { article = JSON.parse(cleaned); }
     catch {
