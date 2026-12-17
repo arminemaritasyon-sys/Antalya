@@ -28,21 +28,36 @@ async function research(topic: string, region: string) {
   }).filter((item) => item.title && /^https?:\/\//.test(item.link));
 }
 async function gemini(prompt: string, apiKey: string) {
-  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(apiKey), {
+  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": apiKey,
+    },
     body: JSON.stringify({
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.65, maxOutputTokens: 8192 }
+      model: "gemini-3.5-flash-lite",
+      input: prompt,
+      store: false,
     }),
     signal: AbortSignal.timeout(50000),
-    cache: "no-store"
+    cache: "no-store",
   });
   const data = await response.json();
-  if (!response.ok) throw new Error(data?.error?.message || "Gemini API isteği başarısız oldu.");
-  const text = data?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("");
-  if (!text) throw new Error("Gemini boş yanıt verdi. Biraz sonra tekrar dene.");
-  return text.trim();
+  if (!response.ok) {
+    throw new Error(data?.error?.message || "Gemini Interactions API isteği başarısız oldu.");
+  }
+  const output = Array.isArray(data?.steps)
+    ? data.steps
+        .filter((step: { type?: string }) => step.type === "model_output")
+        .flatMap((step: { content?: { type?: string; text?: string }[] }) => step.content || [])
+        .filter((part: { type?: string; text?: string }) => part.type === "text" && part.text)
+        .map((part: { text: string }) => part.text)
+        .join("\\n")
+    : "";
+  if (!output.trim()) {
+    throw new Error("Gemini boş yanıt verdi. Lütfen tekrar dene.");
+  }
+  return output.trim();
 }
 
 export async function POST(request: NextRequest) {
