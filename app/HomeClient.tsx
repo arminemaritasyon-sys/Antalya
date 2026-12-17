@@ -21,12 +21,13 @@ export default function HomeClient({ listings }: { listings: Listing[] }) {
     </header>
     {menuOpen && <><button className="menu-scrim" aria-label="Menüyü kapat" onClick={() => setMenuOpen(false)} /><nav className="mobile-menu"><a href="#ilanlar" onClick={() => setMenuOpen(false)}>İlanları görüntüle</a><a href="#bolgeler" onClick={() => setMenuOpen(false)}>Bölgeler</a><a href="#iletisim" onClick={() => setMenuOpen(false)}>İletişim</a></nav></>}
     {searchOpen && <div className="quick-search"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="İsim veya bölge ara..."/><button onClick={()=>{setQuery("");setSearchOpen(false);}}>Kapat</button></div>}
-    <a className="royal-banner" href="#iletisim" aria-label="İlan vermek için tıklayın"><span>♛</span><strong>İLAN VERMEK İÇİN TIKLAYIN</strong><span>♛</span></a>
+    <a className="post-ad" href="#iletisim">İLAN VERMEK İÇİN TIKLAYIN</a>
+    <div className="royal-banner"><span>♛</span><strong>ANTALYA VİTRİN</strong><span>♛</span></div>
     <section className="listing-feed" id="ilanlar" aria-label="Antalya ilanları">
       {filtered.map(item => <article className="showcase" key={item.slug}>
         <Link href={"/"+item.slug} className="showcase-link" aria-label={item.name+" profilini görüntüle"}>
           <div className="showcase-photo">
-            {(item.coverImage || item.images?.[0]) ? <img className="listing-image" src={item.coverImage || item.images![0]} alt={item.name+" profil fotoğrafı"} /> : <div className="full-photo-placeholder"><span className="placeholder-initials">{item.initials}</span></div>}
+            {item.images?.[0] ? <img className="listing-image" src={item.images[0]} alt={item.name+" profil fotoğrafı"} /> : <div className="full-photo-placeholder"><span className="placeholder-initials">{item.initials}</span></div>}
           </div>
         </Link>
       </article>)}

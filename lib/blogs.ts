@@ -9,7 +9,6 @@ export type BlogPost = {
   seo_title: string;
   seo_description: string;
   keywords: string[];
-  cover_image: string;
   status: "draft" | "published";
   created_at: string;
   updated_at: string;
@@ -31,36 +30,28 @@ export async function ensureBlogTable() {
     seo_title TEXT NOT NULL DEFAULT '',
     seo_description TEXT NOT NULL DEFAULT '',
     keywords JSONB NOT NULL DEFAULT '[]'::jsonb,
-    cover_image TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`;
-  await sql`ALTER TABLE blog_posts ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'draft'`;
-  await sql`ALTER TABLE blog_posts ADD COLUMN IF NOT EXISTS cover_image TEXT NOT NULL DEFAULT ''`;
-  const legacy = await sql`SELECT 1 FROM information_schema.columns WHERE table_name = 'blog_posts' AND column_name = 'published' LIMIT 1`;
-  if (legacy.length) {
-    await sql`UPDATE blog_posts SET status = CASE WHEN published THEN 'published' ELSE 'draft' END WHERE status = 'draft'`;
-  }
   return sql;
 }
 
 export async function getPublishedBlogs(): Promise<BlogPost[]> {
   const sql = await ensureBlogTable();
-  const rows = await sql`SELECT id,slug,title,excerpt,content,seo_title,seo_description,keywords,cover_image,status,created_at,updated_at
+  const rows = await sql`SELECT id,slug,title,excerpt,content,seo_title,seo_description,keywords,status,created_at,updated_at
     FROM blog_posts WHERE status='published' ORDER BY created_at DESC`;
   return rows.map((row: any) => ({
     ...row,
     id: Number(row.id),
     keywords: Array.isArray(row.keywords) ? row.keywords : [],
-    cover_image: String(row.cover_image || ""),
     status: row.status === "published" ? "published" : "draft"
   }));
 }
 
 export async function getPublishedBlog(slug: string): Promise<BlogPost | null> {
   const sql = await ensureBlogTable();
-  const rows = await sql`SELECT id,slug,title,excerpt,content,seo_title,seo_description,keywords,cover_image,status,created_at,updated_at
+  const rows = await sql`SELECT id,slug,title,excerpt,content,seo_title,seo_description,keywords,status,created_at,updated_at
     FROM blog_posts WHERE status='published' AND slug=${slug} LIMIT 1`;
   if (!rows.length) return null;
   const row: any = rows[0];
@@ -68,7 +59,6 @@ export async function getPublishedBlog(slug: string): Promise<BlogPost | null> {
     ...row,
     id: Number(row.id),
     keywords: Array.isArray(row.keywords) ? row.keywords : [],
-    cover_image: String(row.cover_image || ""),
     status: "published"
   };
 }
