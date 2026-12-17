@@ -19,7 +19,8 @@ async function ensureSettings(sql: any) {
   await sql`CREATE TABLE IF NOT EXISTS blog_automation_settings (
     id SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id=1),
     enabled BOOLEAN NOT NULL DEFAULT FALSE,
-    interval_minutes INTEGER NOT NULL DEFAULT 30,\n    content_intensity INTEGER NOT NULL DEFAULT 55,
+    interval_minutes INTEGER NOT NULL DEFAULT 30,
+    content_intensity INTEGER NOT NULL DEFAULT 55,
     competitor_urls JSONB NOT NULL DEFAULT '[]'::jsonb,
     keywords JSONB NOT NULL DEFAULT '[]'::jsonb,
     keyword_index INTEGER NOT NULL DEFAULT 0,
