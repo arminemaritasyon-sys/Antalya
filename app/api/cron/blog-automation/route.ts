@@ -15,7 +15,8 @@ export async function GET(request: Request) {
     await sql.query("CREATE TABLE IF NOT EXISTS blog_automation_settings (id SMALLINT PRIMARY KEY DEFAULT 1, enabled BOOLEAN NOT NULL DEFAULT FALSE, interval_minutes INTEGER NOT NULL DEFAULT 30, competitor_urls JSONB NOT NULL DEFAULT '[]'::jsonb, keywords JSONB NOT NULL DEFAULT '[]'::jsonb, keyword_index INTEGER NOT NULL DEFAULT 0, next_run_at TIMESTAMPTZ, locked_until TIMESTAMPTZ, last_run_at TIMESTAMPTZ, last_status TEXT DEFAULT 'idle', last_message TEXT DEFAULT '', last_keyword TEXT DEFAULT '', last_post_url TEXT DEFAULT '')");
     await sql.query("ALTER TABLE blog_automation_settings DROP CONSTRAINT IF EXISTS blog_automation_settings_interval_minutes_check");
     await sql.query("DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='blog_automation_settings_interval_range_check' AND conrelid='blog_automation_settings'::regclass) THEN ALTER TABLE blog_automation_settings ADD CONSTRAINT blog_automation_settings_interval_range_check CHECK (interval_minutes BETWEEN 1 AND 1440); END IF; END $$");
-    await sql.query("ALTER TABLE blog_automation_settings ADD COLUMN IF NOT EXISTS content_intensity INTEGER NOT NULL DEFAULT 55");\n    await sql.query("INSERT INTO blog_automation_settings(id) VALUES(1) ON CONFLICT(id) DO NOTHING");
+    await sql.query("ALTER TABLE blog_automation_settings ADD COLUMN IF NOT EXISTS content_intensity INTEGER NOT NULL DEFAULT 55");
+    await sql.query("INSERT INTO blog_automation_settings(id) VALUES(1) ON CONFLICT(id) DO NOTHING");
 
     const rows = await sql.query("UPDATE blog_automation_settings SET locked_until=NOW()+INTERVAL '6 minutes' WHERE id=1 AND enabled=TRUE AND (next_run_at IS NULL OR next_run_at<=NOW()) AND (locked_until IS NULL OR locked_until<NOW()) RETURNING *", []);
     if (!rows.length) return NextResponse.json({ ok: true, message: "Beklemede" });
