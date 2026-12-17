@@ -3,15 +3,22 @@ import { isAdmin } from "@/lib/admin-auth";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
-const blocked = /\b(escort|fuhuş|seks|sex|cinsel hizmet|yetişkin ilan)\b/i;
+const blocked = /\\b(escort|fuhuş|seks|sex|cinsel hizmet|yetişkin ilan)\\b/i;
 
 export async function POST(req: Request) {
   if (!(await isAdmin())) return NextResponse.json({ error: "Yetkisiz." }, { status: 401 });
-  const key = process.env.OPENAI_API_KEY;
-  if (!key) return NextResponse.json({ error: "AI bağlantısı için sunucuya OPENAI_API_KEY eklenmeli." }, { status: 503 });
   try {
-    const { keywords: raw } = await req.json();
-    const keywords = String(raw ?? "").trim().slice(0, 500);
+    const body = await req.json();
+    const keywords = String(body.keywords ?? "").trim().slice(0, 500);
+    const suppliedKey = typeof body.apiKey === "string" ? body.apiKey.trim() : "";
+    const key = process.env.OPENAI_API_KEY || suppliedKey;
+    if (!key) return NextResponse.json({
+      needsApiKey: true,
+      error: "OpenAI API anahtarı sunucuda tanımlı değil. Devam etmek için API anahtarını gir."
+    }, { status: 428 });
+    if (key.length > 300 || !/^sk-[A-Za-z0-9_-]+$/.test(key)) {
+      return NextResponse.json({ needsApiKey: true, error: "Geçerli bir OpenAI API anahtarı gir." }, { status: 400 });
+    }
     if (keywords.length < 2) return NextResponse.json({ error: "Konu kelimelerini gir." }, { status: 400 });
     if (blocked.test(keywords)) return NextResponse.json({ error: "Yalnızca genel yaşam, kültür, gezi, yemek, doğa ve şehir rehberi konuları kullanılabilir." }, { status: 400 });
 
@@ -41,9 +48,8 @@ export async function POST(req: Request) {
     if (blocked.test(`${result.title ?? ""} ${result.content ?? ""}`)) return NextResponse.json({ error: "Taslak içerik yayın kurallarına uymadığı için gösterilmedi." }, { status: 400 });
 
     let contentText = String(result.content ?? "").slice(0, 30000);
-    // Remove model-provided URLs; append only verified first-party navigation targets.
-    contentText = contentText.replace(/\[[^\]]+\]\([^)]+\)/g, (match) => match.match(/^\[([^\]]+)\]/)?.[1] || "");
-    contentText += "\n\n## İlgili sayfalar\n[Antalya ana sayfası](/) · [Blog arşivi](/blog)";
+    contentText = contentText.replace(/\\[[^\\]]+\\]\\([^)]+\\)/g, (match) => match.match(/^\\[([^\\]]+)\\]/)?.[1] || "");
+    contentText += "\\n\\n## İlgili sayfalar\\n[Antalya ana sayfası](/) · [Blog arşivi](/blog)";
 
     return NextResponse.json({
       title: String(result.title ?? "").slice(0, 180),
