@@ -1,9 +1,10 @@
 import { getPublicListings } from "@/lib/listings";
+import { getPublishedBlogs } from "@/lib/blogs";
 import HomeClient from "./HomeClient";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const listings = await getPublicListings();
-  return <HomeClient listings={listings} />;
+  const [listings, blogs] = await Promise.all([getPublicListings(), getPublishedBlogs()]);
+  return <HomeClient listings={listings} blogs={blogs.map(({ slug, title, excerpt }) => ({ slug, title, excerpt }))} />;
 }
