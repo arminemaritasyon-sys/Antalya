@@ -528,3 +528,21 @@ body,.portal{max-width:100%;overflow-x:clip}
     height:56px!important;
   }
 }
+
+
+/* User request: fill the existing main gallery frame edge-to-edge */
+.detail-rework .profile-hero .listing-gallery .gallery-stage {
+  display:block!important;
+  overflow:hidden!important;
+  background:#171717!important;
+}
+.detail-rework .profile-hero .listing-gallery .gallery-stage>img {
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  object-fit:cover!important;
+  object-position:center center!important;
+  background:transparent!important;
+}
