@@ -24,7 +24,8 @@ export async function GET(request: Request) {
     const cfg = rows[0];
     const urls: string[] = Array.isArray(cfg.competitor_urls) ? cfg.competitor_urls : [];
     const words: string[] = Array.isArray(cfg.keywords) ? cfg.keywords : [];
-    const index = Number(cfg.keyword_index || 0);\n    const intensity = Math.max(0, Math.min(100, Number(cfg.content_intensity ?? 55)));
+    const index = Number(cfg.keyword_index || 0);
+    const intensity = Math.max(0, Math.min(100, Number(cfg.content_intensity ?? 55)));
     if (!words.length || index >= words.length) {
       await sql.query("UPDATE blog_automation_settings SET enabled=FALSE,locked_until=NULL,next_run_at=NULL,last_status='completed',last_message='Tüm anahtar kelimeler tamamlandı.' WHERE id=1");
       return NextResponse.json({ ok: true, message: "Tamamlandı" });
