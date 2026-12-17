@@ -41,7 +41,7 @@ function normalizeUrls(value: unknown) {
     try { url = new URL(raw); } catch { throw new Error("Rakip bağlantılarından biri geçersiz."); }
     const host = url.hostname.toLowerCase();
     if (!["http:", "https:"].includes(url.protocol) || url.username || url.password ||
-      !host.includes(".") || host === "localhost" || host.endsWith(".localhost") ||
+      !/^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(host) || host === "localhost" || host.endsWith(".localhost") ||
       host.endsWith(".local") || host.endsWith(".internal") || (url.port && !["80", "443"].includes(url.port))) {
       throw new Error("Yalnızca herkese açık http/https rakip sayfaları ekleyebilirsin.");
     }
