@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 type Post = { id:number; slug:string; title:string; excerpt:string; content:string; seo_title:string; seo_description:string; keywords:string[]; cover_image:string; status:"draft"|"published"; created_at:string };
 const input: React.CSSProperties = { width:"100%", border:"1px solid #ded8d4", borderRadius:9, padding:"12px 13px", minHeight:45, fontSize:15, color:"#272321", background:"#fff", outline:"none" };
