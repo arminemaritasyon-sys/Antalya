@@ -21,6 +21,7 @@ export default function BlogPanelClient() {
   const [password, setPassword] = useState("");
   const [topic, setTopic] = useState("");
   const [region, setRegion] = useState("Antalya");
+  const [competitorUrls, setCompetitorUrls] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -29,7 +30,12 @@ export default function BlogPanelClient() {
   async function generate() {
     setBusy(true); setError(""); setResult(null);
     try {
-      const response = await fetch("/api/blog-generator", { method: "POST", headers: { "Content-Type": "application/json", "x-blog-panel-password": password }, body: JSON.stringify({ topic, region }) });
+      const urls = competitorUrls.split(/[\n,;]+/).map(value => value.trim()).filter(Boolean);
+      const response = await fetch("/api/blog-generator", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-blog-panel-password": password },
+        body: JSON.stringify({ topic, region, competitorUrls: urls }),
+      });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "İçerik oluşturulamadı.");
       setResult(data);
@@ -49,7 +55,7 @@ export default function BlogPanelClient() {
       <header style={{ background: "#c90036", color: "#fff", borderRadius: 12, padding: 20, marginBottom: 16 }}>
         <div style={{ fontSize: 11, letterSpacing: 2, fontWeight: 800 }}>ANTALYA VİTRİN · İÇERİK STÜDYOSU</div>
         <h1 style={{ fontSize: "clamp(24px,6vw,34px)", margin: "8px 0 5px" }}>SEO Blog Oluşturucu</h1>
-        <p style={{ margin: 0, lineHeight: 1.5, fontSize: 14 }}>Araştırma, içerik planı, yazım ve SEO kontrolü tek panelde.</p>
+        <p style={{ margin: 0, lineHeight: 1.5, fontSize: 14 }}>Rakip analizi, içerik planı, yazım ve SEO kontrolü tek panelde.</p>
       </header>
       <section style={{ background: "#fff", border: "1px solid #e3e5e8", borderRadius: 12, padding: 18, display: "grid", gap: 13 }}>
         <label style={{ display: "grid", gap: 7, fontWeight: 700, fontSize: 13 }}>Panel şifresi
@@ -61,13 +67,17 @@ export default function BlogPanelClient() {
         <label style={{ display: "grid", gap: 7, fontWeight: 700, fontSize: 13 }}>Şehir / bölge
           <input value={region} onChange={e => setRegion(e.target.value)} maxLength={80} style={field} />
         </label>
-        <button disabled={busy || !password.trim() || !topic.trim()} onClick={generate} style={{ border: 0, borderRadius: 8, padding: 15, color: "#fff", background: busy ? "#999" : "#c90036", fontWeight: 800, fontSize: 15 }}>
-          {busy ? "Araştırılıyor ve yazılıyor…" : "SEO Uyumlu Blog Oluştur"}
+        <label style={{ display: "grid", gap: 7, fontWeight: 700, fontSize: 13 }}>Rakip site bağlantıları
+          <textarea value={competitorUrls} onChange={e => setCompetitorUrls(e.target.value)} rows={5} placeholder={"Her satıra bir rakip site adresi yaz.\nhttps://ornek1.com/yazi\nhttps://ornek2.com"} style={{ ...field, minHeight: 120, resize: "vertical" }} />
+          <span style={{ color: "#777", fontWeight: 400, fontSize: 12, lineHeight: 1.5 }}>En fazla 5 bağlantı. Her satıra bir URL yazabilirsin. Sistem sayfaların başlıklarını ve içeriklerini inceleyerek özgün bir SEO yazısı hazırlar.</span>
+        </label>
+        <button disabled={busy || !password.trim() || !topic.trim() || !competitorUrls.trim()} onClick={generate} style={{ border: 0, borderRadius: 8, padding: 15, color: "#fff", background: busy ? "#999" : "#c90036", fontWeight: 800, fontSize: 15 }}>
+          {busy ? "Rakipler araştırılıyor ve yazılıyor…" : "Rakip Analizli SEO Blog Oluştur"}
         </button>
-        <p style={{ margin: 0, color: "#777", fontSize: 12, lineHeight: 1.5 }}>Google News RSS kaynakları taranır, Gemini içerik üretir. Yazı otomatik yayınlanmaz; önce sen inceleyip indirirsin.</p>
+        <p style={{ margin: 0, color: "#777", fontSize: 12, lineHeight: 1.5 }}>Google News kullanılmaz. Yalnızca girdiğin rakip sayfaları araştırılır. İçerik kopyalanmaz; özgün ve SEO uyumlu yazılır. Yazı otomatik yayınlanmaz.</p>
         {error && <div role="alert" style={{ background: "#fff1f1", color: "#a40024", borderRadius: 8, padding: 12, fontSize: 13 }}>{error}</div>}
       </section>
-      {busy && <p style={{ background: "#fff", borderRadius: 10, padding: 16, color: "#555" }}>Kaynaklar taranıyor · İçerik planlanıyor · Blog yazılıyor · SEO kontrolü yapılıyor</p>}
+      {busy && <p style={{ background: "#fff", borderRadius: 10, padding: 16, color: "#555" }}>Rakip siteler taranıyor · İçerik boşlukları analiz ediliyor · Blog yazılıyor · SEO kontrolü yapılıyor</p>}
       {result && <section style={{ marginTop: 18 }}>
         <div style={{ background: "#fff", border: "1px solid #e3e5e8", borderRadius: 12, padding: 16, marginBottom: 12 }}>
           <div style={{ fontSize: 11, color: "#c00036", fontWeight: 800 }}>SEO BAŞLIK</div><h2 style={{ margin: "7px 0 12px", fontSize: 23 }}>{result.title}</h2>
@@ -80,7 +90,7 @@ export default function BlogPanelClient() {
           </div>
         </div>
         <article style={{ background: "#fff", border: "1px solid #e3e5e8", borderRadius: 12, padding: "20px 18px", lineHeight: 1.8, overflowWrap: "anywhere" }} dangerouslySetInnerHTML={{ __html: preview }} />
-        {result.sources.length > 0 && <div style={{ marginTop: 12, background: "#fff", borderRadius: 12, padding: 16 }}><strong>Bulunan kaynaklar</strong><ul>{result.sources.map((s, i) => <li key={i} style={{ marginTop: 8 }}><a href={s.link} target="_blank" rel="noreferrer" style={{ color: "#b00032" }}>{s.title}</a></li>)}</ul></div>}
+        {result.sources.length > 0 && <div style={{ marginTop: 12, background: "#fff", borderRadius: 12, padding: 16 }}><strong>Analiz edilen rakip kaynaklar</strong><ul>{result.sources.map((s, i) => <li key={i} style={{ marginTop: 8 }}><a href={s.link} target="_blank" rel="noreferrer" style={{ color: "#b00032" }}>{s.title}</a></li>)}</ul></div>}
       </section>}
     </div>
   </main>;
