@@ -23,6 +23,8 @@ export default function BlogAdmin() {
   const [message, setMessage] = useState("");
   const [imageNote, setImageNote] = useState("");
   const [authorized, setAuthorized] = useState<boolean | null>(null);
+  const [needsApiKey, setNeedsApiKey] = useState(false);
+  const [apiKey, setApiKey] = useState("");
 
   async function load() {
     const response = await fetch("/api/admin/blogs", { cache: "no-store" });
@@ -53,14 +55,20 @@ export default function BlogAdmin() {
 
   async function generate() {
     if (!keywordInput.trim()) { setMessage("Önce hedef kelimeleri yaz."); return; }
+    if (needsApiKey && !apiKey.trim()) { setMessage("Devam etmek için OpenAI API anahtarını gir."); return; }
     setGenerating(true); setMessage(""); setImageNote("");
     try {
       const response = await fetch("/api/admin/blogs/generate", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ keywords: keywordInput })
+        body: JSON.stringify({ keywords: keywordInput, ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}) })
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "AI taslağı oluşturulamadı.");
+      if (!response.ok) {
+        if (data.needsApiKey) setNeedsApiKey(true);
+        throw new Error(data.error || "AI taslağı oluşturulamadı.");
+      }
+      setNeedsApiKey(false);
+      setApiKey("");
       setDraft({
         title: data.title || "", excerpt: data.excerpt || "", content: data.content || "",
         seo_title: data.seo_title || "", seo_description: data.seo_description || "",
@@ -80,7 +88,7 @@ export default function BlogAdmin() {
     try {
       const body = {
         ...draft,
-        keywords: (draft.keywords || keywordInput).split(/[,;\n]+/).map((word) => word.trim()).filter(Boolean).slice(0, 12),
+        keywords: (draft.keywords || keywordInput).split(/[,;\\n]+/).map((word) => word.trim()).filter(Boolean).slice(0, 12),
         status
       };
       const response = await fetch("/api/admin/blogs", {
@@ -136,6 +144,12 @@ export default function BlogAdmin() {
             <div className="panel-heading"><div><span>YAPAY ZEKÂ DESTEKLİ EDİTÖR</span><h2>{editing ? "Blog yazısını düzenle" : "Yeni blog oluştur"}</h2></div>{editing && <button type="button" className="text-btn" onClick={reset}>Yeni yazı</button>}</div>
             <label className="wide-label">Hedef kelimeler *<textarea rows={3} maxLength={500} value={keywordInput} onChange={(event) => setKeywordInput(event.target.value)} placeholder="Örn: Antalya gezilecek yerler, Kaleiçi, Antalya plajları" /></label>
             <p style={{ margin: "4px 0 14px", color: "#777", fontSize: 13 }}>Virgülle veya alt alta yaz. Başlık, makale, SEO başlığı, açıklama ve anahtar kelimeler otomatik hazırlanır.</p>
+            {needsApiKey && <div className="seo-box" style={{ marginBottom: 14 }}>
+              <label className="wide-label">OpenAI API anahtarı *
+                <input type="password" autoComplete="off" spellCheck={false} value={apiKey} onChange={(event) => setApiKey(event.target.value)} placeholder="sk-…" />
+              </label>
+              <small>Sunucu anahtarı bulunamadığı için senden isteniyor. Bu anahtar kaydedilmez; yalnızca bu blog oluşturma isteğinde kullanılır. Sayfadan ayrıldığında alan temizlenir.</small>
+            </div>}
             <button type="button" disabled={generating || busy} onClick={() => void generate()}>{generating ? "Yapay zekâ yazıyı hazırlıyor…" : "✦ Yapay zekâ ile blog oluştur"}</button>
             {draft.title && <>
               <div className="seo-box" style={{ marginTop: 22 }}>
