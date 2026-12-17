@@ -44,35 +44,29 @@ async function readPage(url: string) {
 async function googleTopFive(keyword: string) {
   const query = encodeURIComponent(keyword);
   const attempts = [
-    { engine: "Google", url: "https://www.google.com/search?gbv=1&q=" + query + "&num=10&hl=tr&gl=tr" },
-    { engine: "Google", url: "https://www.google.com/search?udm=14&q=" + query + "&num=10&hl=tr&gl=tr" },
-    { engine: "Google", url: "https://www.google.com/search?q=" + query + "&num=10&hl=tr&gl=tr" }
+    "https://www.google.com/search?gbv=1&q=" + query + "&num=10&hl=tr&gl=tr",
+    "https://www.google.com/search?q=" + query + "&num=10&hl=tr&gl=tr",
+    "https://www.google.com/search?udm=14&q=" + query + "&num=10&hl=tr&gl=tr"
   ];
-  const extract = (html: string, engine: string) => {
+  const extractGoogleLinks = (html: string) => {
     const found: string[] = [];
-    for (const match of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
+    const anchors = html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi);
+    for (const match of anchors) {
       const attrs = match[1];
       const inner = match[2];
-      const isResult = engine === "Google"
-        ? /<h3[\s>]/i.test(inner)
-        : /result__a|result-link|b_algo|compTitle/i.test(attrs) || /<h[23][\s>]/i.test(inner);
-      if (!isResult) continue;
+      if (!/<h[23][\s>]/i.test(inner)) continue;
       const hrefMatch = attrs.match(/\bhref\s*=\s*["']([^"']+)["']/i);
       if (!hrefMatch) continue;
       let href = decode(hrefMatch[1]);
       try {
-        let parsed = new URL(href, engine === "Google" ? "https://www.google.com" : "https://html.duckduckgo.com");
-        if (engine === "Google" && /(^|\.)google\.com$/i.test(parsed.hostname)) {
-          const redirected = parsed.searchParams.get("q") || parsed.searchParams.get("url");
-          if (redirected) href = redirected;
-          else continue;
-        }
-        if (engine === "DuckDuckGo" && parsed.searchParams.has("uddg")) {
-          href = parsed.searchParams.get("uddg") || href;
+        let parsed = new URL(href, "https://www.google.com");
+        if (parsed.hostname === "www.google.com" || parsed.hostname === "google.com" || parsed.hostname.endsWith(".google.com")) {
+          href = parsed.searchParams.get("q") || parsed.searchParams.get("url") || "";
+          if (!href) continue;
         }
         parsed = new URL(href);
         const host = parsed.hostname.toLowerCase();
-        if (parsed.protocol !== "https:" || host === "google.com" || host.endsWith(".google.com") || host.endsWith(".duckduckgo.com") || host.endsWith(".bing.com") || host.endsWith(".youtube.com") || host.endsWith(".googleusercontent.com") || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || /^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) continue;
+        if (parsed.protocol !== "https:" || host === "google.com" || host.endsWith(".google.com") || host.endsWith(".gstatic.com") || host.endsWith(".googleusercontent.com") || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || /^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) continue;
         parsed.hash = "";
         if (!found.includes(parsed.href)) found.push(parsed.href);
       } catch {}
@@ -81,9 +75,10 @@ async function googleTopFive(keyword: string) {
     return found;
   };
 
-  for (const attempt of attempts) {
+  let lastStatus = "yanıt alınamadı";
+  for (const url of attempts) {
     try {
-      const response = await fetch(attempt.url, {
+      const response = await fetch(url, {
         headers: {
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
           "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -92,81 +87,19 @@ async function googleTopFive(keyword: string) {
         signal: AbortSignal.timeout(15000),
         cache: "no-store"
       });
+      lastStatus = "HTTP " + response.status;
       if (!response.ok) continue;
       const html = await response.text();
-      const found = extract(html, "Google");
+      const found = extractGoogleLinks(html);
       if (found.length) return { urls: found, engine: "Google" };
-    } catch {}
-  }
-
-  // Google may return HTTP 200 with a consent or alternate page layout.
-  // If that happens, use a clearly disclosed no-key fallback rather than stopping the user's workflow.
-  try {
-    const response = await fetch("https://html.duckduckgo.com/html/?q=" + query, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-        "Accept": "text/html,application/xhtml+xml",
-        "Accept-Language": "tr-TR,tr;q=0.9,en;q=0.7"
-      },
-      signal: AbortSignal.timeout(15000),
-      cache: "no-store"
-    });
-    if (response.ok) {
-      const found = extract(await response.text(), "DuckDuckGo");
-      if (found.length) return { urls: found, engine: "DuckDuckGo (Google sonuçları okunamadı)" };
+      lastStatus = "HTTP 200 ancak Google sonuç bağlantıları HTML içinde bulunamadı";
+    } catch (error) {
+      lastStatus = error instanceof Error ? error.message.slice(0, 100) : "bağlantı hatası";
     }
-  } catch {}
-
-  // Ask Jina Reader to normalize Google's result page when direct HTML scraping is blocked.
-  try {
-    const target = "https://www.google.com/search?gbv=1&q=" + query + "&num=10&hl=tr&gl=tr";
-    const response = await fetch("https://r.jina.ai/" + target, {
-      headers: { "Accept": "text/plain", "X-Return-Format": "markdown" },
-      signal: AbortSignal.timeout(25000),
-      cache: "no-store"
-    });
-    if (response.ok) {
-      const markdown = await response.text();
-      const found: string[] = [];
-      for (const match of markdown.matchAll(/\[[^\]]{2,180}\]\((https?:\/\/[^)\s]+)\)/g)) {
-        try {
-          const parsed = new URL(match[1].replace(/&amp;/g, "&"));
-          const host = parsed.hostname.toLowerCase();
-          if (parsed.protocol !== "https:" || host === "google.com" || host.endsWith(".google.com") || host.endsWith(".googleusercontent.com") || host.endsWith(".gstatic.com") || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || /^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) continue;
-          parsed.hash = "";
-          if (!found.includes(parsed.href)) found.push(parsed.href);
-        } catch {}
-        if (found.length === 5) break;
-      }
-      if (found.length) return { urls: found, engine: "Google (Jina Reader aracılığıyla)" };
-    }
-  } catch {}
-
-  // Additional no-key fallbacks: Bing and Yahoo expose different, often simpler result markup.
-  const alternatives = [
-    { engine: "Bing", url: "https://www.bing.com/search?q=" + query + "&count=10&setlang=tr-TR" },
-    { engine: "Yahoo", url: "https://search.yahoo.com/search?p=" + query }
-  ];
-  for (const attempt of alternatives) {
-    try {
-      const response = await fetch(attempt.url, {
-        headers: {
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-          "Accept": "text/html,application/xhtml+xml",
-          "Accept-Language": "tr-TR,tr;q=0.9,en;q=0.7"
-        },
-        signal: AbortSignal.timeout(15000),
-        cache: "no-store"
-      });
-      if (response.ok) {
-        const found = extract(await response.text(), attempt.engine);
-        if (found.length) return { urls: found, engine: attempt.engine + " (Google ve DuckDuckGo sonuçları okunamadı)" };
-      }
-    } catch {}
   }
-
-  throw new Error("Arama sonuçlarına erişilemedi. Google, DuckDuckGo, Bing, Yahoo ve aracı okuma servisi yanıt vermedi. Biraz sonra tekrar dene.");
+  throw new Error("Yalnızca Google araması yapıldı ancak ilk 5 organik sonuç bağlantısı alınamadı (" + lastStatus + "). Google bu sunucudan gelen otomatik istekleri sınırlıyor olabilir.");
 }
+
 async function askGemini(prompt: string, apiKey: string) {
   let last = "Model yanıt vermedi.";
   for (const model of ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]) {
