@@ -9,7 +9,8 @@ async function ensureTable(){
  return sql;
 }
 export async function GET(){
- try { const sql=await ensureTable(); const rows=await sql`SELECT slug,name,area,age,description,images FROM listings WHERE published=TRUE ORDER BY created_at DESC`; return NextResponse.json(rows); }
+ if(!(await isAdmin())) return NextResponse.json({error:"Yetkisiz."},{status:401});
+ try { const sql=await ensureTable(); const rows=await sql`SELECT slug,name,area,age,description,images,created_at FROM listings ORDER BY created_at DESC`; return NextResponse.json(rows); }
  catch(e){return NextResponse.json({error:e instanceof Error&&e.message==="DATABASE_URL_MISSING"?"Veritabanı bağlantısı henüz yapılmadı.":"İlanlar alınamadı."},{status:503});}
 }
 export async function POST(req:Request){
