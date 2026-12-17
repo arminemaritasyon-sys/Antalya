@@ -34,7 +34,6 @@ function isPublicWebUrl(value: string) {
     if (url.protocol !== "https:" || !url.hostname || url.username || url.password) return false;
     const host = url.hostname.toLowerCase();
     if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) return false;
-    // IP-literal destinations are rejected; only public DNS hostnames are accepted.
     if (host.startsWith("[") || /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(":")) return false;
     return true;
   } catch { return false; }
@@ -54,7 +53,7 @@ async function readLimited(response: Response, maxBytes: number) {
     }
     chunks.push(value);
   }
-  const joined = new Uint8Array(total > maxBytes ? chunks.reduce((n, c) => n + c.length, 0) : total);
+  const joined = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0));
   let offset = 0;
   for (const chunk of chunks) { joined.set(chunk, offset); offset += chunk.length; }
   return new TextDecoder("utf-8").decode(joined);
@@ -95,23 +94,34 @@ async function researchCompetitor(rawUrl: string) {
   throw new Error("Siteye ulaşılamadı.");
 }
 async function gemini(prompt: string, apiKey: string) {
-  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-    body: JSON.stringify({ model: "gemini-3.5-flash-lite", input: prompt, store: false }),
-    signal: AbortSignal.timeout(50000),
-    cache: "no-store",
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data?.error?.message || "Gemini Interactions API isteği başarısız oldu.");
-  const output = Array.isArray(data?.steps)
-    ? data.steps.filter((step: { type?: string }) => step.type === "model_output")
-        .flatMap((step: { content?: { type?: string; text?: string }[] }) => step.content || [])
-        .filter((part: { type?: string; text?: string }) => part.type === "text" && part.text)
-        .map((part: { text: string }) => part.text).join("\n")
-    : "";
-  if (!output.trim()) throw new Error("Gemini boş yanıt verdi. Lütfen tekrar dene.");
-  return output.trim();
+  // Önce ekonomik Flash-Lite; geçici kapasite sorunu varsa ikinci Flash-Lite modeline geç.
+  const models = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+  let lastError = "Gemini isteği başarısız oldu.";
+  for (const model of models) {
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({ model, input: prompt, store: false }),
+      signal: AbortSignal.timeout(50000),
+      cache: "no-store",
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      lastError = data?.error?.message || "Gemini API isteği başarısız oldu (HTTP " + response.status + ").";
+      // Only fail over for temporary capacity/rate-limit/server errors.
+      if (response.status === 429 || response.status === 503 || response.status === 500 || /high demand|overload|capacity|temporar|resource exhausted/i.test(lastError)) continue;
+      throw new Error(lastError);
+    }
+    const output = Array.isArray(data?.steps)
+      ? data.steps.filter((step: { type?: string }) => step.type === "model_output")
+          .flatMap((step: { content?: { type?: string; text?: string }[] }) => step.content || [])
+          .filter((part: { type?: string; text?: string }) => part.type === "text" && part.text)
+          .map((part: { text: string }) => part.text).join("\n")
+      : "";
+    if (output.trim()) return output.trim();
+    lastError = "Gemini boş yanıt verdi.";
+  }
+  throw new Error("Gemini modelleri şu anda yoğun. Biraz sonra tekrar dene. (" + lastError.slice(0, 180) + ")");
 }
 
 export async function POST(request: NextRequest) {
