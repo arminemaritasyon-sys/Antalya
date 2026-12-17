@@ -445,3 +445,86 @@ body,.portal{max-width:100%;overflow-x:clip}
     max-height:420px!important;
   }
 }
+
+
+/* Final mobile gallery correction: uncropped source image and floating transparent thumbnails */
+.detail-rework .profile-hero .listing-gallery {
+  position:relative!important;
+  overflow:hidden!important;
+  background:transparent!important;
+}
+.detail-rework .profile-hero .listing-gallery .gallery-stage {
+  display:grid!important;
+  place-items:center!important;
+  height:clamp(300px,48vw,520px)!important;
+  min-height:260px!important;
+  max-height:520px!important;
+  padding:0!important;
+  overflow:hidden!important;
+  background:transparent!important;
+}
+.detail-rework .profile-hero .listing-gallery .gallery-stage>img {
+  display:block!important;
+  width:auto!important;
+  height:auto!important;
+  max-width:100%!important;
+  max-height:100%!important;
+  object-fit:contain!important;
+  object-position:center!important;
+  background:transparent!important;
+}
+.detail-rework .profile-hero .listing-gallery .gallery-thumbs {
+  position:absolute!important;
+  z-index:5!important;
+  left:0!important;
+  right:0!important;
+  bottom:0!important;
+  display:flex!important;
+  justify-content:center!important;
+  gap:12px!important;
+  padding:10px 12px!important;
+  background:rgba(0,0,0,.16)!important;
+  -webkit-backdrop-filter:blur(2px);
+  backdrop-filter:blur(2px);
+}
+.detail-rework .profile-hero .listing-gallery .gallery-thumbs button,
+.detail-rework .profile-hero .listing-gallery .gallery-thumbs button.active {
+  flex:0 0 68px!important;
+  width:68px!important;
+  height:58px!important;
+  padding:0!important;
+  overflow:hidden!important;
+  border:1px solid rgba(255,255,255,.48)!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  opacity:1!important;
+}
+.detail-rework .profile-hero .listing-gallery .gallery-thumbs button.active {
+  border-color:#fff!important;
+}
+.detail-rework .profile-hero .listing-gallery .gallery-thumbs img {
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  object-fit:contain!important;
+  background:transparent!important;
+}
+@media(max-width:650px) {
+  .detail-rework .profile-hero .listing-gallery .gallery-stage {
+    height:82vw!important;
+    min-height:250px!important;
+    max-height:420px!important;
+  }
+  .detail-rework .profile-hero .listing-gallery .gallery-thumbs {
+    justify-content:center!important;
+    gap:10px!important;
+    padding:9px 8px!important;
+  }
+  .detail-rework .profile-hero .listing-gallery .gallery-thumbs button,
+  .detail-rework .profile-hero .listing-gallery .gallery-thumbs button.active {
+    flex-basis:64px!important;
+    width:64px!important;
+    height:56px!important;
+  }
+}
