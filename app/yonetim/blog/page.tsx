@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import "../../admin.css";
+import BlogAutomationPanel from "./AutomationPanel";
 
 type Post = {
   id: number; slug: string; title: string; excerpt: string; content: string;
@@ -131,6 +132,7 @@ export default function BlogAdmin() {
           <div><span>YAYINDA</span><b>{posts.filter((post) => post.status === "published").length}</b></div>
           <div><span>TASLAK</span><b>{posts.filter((post) => post.status === "draft").length}</b></div>
         </div>
+        <BlogAutomationPanel />
         <div className="admin-columns">
           <form className="editor-panel" onSubmit={(event) => { event.preventDefault(); void save("draft"); }}>
             <div className="panel-heading"><div><span>YAPAY ZEKÂ DESTEKLİ EDİTÖR</span><h2>{editing ? "Blog yazısını düzenle" : "Yeni blog oluştur"}</h2></div>{editing && <button type="button" className="text-btn" onClick={reset}>Yeni yazı</button>}</div>
