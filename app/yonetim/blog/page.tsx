@@ -1,16 +1,170 @@
 "use client";
-import { useEffect,useState,type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import "../../admin.css";
-type Post={id:number;slug:string;title:string;excerpt:string;content:string;seo_title:string;seo_description:string;keywords:string[];status:"draft"|"published";created_at:string};
-const empty={title:"",excerpt:"",content:"",seo_title:"",seo_description:"",keywords:"",status:"draft" as "draft"|"published"};
-export default function BlogAdmin(){
- const [posts,setPosts]=useState<Post[]>([]),[form,setForm]=useState(empty),[editing,setEditing]=useState<number|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[authorized,setAuthorized]=useState<boolean|null>(null);
- async function load(){const r=await fetch("/api/admin/blogs",{cache:"no-store"});if(r.status===401){setAuthorized(false);return;}if(!r.ok)throw new Error("Blog kayıtları yüklenemedi.");setPosts(await r.json());setAuthorized(true);}
- useEffect(()=>{void load().catch(e=>setMessage(e.message));},[]);
- function edit(p:Post){setEditing(p.id);setForm({title:p.title,excerpt:p.excerpt,content:p.content,seo_title:p.seo_title,seo_description:p.seo_description,keywords:(p.keywords||[]).join(", "),status:p.status});window.scrollTo({top:0,behavior:"smooth"});}
- function reset(){setEditing(null);setForm(empty);}
- async function save(e:FormEvent){e.preventDefault();setBusy(true);setMessage("");try{const body={...form,keywords:form.keywords.split(",").map(x=>x.trim()).filter(Boolean)};const r=await fetch("/api/admin/blogs",{method:editing?"PATCH":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(editing?{...body,id:editing}:body)});const d=await r.json();if(!r.ok)throw new Error(d.error||"Kaydedilemedi.");setMessage(editing?"Blog güncellendi.":"Blog oluşturuldu.");reset();await load();}catch(e){setMessage(e instanceof Error?e.message:"İşlem başarısız.");}finally{setBusy(false);}}
- async function remove(id:number){if(!confirm("Bu blog yazısı kalıcı olarak silinsin mi?"))return;setBusy(true);try{const r=await fetch("/api/admin/blogs",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Silinemedi.");setPosts(v=>v.filter(p=>p.id!==id));if(editing===id)reset();setMessage("Blog silindi.");}catch(e){setMessage(e instanceof Error?e.message:"Silme başarısız.");}finally{setBusy(false);}}
- if(authorized===false)return <main className="admin-login"><div className="login-panel"><h1>Yönetici girişi gerekli</h1><p>Blog yönetimi için önce ana yönetim panelinden giriş yap.</p><a href="/yonetim">Yönetim paneline dön →</a></div></main>;
- return <main className="admin-dashboard"><aside className="admin-sidebar"><div className="admin-brand">A<span>•</span></div><strong>ANTALYA</strong><small>YÖNETİM MERKEZİ</small><nav><a href="/yonetim">▦ Genel Bakış</a><a className="selected" href="/yonetim/blog">✎ Blog yönetimi</a><a href="/yonetim#editor">＋ İlan ekle</a></nav><div className="sidebar-bottom"><a href="/blog" target="_blank">Blog sayfasını aç ↗</a><a href="/yonetim">Panele dön</a></div></aside><section className="admin-main"><header className="admin-top"><div><span>İÇERİK / BLOG</span><h1>Blog yönetimi</h1></div><a className="refresh-btn" href="/blog" target="_blank">Blogu görüntüle ↗</a></header><div className="admin-stats"><div><span>TOPLAM YAZI</span><b>{posts.length}</b></div><div><span>YAYINDA</span><b>{posts.filter(p=>p.status==="published").length}</b></div><div><span>TASLAK</span><b>{posts.filter(p=>p.status==="draft").length}</b></div></div><div className="admin-columns"><form className="editor-panel" onSubmit={save}><div className="panel-heading"><div><span>YAZI EDİTÖRÜ</span><h2>{editing?"Blog yazısını düzenle":"Yeni blog yazısı"}</h2></div>{editing&&<button type="button" className="text-btn" onClick={reset}>Yeni yazı</button>}</div><label className="wide-label">Başlık *<input required maxLength={180} value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/></label><label className="wide-label">Kısa özet<textarea rows={3} maxLength={360} value={form.excerpt} onChange={e=>setForm({...form,excerpt:e.target.value})}/></label><label className="wide-label">İçerik *<textarea required rows={14} maxLength={30000} value={form.content} onChange={e=>setForm({...form,content:e.target.value})} placeholder="Paragrafları boş satırlarla ayır. Yalnızca Antalya gezi, turizm, ulaşım ve yerel yaşam rehberleri."/></label><div className="seo-box"><div className="panel-heading"><div><span>ARAMA MOTORU OPTİMİZASYONU</span><h3>SEO ayarları</h3></div></div><label>SEO başlığı<input maxLength={65} value={form.seo_title} onChange={e=>setForm({...form,seo_title:e.target.value})}/></label><label>Meta açıklama<textarea rows={3} maxLength={170} value={form.seo_description} onChange={e=>setForm({...form,seo_description:e.target.value})}/></label><label>Anahtar kelimeler<input value={form.keywords} onChange={e=>setForm({...form,keywords:e.target.value})} placeholder="Antalya gezi, Antalya plajları"/></label><small>Virgülle ayır. Başlık {form.seo_title.length}/65 · Açıklama {form.seo_description.length}/170</small></div><label className="wide-label">Yayın durumu<select value={form.status} onChange={e=>setForm({...form,status:e.target.value as "draft"|"published"})}><option value="draft">Taslak</option><option value="published">Yayınla</option></select></label><div className="form-actions"><button disabled={busy}>{busy?"Kaydediliyor…":editing?"Değişiklikleri kaydet":"Blog yazısını oluştur"}</button>{editing&&<button type="button" className="cancel-btn" onClick={reset}>Vazgeç</button>}</div>{message&&<p className="admin-message">{message}</p>}</form><section className="listing-panel"><div className="panel-heading"><div><span>İÇERİK ARŞİVİ</span><h2>Blog yazıları</h2></div><b>{posts.length} kayıt</b></div>{posts.length===0?<p className="empty-list">Henüz blog yazısı yok.</p>:<div className="admin-listings">{posts.map(p=><article key={p.id}><div className="list-thumb"><span>✎</span></div><div className="list-info"><strong>{p.title}</strong><small>/{p.slug}</small><em className={p.status==="published"?"status-live":"status-draft"}>{p.status==="published"?"YAYINDA":"TASLAK"}</em></div><div className="list-actions"><button type="button" onClick={()=>edit(p)}>Düzenle</button><button type="button" className="delete-btn" onClick={()=>void remove(p.id)}>Sil</button></div></article>)}</div>}</section></div></section></main>;
+
+type Post = {
+  id: number; slug: string; title: string; excerpt: string; content: string;
+  seo_title: string; seo_description: string; keywords: string[]; cover_image: string;
+  status: "draft" | "published"; created_at: string;
+};
+type Draft = {
+  title: string; excerpt: string; content: string; seo_title: string;
+  seo_description: string; keywords: string; cover_image: string;
+};
+const empty: Draft = { title: "", excerpt: "", content: "", seo_title: "", seo_description: "", keywords: "", cover_image: "" };
+
+export default function BlogAdmin() {
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [draft, setDraft] = useState<Draft>(empty);
+  const [keywordInput, setKeywordInput] = useState("");
+  const [editing, setEditing] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [message, setMessage] = useState("");
+  const [imageNote, setImageNote] = useState("");
+  const [authorized, setAuthorized] = useState<boolean | null>(null);
+
+  async function load() {
+    const response = await fetch("/api/admin/blogs", { cache: "no-store" });
+    if (response.status === 401) { setAuthorized(false); return; }
+    if (!response.ok) throw new Error("Blog kayıtları yüklenemedi.");
+    setPosts(await response.json());
+    setAuthorized(true);
+  }
+  useEffect(() => { void load().catch((error) => setMessage(error.message)); }, []);
+
+  function reset() {
+    setEditing(null);
+    setDraft(empty);
+    setKeywordInput("");
+    setImageNote("");
+  }
+  function edit(post: Post) {
+    setEditing(post.id);
+    setKeywordInput((post.keywords || []).join(", "));
+    setDraft({
+      title: post.title, excerpt: post.excerpt, content: post.content,
+      seo_title: post.seo_title || "", seo_description: post.seo_description || "",
+      keywords: (post.keywords || []).join(", "), cover_image: post.cover_image || ""
+    });
+    setImageNote("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function generate() {
+    if (!keywordInput.trim()) { setMessage("Önce hedef kelimeleri yaz."); return; }
+    setGenerating(true); setMessage(""); setImageNote("");
+    try {
+      const response = await fetch("/api/admin/blogs/generate", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ keywords: keywordInput })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "AI taslağı oluşturulamadı.");
+      setDraft({
+        title: data.title || "", excerpt: data.excerpt || "", content: data.content || "",
+        seo_title: data.seo_title || "", seo_description: data.seo_description || "",
+        keywords: (data.keywords || []).join(", "), cover_image: data.cover_image || ""
+      });
+      setKeywordInput((data.keywords || []).join(", ") || keywordInput);
+      setImageNote(data.image_note || "");
+      setMessage("SEO taslağı hazır. İstersen metni düzenleyip yayınlayabilirsin.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "AI işlemi başarısız.");
+    } finally { setGenerating(false); }
+  }
+
+  async function save(event: FormEvent, status: "draft" | "published") {
+    event.preventDefault();
+    if (!draft.title.trim() || !draft.content.trim()) { setMessage("Başlık ve içerik gerekli. Önce yapay zekâ ile taslak oluştur."); return; }
+    setBusy(true); setMessage("");
+    try {
+      const body = {
+        ...draft,
+        keywords: (draft.keywords || keywordInput).split(/[,;\n]+/).map((word) => word.trim()).filter(Boolean).slice(0, 12),
+        status
+      };
+      const response = await fetch("/api/admin/blogs", {
+        method: editing ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(editing ? { ...body, id: editing } : body)
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Kaydedilemedi.");
+      setMessage(status === "published" ? "Blog yayınlandı." : "Blog taslak olarak kaydedildi.");
+      reset();
+      await load();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Kayıt başarısız.");
+    } finally { setBusy(false); }
+  }
+
+  async function remove(id: number) {
+    if (!confirm("Bu blog yazısı kalıcı olarak silinsin mi?")) return;
+    setBusy(true);
+    try {
+      const response = await fetch("/api/admin/blogs", {
+        method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Silinemedi.");
+      setPosts((current) => current.filter((post) => post.id !== id));
+      if (editing === id) reset();
+      setMessage("Blog silindi.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Silme başarısız.");
+    } finally { setBusy(false); }
+  }
+
+  if (authorized === false) return <main className="admin-login"><div className="login-panel"><h1>Yönetici girişi gerekli</h1><p>Blog yönetimi için önce ana yönetim panelinden giriş yap.</p><a href="/yonetim">Yönetim paneline dön →</a></div></main>;
+
+  return (
+    <main className="admin-dashboard">
+      <aside className="admin-sidebar">
+        <div className="admin-brand">A<span>•</span></div><strong>ANTALYA</strong><small>YÖNETİM MERKEZİ</small>
+        <nav><a href="/yonetim">▦ Genel Bakış</a><a className="selected" href="/yonetim/blog">✎ Blog yönetimi</a><a href="/yonetim#editor">＋ İlan ekle</a></nav>
+        <div className="sidebar-bottom"><a href="/blog" target="_blank">Blog sayfasını aç ↗</a><a href="/yonetim">Panele dön</a></div>
+      </aside>
+      <section className="admin-main">
+        <header className="admin-top"><div><span>İÇERİK / BLOG</span><h1>Blog yönetimi</h1></div><a className="refresh-btn" href="/blog" target="_blank">Blogu görüntüle ↗</a></header>
+        <div className="admin-stats">
+          <div><span>TOPLAM YAZI</span><b>{posts.length}</b></div>
+          <div><span>YAYINDA</span><b>{posts.filter((post) => post.status === "published").length}</b></div>
+          <div><span>TASLAK</span><b>{posts.filter((post) => post.status === "draft").length}</b></div>
+        </div>
+        <div className="admin-columns">
+          <form className="editor-panel" onSubmit={(event) => void save(event, "draft")}>
+            <div className="panel-heading"><div><span>YAPAY ZEKÂ DESTEKLİ EDİTÖR</span><h2>{editing ? "Blog yazısını düzenle" : "Yeni blog oluştur"}</h2></div>{editing && <button type="button" className="text-btn" onClick={reset}>Yeni yazı</button>}</div>
+            <label className="wide-label">Hedef kelimeler *<textarea rows={3} maxLength={500} value={keywordInput} onChange={(event) => setKeywordInput(event.target.value)} placeholder="Örn: Antalya gezilecek yerler, Kaleiçi, Antalya plajları" /></label>
+            <p style={{ margin: "4px 0 14px", color: "#777", fontSize: 13 }}>Virgülle veya alt alta yaz. Başlık, makale, SEO başlığı, açıklama ve anahtar kelimeler otomatik hazırlanır.</p>
+            <button type="button" disabled={generating || busy} onClick={() => void generate()}>{generating ? "Yapay zekâ yazıyı hazırlıyor…" : "✦ Yapay zekâ ile blog oluştur"}</button>
+            {draft.title && <>
+              <div className="seo-box" style={{ marginTop: 22 }}>
+                <div className="panel-heading"><div><span>OTOMATİK HAZIRLANAN İÇERİK</span><h3>Yayın öncesi kontrol</h3></div></div>
+                {draft.cover_image && <img src={draft.cover_image} alt="Blog kapak görseli" style={{ width: "100%", aspectRatio: "16 / 9", objectFit: "cover", borderRadius: 10, marginBottom: 14 }} />}
+                <label className="wide-label">Blog başlığı<input required maxLength={180} value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} /></label>
+                <label className="wide-label">Kısa özet<textarea rows={2} maxLength={360} value={draft.excerpt} onChange={(event) => setDraft({ ...draft, excerpt: event.target.value })} /></label>
+                <label className="wide-label">Makale<textarea required rows={18} maxLength={30000} value={draft.content} onChange={(event) => setDraft({ ...draft, content: event.target.value })} /></label>
+                <small>SEO başlığı, meta açıklaması ve kelimeler otomatik kaydedilir; ayrıca doldurman gerekmez.</small>
+                {imageNote && <small style={{ display: "block", marginTop: 8 }}>{imageNote}</small>}
+              </div>
+              <div className="form-actions">
+                <button type="button" disabled={busy} onClick={(event) => { const form = event.currentTarget.form; if (form) void save({ preventDefault: () => {} } as FormEvent, "published"); }}>{busy ? "Kaydediliyor…" : "Yayınla"}</button>
+                <button type="submit" disabled={busy} className="cancel-btn">{busy ? "Kaydediliyor…" : "Taslak kaydet"}</button>
+              </div>
+            </>}
+            {message && <p className="admin-message">{message}</p>}
+          </form>
+          <section className="listing-panel">
+            <div className="panel-heading"><div><span>İÇERİK ARŞİVİ</span><h2>Blog yazıları</h2></div><b>{posts.length} kayıt</b></div>
+            {posts.length === 0 ? <p className="empty-list">Henüz blog yazısı yok.</p> : <div className="admin-listings">{posts.map((post) => <article key={post.id}>
+              <div className="list-thumb">{post.cover_image ? <img src={post.cover_image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <span>✎</span>}</div>
+              <div className="list-info"><strong>{post.title}</strong><small>/{post.slug}</small><em className={post.status === "published" ? "status-live" : "status-draft"}>{post.status === "published" ? "YAYINDA" : "TASLAK"}</em></div>
+              <div className="list-actions"><button type="button" onClick={() => edit(post)}>Düzenle</button><button type="button" className="delete-btn" disabled={busy} onClick={() => void remove(post.id)}>Sil</button></div>
+            </article>)}</div>}
+          </section>
+        </div>
+      </section>
+    </main>
+  );
 }
