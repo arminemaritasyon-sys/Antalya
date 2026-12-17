@@ -4,7 +4,7 @@ import { put } from "@vercel/blob";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
-const blocked = /\\b(escort|fuhuş|seks|sex|cinsel hizmet|yetişkin ilan)\\b/i;
+const blocked = /\b(escort|fuhuş|seks|sex|cinsel hizmet|yetişkin ilan)\b/i;
 
 export async function POST(req: Request) {
   if (!(await isAdmin())) return NextResponse.json({ error: "Yetkisiz." }, { status: 401 });
@@ -42,11 +42,9 @@ export async function POST(req: Request) {
     if (blocked.test(`${result.title ?? ""} ${result.content ?? ""}`)) return NextResponse.json({ error: "Taslak içerik yayın kurallarına uymadığı için gösterilmedi." }, { status: 400 });
 
     let contentText = String(result.content ?? "").slice(0, 30000);
-    // Only allow internal links to the site's own home and blog archive.
-    contentText = contentText.replace(/\\]\((https?:\\/\\/[^)]+)\\)/gi, "](#)");
-    if (!/\\]\((\\/|\\/blog)\\)/.test(contentText)) {
-      contentText += "\\n\\n[Antalya ana sayfasını ziyaret et](/)";
-    }
+    // Remove model-provided URLs; append only verified first-party navigation targets.
+    contentText = contentText.replace(/\[[^\]]+\]\([^)]+\)/g, (match) => match.match(/^\[([^\]]+)\]/)?.[1] || "");
+    contentText += "\n\n## İlgili sayfalar\n[Antalya ana sayfası](/) · [Blog arşivi](/blog)";
 
     let coverImage = "";
     if (process.env.BLOB_READ_WRITE_TOKEN && result.image_prompt) {
