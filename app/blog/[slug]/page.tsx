@@ -32,21 +32,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 function inlineContent(line: string, keyPrefix: string) {
-  const parts = line.split(/(\\[[^\\]]+\\]\\(\\/[^)]+\\))/g);
+  const parts = line.split(/(\[[^\]]+\]\(\/[^)]+\))/g);
   return parts.map((part, index) => {
-    const match = part.match(/^\\[([^\\]]+)\\]\\((\\/[^)]+)\\)$/);
+    const match = part.match(/^\[([^\]]+)\]\((\/[^)]+)\)$/);
     return match ? <Link key={keyPrefix + index} href={match[2]}>{match[1]}</Link> : part;
   });
 }
 
 function articleContent(content: string) {
-  return content.split(/\\r?\\n/).map((line, index) => {
+  return content.split(/\r?\n/).map((line, index) => {
     const trimmed = line.trim();
     if (!trimmed) return null;
     if (trimmed.startsWith("## ")) return <h2 key={index} style={{ fontSize: 26, lineHeight: 1.3, margin: "34px 0 14px" }}>{inlineContent(trimmed.slice(3), "h" + index)}</h2>;
     if (trimmed.startsWith("### ")) return <h3 key={index} style={{ fontSize: 21, lineHeight: 1.35, margin: "26px 0 12px" }}>{inlineContent(trimmed.slice(4), "h" + index)}</h3>;
     if (/^[-*] /.test(trimmed)) return <ul key={index} style={{ paddingLeft: 24, margin: "0 0 16px" }}><li style={{ fontSize: 17, lineHeight: 1.8 }}>{inlineContent(trimmed.slice(2), "l" + index)}</li></ul>;
-    if (/^\\d+\\. /.test(trimmed)) return <ol key={index} style={{ paddingLeft: 24, margin: "0 0 16px" }}><li style={{ fontSize: 17, lineHeight: 1.8 }}>{inlineContent(trimmed.replace(/^\\d+\\. /, ""), "o" + index)}</li></ol>;
+    if (/^\d+\. /.test(trimmed)) return <ol key={index} style={{ paddingLeft: 24, margin: "0 0 16px" }}><li style={{ fontSize: 17, lineHeight: 1.8 }}>{inlineContent(trimmed.replace(/^\d+\. /, ""), "o" + index)}</li></ol>;
     return <p key={index} style={{ fontSize: 17, lineHeight: 1.9, whiteSpace: "pre-wrap", margin: "0 0 20px" }}>{inlineContent(trimmed, "p" + index)}</p>;
   });
 }
