@@ -18,7 +18,7 @@ export async function GET(){
 export async function POST(req:Request){
  if(!(await isAdmin()))return NextResponse.json({error:"Yetkisiz."},{status:401});
  try{
-  const body=await req.json();const {name,area,age,description,images,contactPhone,seoTitle,seoDescription,published=true}=body;
+  const body=await req.json();const {name,area,age,description,images,contactPhone,seoTitle,seoDescription,published=true}=body;\n  if(Array.isArray(images)&&images.length>5)return NextResponse.json({error:"Bir ilanda en fazla 5 görsel olabilir."},{status:400});
   if(!name||!area||!Number.isInteger(Number(age))||Number(age)<18)return NextResponse.json({error:"Ad, bölge ve 18+ yaş bilgisi gerekli."},{status:400});
   const slug=String(name).toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+Date.now().toString(36);
   const sql=await ensureTable();
@@ -29,7 +29,7 @@ export async function POST(req:Request){
 export async function PATCH(req:Request){
  if(!(await isAdmin()))return NextResponse.json({error:"Yetkisiz."},{status:401});
  try{
-  const body=await req.json();const {slug,name,area,age,description,images,contactPhone,seoTitle,seoDescription,published}=body;
+  const body=await req.json();const {slug,name,area,age,description,images,contactPhone,seoTitle,seoDescription,published}=body;\n  if(Array.isArray(images)&&images.length>5)return NextResponse.json({error:"Bir ilanda en fazla 5 görsel olabilir."},{status:400});
   if(!slug||!name||!area||!Number.isInteger(Number(age))||Number(age)<18)return NextResponse.json({error:"Zorunlu alanları kontrol et."},{status:400});
   const sql=await ensureTable();
   const rows=await sql`UPDATE listings SET name=${name},area=${area},age=${Number(age)},description=${description||""},images=${JSON.stringify(Array.isArray(images)?images:[])}::jsonb,contact_phone=${contactPhone||""},seo_title=${seoTitle||""},seo_description=${seoDescription||""},published=${Boolean(published)} WHERE slug=${slug} RETURNING slug`;
