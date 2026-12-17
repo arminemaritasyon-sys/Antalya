@@ -20,7 +20,7 @@ export async function POST(req:Request){
  try{
   const body=await req.json();const {name,area,age,description,images,contactPhone,seoTitle,seoDescription,published=true}=body;
   if(!name||!area||!Number.isInteger(Number(age))||Number(age)<18)return NextResponse.json({error:"Ad, bölge ve 18+ yaş bilgisi gerekli."},{status:400});
-  const slug=String(name).toLocaleLowerCase("tr").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/ı/g,"i").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+Date.now().toString(36);
+  const slug=String(name).toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+Date.now().toString(36);
   const sql=await ensureTable();
   await sql`INSERT INTO listings(slug,name,area,age,description,images,published,contact_phone,seo_title,seo_description) VALUES(${slug},${name},${area},${Number(age)},${description||""},${JSON.stringify(Array.isArray(images)?images:[])}::jsonb,${Boolean(published)},${contactPhone||""},${seoTitle||""},${seoDescription||""})`;
   return NextResponse.json({ok:true,slug});
