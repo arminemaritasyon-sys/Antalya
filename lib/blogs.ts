@@ -68,6 +68,7 @@ export async function getPublishedBlog(slug: string): Promise<BlogPost | null> {
     ...row,
     id: Number(row.id),
     keywords: Array.isArray(row.keywords) ? row.keywords : [],
+    cover_image: String(row.cover_image || ""),
     status: "published"
   };
 }
