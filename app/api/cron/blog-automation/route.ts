@@ -58,7 +58,7 @@ async function runAutomation(manual: boolean) {
     const data: any = await ai.json();
     const raw = data.choices?.[0]?.message?.content;
     if (typeof raw !== "string" || !raw.trim()) throw new Error("Ücretsiz AI servisi boş içerik döndürdü.");
-    const cleaned = raw.replace(/<think>[\\s\\S]*?<\\/think>/gi, "").replace(/^\\s*\\x60{3}(?:json)?\\s*/i, "").replace(/\\s*\\x60{3}\\s*$/, "").trim();
+    const cleaned = raw.replace(/<think>[\\s\\S]*?<\\/think>/gi, "").replaceAll("```json", "").replaceAll("```", "").trim();
     let article: any;
     try { article = JSON.parse(cleaned); }
     catch {
