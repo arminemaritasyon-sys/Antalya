@@ -512,9 +512,9 @@ body,.portal{max-width:100%;overflow-x:clip}
 }
 @media(max-width:650px) {
   .detail-rework .profile-hero .listing-gallery .gallery-stage {
-    height:88vw!important;
-    min-height:270px!important;
-    max-height:460px!important;
+    height:115vw!important;
+    min-height:360px!important;
+    max-height:620px!important;
   }
   .detail-rework .profile-hero .listing-gallery .gallery-thumbs {
     justify-content:center!important;
