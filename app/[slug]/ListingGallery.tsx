@@ -3,7 +3,9 @@ import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 export default function ListingGallery({images,name,initials}:{images:string[];name:string;initials:string}){
- const [active,setActive]=useState(0);\n const touchStart=useRef<number|null>(null);\n const onTouchEnd=(x:number)=>{if(touchStart.current===null)return;const delta=touchStart.current-x;if(Math.abs(delta)>45){if(delta>0)setActive(v=>(v+1)%count);else setActive(v=>(v-1+count)%count);}touchStart.current=null;};
+ const [active,setActive]=useState(0);
+ const touchStart=useRef<number|null>(null);
+ const onTouchEnd=(x:number)=>{if(touchStart.current===null)return;const delta=touchStart.current-x;if(Math.abs(delta)>45){if(delta>0)setActive(v=>(v+1)%count);else setActive(v=>(v-1+count)%count);}touchStart.current=null;};
  const count=images.length;
  if(!count)return <div className="profile-cover"><div className="profile-avatar">{initials}</div></div>;
  const previous=()=>setActive(v=>(v-1+count)%count);
