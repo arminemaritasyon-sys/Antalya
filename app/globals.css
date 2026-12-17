@@ -384,3 +384,12 @@ body,.portal{max-width:100%;overflow-x:clip}
   .detail-rework .profile-sticky-contact { padding:0 0 env(safe-area-inset-bottom); }
   .detail-rework .profile-sticky-contact a { min-height:62px; font-size:18px; }
 }
+
+
+/* WhatsApp brand color for the fixed listing contact action */
+.detail-rework .profile-sticky-contact a,
+.detail-rework .profile-sticky-contact a:hover {
+  background:#25D366;
+  color:#fff;
+}
+.detail-rework .profile-sticky-contact a:hover { background:#1DA851; }
