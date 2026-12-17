@@ -24,7 +24,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
         <Link href="/" className="back-link"><ArrowLeft size={16} /> Tüm profiller</Link>
         <div className="profile-card">
           <div className="profile-cover">
-            {item.images?.[0] ? <img src={item.images[0]} alt={item.name + " profil fotoğrafı"} style={{width:"100%",height:"100%",objectFit:"cover"}} /> : <div className="profile-avatar">{item.initials}</div>}
+            {item.images?.[0] ? <img src={item.images[0]} alt={item.name + " profil fotoğrafı"} style={{width:"100%",height:"100%",objectFit:"contain",background:"#111"}} /> : <div className="profile-avatar">{item.initials}</div>}
           </div>
           <div className="profile-content">
             <p className="eyebrow muted">ANTALYA · PROFİL</p>
@@ -32,7 +32,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
             <p className="profile-meta"><MapPin size={15} /> {item.area} <span>·</span> {item.age} yaş</p>
             <div className="tag-row">{item.tags.map((tag) => <span className="tag" key={tag}>{tag}</span>)}</div>
             <div className="profile-divider" />
-            <h2>Hakkında</h2><p className="profile-description">{item.description}</p>
+            <h2>Hakkında</h2><p className="profile-description">{item.description}</p>{item.contactPhone && <a className="profile-contact" href={"tel:"+item.contactPhone.replace(/[^+0-9]/g,"")}>İrtibat: {item.contactPhone}</a>}
             <div className="trust-note"><ShieldCheck size={18} /><p>Bu profilde yalnızca 18 yaşını doldurmuş kişinin kendi açık rızasıyla sağladığı ve yayın hakları doğrulanmış içerikler yer almalıdır.</p></div>
           </div>
         </div>
