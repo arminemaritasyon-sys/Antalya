@@ -605,3 +605,27 @@ body,.portal{max-width:100%;overflow-x:clip}
     height:36px!important;
   }
 }
+
+
+/* Homepage polish: pulse the existing ad link color and slightly shorten the top header */
+@keyframes post-ad-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .42; }
+}
+.post-ad {
+  animation: post-ad-pulse 1.25s ease-in-out infinite;
+}
+.site-header,
+.site-header .icon-button {
+  height: 48px!important;
+}
+.menu-scrim { top:48px!important; }
+.mobile-menu,
+.quick-search { top:48px!important; }
+@media(max-width:420px) {
+  .site-header { height:48px!important; }
+  .site-header .icon-button { height:48px!important; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .post-ad { animation:none!important; }
+}
