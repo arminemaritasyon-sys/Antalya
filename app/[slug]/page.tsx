@@ -1,15 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { listings } from "../data";
+import { getPublicListing } from "@/lib/listings";
 import { ArrowLeft, MapPin, ShieldCheck } from "lucide-react";
 
-export function generateStaticParams() {
-  return listings.map((item) => ({ slug: item.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export default async function ProfilePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const item = listings.find((entry) => entry.slug === slug);
+  const item = await getPublicListing(slug);
   if (!item) notFound();
 
   return (
@@ -18,7 +16,9 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
       <div className="profile-wrap">
         <Link href="/" className="back-link"><ArrowLeft size={16} /> Tüm profiller</Link>
         <div className="profile-card">
-          <div className="profile-cover"><div className="profile-avatar">{item.initials}</div></div>
+          <div className="profile-cover">
+            {item.images?.[0] ? <img src={item.images[0]} alt={item.name + " profil fotoğrafı"} style={{width:"100%",height:"100%",objectFit:"cover"}} /> : <div className="profile-avatar">{item.initials}</div>}
+          </div>
           <div className="profile-content">
             <p className="eyebrow muted">ANTALYA · PROFİL</p>
             <h1>{item.name}</h1>
@@ -26,7 +26,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
             <div className="tag-row">{item.tags.map((tag) => <span className="tag" key={tag}>{tag}</span>)}</div>
             <div className="profile-divider" />
             <h2>Hakkında</h2><p className="profile-description">{item.description}</p>
-            <div className="trust-note"><ShieldCheck size={18} /><p>Bu profil örnek amaçlıdır. Gerçek kişi bilgileri, fotoğrafları ve iletişim kanalları yalnızca kişinin yetişkinliği, açık rızası ve yayın hakları doğrulandıktan sonra eklenebilir.</p></div>
+            <div className="trust-note"><ShieldCheck size={18} /><p>Bu profilde yalnızca 18 yaşını doldurmuş kişinin kendi açık rızasıyla sağladığı ve yayın hakları doğrulanmış içerikler yer almalıdır.</p></div>
           </div>
         </div>
       </div>
