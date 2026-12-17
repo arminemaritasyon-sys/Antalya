@@ -34,6 +34,11 @@ export async function ensureBlogTable() {
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`;
+  await sql`ALTER TABLE blog_posts ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'draft'`;
+  const legacy = await sql`SELECT 1 FROM information_schema.columns WHERE table_name = 'blog_posts' AND column_name = 'published' LIMIT 1`;
+  if (legacy.length) {
+    await sql`UPDATE blog_posts SET status = CASE WHEN published THEN 'published' ELSE 'draft' END WHERE status = 'draft'`;
+  }
   return sql;
 }
 
