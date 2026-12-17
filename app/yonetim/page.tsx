@@ -1,9 +1,7 @@
 "use client";
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import "./../admin.css";
 
-"use client";
-import {useState} from "react";
 
 export default function AdminPage(){
  const [password,setPassword]=useState("");const [logged,setLogged]=useState(false);const [name,setName]=useState("");const [area,setArea]=useState("Lara");const [age,setAge]=useState("18");const [description,setDescription]=useState("");const [files,setFiles]=useState<FileList|null>(null);const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");
