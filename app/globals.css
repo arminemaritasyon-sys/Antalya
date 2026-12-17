@@ -642,7 +642,7 @@ body,.portal{max-width:100%;overflow-x:clip}
   50%, 100% { font-size:clamp(25px,5.8vw,52px); }
 }
 .royal-banner strong {
-  animation:royal-cta-size-switch 4s steps(1,end) infinite;
+  animation:royal-cta-size-switch 1.6s steps(1,end) infinite;
   will-change:font-size;
 }
 @media(prefers-reduced-motion:reduce) {
