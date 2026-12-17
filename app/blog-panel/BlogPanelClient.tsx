@@ -21,7 +21,7 @@ export default function BlogPanelClient() {
   const [password, setPassword] = useState("");
   const [topic, setTopic] = useState("");
   const [steps, setSteps] = useState<{label:string;status:"waiting"|"active"|"done"}[]>([
-    {label:"Google’da ilk 5 organik sonuç bulunuyor",status:"waiting"},
+    {label:"Google Search ile en fazla 5 kaynak bulunuyor",status:"waiting"},
     {label:"İlk 5 sayfa taranıyor",status:"waiting"},
     {label:"Rakip analizi ve içerik planı hazırlanıyor",status:"waiting"},
     {label:"Blog yazısı oluşturuluyor",status:"waiting"},
@@ -37,7 +37,7 @@ export default function BlogPanelClient() {
   async function generate() {
     setBusy(true); setError(""); setResult(null); setPublishedUrl("");
     setSteps([
-      {label:"Google’da ilk 5 organik sonuç bulunuyor",status:"active"},
+      {label:"Google Search ile en fazla 5 kaynak bulunuyor",status:"active"},
       {label:"İlk 5 sayfa taranıyor",status:"waiting"},
       {label:"Rakip analizi ve içerik planı hazırlanıyor",status:"waiting"},
       {label:"Blog yazısı oluşturuluyor",status:"waiting"},
@@ -125,7 +125,7 @@ export default function BlogPanelClient() {
         <button disabled={busy || !password.trim() || !topic.trim()} onClick={generate} style={{ border: 0, borderRadius: 8, padding: 15, color: "#fff", background: busy ? "#999" : "#c90036", fontWeight: 800, fontSize: 15 }}>
           {busy ? "Google sonuçları inceleniyor ve blog hazırlanıyor…" : "Google’da Araştır ve Blog Oluştur"}
         </button>
-        <p style={{ margin: 0, color: "#777", fontSize: 12, lineHeight: 1.5 }}>Yalnızca anahtar kelimeyi gir. Google Türkiye’deki ilk 5 organik sonuç otomatik incelenir. Yazı özgün hazırlanır ve sen onaylamadan yayınlanmaz.</p>
+        <p style={{ margin: 0, color: "#777", fontSize: 12, lineHeight: 1.5 }}>Yalnızca anahtar kelimeyi gir. Google Search üzerinden en fazla 5 organik web kaynağı bulunup incelenir. Google sonuç sıralamasındaki ilk 5 bağlantının birebir aynısı garanti edilemez. Yazı özgün hazırlanır ve sen onaylamadan yayınlanmaz.</p>
         {error && <div role="alert" style={{ background: "#fff1f1", color: "#a40024", borderRadius: 8, padding: 12, fontSize: 13 }}>{error}</div>}
       </section>
       {(busy || steps.some(s => s.status !== "waiting")) && <div style={{ background:"#fff", border:"1px solid #e3e5e8",borderRadius:12,padding:16,marginTop:14 }}>
