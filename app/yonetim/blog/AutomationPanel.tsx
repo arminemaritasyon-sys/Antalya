@@ -104,10 +104,10 @@ export default function BlogAutomationPanel() {
         <strong style={{ color: enabled ? "#187744" : "#777", fontSize: 12 }}>{statusLabel}</strong>
       </div>
       <p style={{ color: "#646b74", fontSize: 12, lineHeight: 1.6, margin: "0 0 14px" }}>
-        1 ile 5 arasında rakip sayfası ekleyebilirsin. Eklediğin erişilebilir sayfalar analiz edilir. Virgülle ayırdığın her anahtar kelime için ayrı blog hazırlanır ve otomatik yayınlanır. Sayfa kapalı olsa da sunucu tarafında çalışır.
+        İstersen 0 ile 5 arasında rakip sayfası ekleyebilirsin; rakip eklemezsen içerik anahtar kelime ve Antalya bağlamına göre hazırlanır. Eklediğin erişilebilir sayfalar analiz edilir. Her anahtar kelime için ayrı blog hazırlanır.
       </p>
-      <label className="wide-label">Rakip sayfaların tam bağlantıları (1–5 adet)
-        <textarea rows={5} value={urlsText} onChange={event => setUrlsText(event.target.value)} placeholder={"https://rakip1.com/ornek-yazi\nhttps://rakip2.com/ornek-yazi"} style={inputStyle} />
+      <label className="wide-label">Rakip sayfaların bağlantıları (isteğe bağlı, en fazla 5)
+        <textarea rows={5} value={urlsText} onChange={event => setUrlsText(event.target.value)} placeholder={"İstersen boş bırakabilir veya rakip bağlantılarını buraya ekleyebilirsin."} style={inputStyle} />
       </label>
       <label className="wide-label">Anahtar kelimeler (virgülle ayır)
         <textarea rows={4} value={keywordsText} onChange={event => setKeywordsText(event.target.value)} placeholder="Antalya gezi rehberi, Antalya tarihi yerler, Antalya ulaşım" style={inputStyle} />
@@ -136,7 +136,7 @@ export default function BlogAutomationPanel() {
         {status?.enabled ? <div style={{ marginTop: 5, color: "#187744" }}>Sırada {Math.max(0, (status.keywords || []).length - (status.keyword_index || 0))} anahtar kelime var.</div> : null}
       </div>
       <p style={{ fontSize: 11, color: "#777", lineHeight: 1.6, margin: "12px 0 0" }}>
-        “Şimdi blog oluştur” beklemeden sıradaki kelimeyi işler; zamanlayıcı ayarını değiştirmez. Otomatik modda her zamanlanmış turda bir kelime işlenir; listedeki kelimeler bitince otomasyon kendiliğinden durur. Aynı anahtar kelimeyle daha önce yayınlanmış yazılar tekrar oluşturulmaz. İçerik yaklaşık 650-850 kelimedir. Vercel zamanlayıcısı 20 saniyelik aralığı desteklemez; en kısa aralık 1 dakikadır.
+        “Şimdi blog oluştur” beklemeden sıradaki kelimeyi işler. Rakip bağlantısı zorunlu değildir; 0–5 bağlantı kullanılabilir. Otomatik modda her turda bir kelime işlenir. Aynı anahtar kelimeyle daha önce yayınlanmış yazılar tekrar oluşturulmaz. İçerik yaklaşık 650-850 kelimedir. Vercel zamanlayıcısında en kısa aralık 1 dakikadır.
       </p>
       {message && <p className="admin-message">{message}</p>}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 14, marginTop: 10, fontSize: 12 }}>
