@@ -15,16 +15,31 @@ function clean(html: string) {
   return decode(html.replace(/<(script|style|noscript|svg|nav|footer|header|aside|form)[^>]*>[\s\S]*?<\/\1>/gi, " ").replace(/<br\s*\/?>|<\/(p|div|section|article|li|h[1-6])>/gi, "\n").replace(/<[^>]+>/g, " ")).replace(/[\t\r ]+/g, " ").replace(/\n\s+/g, "\n").trim();
 }
 async function readPage(url: string) {
-  const response = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131 Safari/537.36", "Accept-Language": "tr-TR,tr;q=0.9,en;q=0.8" }, signal: AbortSignal.timeout(12000), redirect: "follow", cache: "no-store" });
-  if (!response.ok) throw new Error("Sayfa HTTP " + response.status);
-  const type = response.headers.get("content-type") || "";
-  if (!type.includes("text/html")) throw new Error("HTML sayfası değil");
-  const html = (await response.text()).slice(0, 1_200_000);
-  const title = decode(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || new URL(url).hostname).replace(/<[^>]+>/g, "").trim();
-  const description = decode(html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i)?.[1] || "");
-  const headings = Array.from(html.matchAll(/<h([1-3])[^>]*>([\s\S]*?)<\/h\1>/gi)).map(m => "H" + m[1] + ": " + clean(m[2])).slice(0, 30);
-  const main = html.match(/<(main|article)[^>]*>([\s\S]*?)<\/\1>/i)?.[2] || html.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] || html;
-  return { title, link: url, description, headings, excerpt: clean(main).slice(0, 6500) };
+  try {
+    const response = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131 Safari/537.36", "Accept-Language": "tr-TR,tr;q=0.9,en;q=0.8" }, signal: AbortSignal.timeout(12000), redirect: "follow", cache: "no-store" });
+    if (!response.ok) throw new Error("Sayfa HTTP " + response.status);
+    const type = response.headers.get("content-type") || "";
+    if (!type.includes("text/html")) throw new Error("HTML sayfası değil");
+    const html = (await response.text()).slice(0, 1_200_000);
+    const title = decode(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || new URL(url).hostname).replace(/<[^>]+>/g, "").trim();
+    const description = decode(html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i)?.[1] || "");
+    const headings = Array.from(html.matchAll(/<h([1-3])[^>]*>([\s\S]*?)<\/h\1>/gi)).map(m => "H" + m[1] + ": " + clean(m[2])).slice(0, 30);
+    const main = html.match(/<(main|article)[^>]*>([\s\S]*?)<\/\1>/i)?.[2] || html.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] || html;
+    const excerpt = clean(main).slice(0, 6500);
+    if (excerpt.length > 300) return { title, link: url, description, headings, excerpt };
+  } catch {}
+  const reader = await fetch("https://r.jina.ai/" + url, {
+    headers: { "Accept": "text/plain", "X-Return-Format": "markdown" },
+    signal: AbortSignal.timeout(25000),
+    cache: "no-store"
+  });
+  if (!reader.ok) throw new Error("Sayfa okunamadı (HTTP " + reader.status + ")");
+  const text = (await reader.text()).slice(0, 18000);
+  const title = text.match(/^Title:\s*(.+)$/im)?.[1]?.trim() || new URL(url).hostname;
+  const headings = text.split("\n").filter(line => /^#{1,3}\s+/.test(line)).slice(0, 30);
+  const excerpt = text.replace(/^URL Source:.*\n?/im, "").replace(/^Markdown Content:.*\n?/im, "").trim().slice(0, 6500);
+  if (excerpt.length < 120) throw new Error("Sayfa içeriği alınamadı");
+  return { title, link: url, description: "", headings, excerpt };
 }
 async function googleTopFive(keyword: string) {
   const query = encodeURIComponent(keyword);
@@ -102,6 +117,31 @@ async function googleTopFive(keyword: string) {
     }
   } catch {}
 
+  // Ask Jina Reader to normalize Google's result page when direct HTML scraping is blocked.
+  try {
+    const target = "https://www.google.com/search?gbv=1&q=" + query + "&num=10&hl=tr&gl=tr";
+    const response = await fetch("https://r.jina.ai/" + target, {
+      headers: { "Accept": "text/plain", "X-Return-Format": "markdown" },
+      signal: AbortSignal.timeout(25000),
+      cache: "no-store"
+    });
+    if (response.ok) {
+      const markdown = await response.text();
+      const found: string[] = [];
+      for (const match of markdown.matchAll(/\[[^\]]{2,180}\]\((https?:\/\/[^)\s]+)\)/g)) {
+        try {
+          const parsed = new URL(match[1].replace(/&amp;/g, "&"));
+          const host = parsed.hostname.toLowerCase();
+          if (parsed.protocol !== "https:" || host === "google.com" || host.endsWith(".google.com") || host.endsWith(".googleusercontent.com") || host.endsWith(".gstatic.com") || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || /^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) continue;
+          parsed.hash = "";
+          if (!found.includes(parsed.href)) found.push(parsed.href);
+        } catch {}
+        if (found.length === 5) break;
+      }
+      if (found.length) return { urls: found, engine: "Google (Jina Reader aracılığıyla)" };
+    }
+  } catch {}
+
   // Additional no-key fallbacks: Bing and Yahoo expose different, often simpler result markup.
   const alternatives = [
     { engine: "Bing", url: "https://www.bing.com/search?q=" + query + "&count=10&setlang=tr-TR" },
@@ -125,7 +165,7 @@ async function googleTopFive(keyword: string) {
     } catch {}
   }
 
-  throw new Error("Google, DuckDuckGo, Bing ve Yahoo sonuçları okunamadı. Arama motorları otomatik erişimi sınırlamış olabilir; biraz sonra tekrar dene.");
+  throw new Error("Arama sonuçlarına erişilemedi. Google, DuckDuckGo, Bing, Yahoo ve aracı okuma servisi yanıt vermedi. Biraz sonra tekrar dene.");
 }
 async function askGemini(prompt: string, apiKey: string) {
   let last = "Model yanıt vermedi.";
