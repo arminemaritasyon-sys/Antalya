@@ -68,7 +68,9 @@ async function runAutomation(manual: boolean) {
     }
     const title = String(article.title || "").slice(0, 180);
     const content = String(article.content || "").replace(/^#\s+.*(?:\r?\n)+/, "").slice(0, 18000);
-    if (!title || content.length < 600 || /\b(escort|fuhuş|seks|sex|cinsel hizmet|yetişkin ilan)\b/i.test(keyword + title + content)) throw new Error("İçerik yayın kalite kontrolünden geçemedi.");
+    if (!title) throw new Error("AI başlık üretmedi; tekrar deneyebilirsin.");
+    if (content.length < 250) throw new Error("AI makaleyi çok kısa üretti (" + content.length + " karakter). Tekrar dene.");
+    if (/\\b(escort|fuhuş|seks|sex|cinsel hizmet|yetişkin ilan)\\b/i.test(keyword + " " + title)) throw new Error("Bu anahtar kelime genel şehir rehberi içerik kurallarına uygun değil.");
     const slug = makeBlogSlug(title) + "-" + Date.now().toString(36);
     const keys = [keyword, ...(Array.isArray(article.keywords) ? article.keywords.slice(0, 10) : [])];
     const saved = await blog.query("INSERT INTO blog_posts(slug,title,excerpt,content,seo_title,seo_description,keywords,cover_image,status) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,'','published') RETURNING slug", [slug, title, String(article.excerpt || "").slice(0, 350), content, String(article.seo_title || title).slice(0, 65), String(article.seo_description || article.excerpt || "").slice(0, 170), JSON.stringify(keys)]);
