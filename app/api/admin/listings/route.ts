@@ -21,7 +21,7 @@ export async function POST(req:Request){
  try{
   const body=await req.json();const {name,area,age,description,images,coverImage,contactPhone,seoTitle,seoDescription,published=true}=body;
   if(Array.isArray(images)&&images.length>15)return NextResponse.json({error:"Detay galerisine en fazla 15 görsel eklenebilir."},{status:400});
-  if(!name||!area||!Number.isInteger(Number(age))||Number(age)<18)return NextResponse.json({error:"Ad, bölge ve 18+ yaş bilgisi gerekli."},{status:400});
+  if(!name||!area||!coverImage||!Number.isInteger(Number(age))||Number(age)<18)return NextResponse.json({error:"Ad, bölge, kapak görseli ve 18+ yaş bilgisi gerekli."},{status:400});
   const slug=String(name).toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+Date.now().toString(36);
   const sql=await ensureTable();
   await sql`INSERT INTO listings(slug,name,area,age,description,images,cover_image,published,contact_phone,seo_title,seo_description) VALUES(${slug},${name},${area},${Number(age)},${description||""},${JSON.stringify(Array.isArray(images)?images:[])}::jsonb,${coverImage||""},${Boolean(published)},${contactPhone||""},${seoTitle||""},${seoDescription||""})`;
@@ -33,7 +33,7 @@ export async function PATCH(req:Request){
  try{
   const body=await req.json();const {slug,name,area,age,description,images,coverImage,contactPhone,seoTitle,seoDescription,published}=body;
   if(Array.isArray(images)&&images.length>15)return NextResponse.json({error:"Detay galerisine en fazla 15 görsel eklenebilir."},{status:400});
-  if(!slug||!name||!area||!Number.isInteger(Number(age))||Number(age)<18)return NextResponse.json({error:"Zorunlu alanları kontrol et."},{status:400});
+  if(!slug||!name||!area||!coverImage||!Number.isInteger(Number(age))||Number(age)<18)return NextResponse.json({error:"Kapak görseli ve zorunlu alanları kontrol et."},{status:400});
   const sql=await ensureTable();
   const rows=await sql`UPDATE listings SET name=${name},area=${area},age=${Number(age)},description=${description||""},images=${JSON.stringify(Array.isArray(images)?images:[])}::jsonb,cover_image=${coverImage||""},contact_phone=${contactPhone||""},seo_title=${seoTitle||""},seo_description=${seoDescription||""},published=${Boolean(published)} WHERE slug=${slug} RETURNING slug`;
   if(!rows.length)return NextResponse.json({error:"İlan bulunamadı."},{status:404});
