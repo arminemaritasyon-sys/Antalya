@@ -1,8 +1,9 @@
 import type { MetadataRoute } from "next";
 import { listings } from "./data";
 
+const base = "https://antalya-wolf-03d1.vercel.app";
+
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = "https://antalyaescort.cloud";
   return [
     { url: base, lastModified: new Date(), changeFrequency: "daily", priority: 1 },
     ...listings.map((item) => ({
