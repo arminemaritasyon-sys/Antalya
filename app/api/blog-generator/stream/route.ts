@@ -40,7 +40,7 @@ async function googleTopFive(keyword: string) {
       const inner = match[2];
       const isResult = engine === "Google"
         ? /<h3[\s>]/i.test(inner)
-        : /result__a|result-link|b_algo/i.test(attrs) || /<h2[\s>]/i.test(inner);
+        : /result__a|result-link|b_algo|compTitle/i.test(attrs) || /<h[23][\s>]/i.test(inner);
       if (!isResult) continue;
       const hrefMatch = attrs.match(/\bhref\s*=\s*["']([^"']+)["']/i);
       if (!hrefMatch) continue;
@@ -102,7 +102,30 @@ async function googleTopFive(keyword: string) {
     }
   } catch {}
 
-  throw new Error("Google sonuçları HTTP 200 ile geldi ancak sonuç bağlantıları ayıklanamadı. Ücretsiz alternatif arama da sonuç vermedi; daha sonra tekrar dene.");
+  // Additional no-key fallbacks: Bing and Yahoo expose different, often simpler result markup.
+  const alternatives = [
+    { engine: "Bing", url: "https://www.bing.com/search?q=" + query + "&count=10&setlang=tr-TR" },
+    { engine: "Yahoo", url: "https://search.yahoo.com/search?p=" + query }
+  ];
+  for (const attempt of alternatives) {
+    try {
+      const response = await fetch(attempt.url, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+          "Accept": "text/html,application/xhtml+xml",
+          "Accept-Language": "tr-TR,tr;q=0.9,en;q=0.7"
+        },
+        signal: AbortSignal.timeout(15000),
+        cache: "no-store"
+      });
+      if (response.ok) {
+        const found = extract(await response.text(), attempt.engine);
+        if (found.length) return { urls: found, engine: attempt.engine + " (Google ve DuckDuckGo sonuçları okunamadı)" };
+      }
+    } catch {}
+  }
+
+  throw new Error("Google, DuckDuckGo, Bing ve Yahoo sonuçları okunamadı. Arama motorları otomatik erişimi sınırlamış olabilir; biraz sonra tekrar dene.");
 }
 async function askGemini(prompt: string, apiKey: string) {
   let last = "Model yanıt vermedi.";
