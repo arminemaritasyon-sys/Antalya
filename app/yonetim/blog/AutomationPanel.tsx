@@ -47,6 +47,21 @@ export default function BlogAutomationPanel() {
 
   useEffect(() => { void load().catch(error => { setMessage(error.message); setLoaded(true); }); }, []);
 
+  async function runNow() {
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/cron/blog-automation", { method: "POST" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || data.message || "Şimdi oluşturma işlemi başarısız.");
+      await load();
+      setMessage(data.url ? "Blog hemen yayınlandı: " + data.url : data.message || "İşlem tamamlandı.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Bir hata oluştu.");
+      try { await load(); } catch {}
+    } finally { setBusy(false); }
+  }
+
   async function save(nextEnabled: boolean) {
     setBusy(true);
     setMessage("");
@@ -96,6 +111,7 @@ export default function BlogAutomationPanel() {
         </select>
       </label>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
+        <button type="button" disabled={busy || !loaded} onClick={() => void runNow()} style={{ ...buttonStyle, background: "#145b83", borderColor: "#145b83" }}>{busy ? "İşlem yapılıyor…" : "⚡ Şimdi blog oluştur"}</button>
         <button type="button" disabled={busy || !loaded} onClick={() => void save(enabled)} style={buttonStyle}>{busy ? "Kaydediliyor…" : "Ayarları kaydet"}</button>
         {enabled
           ? <button type="button" disabled={busy || !loaded} onClick={() => void save(false)} style={{ ...buttonStyle, background: "#555d66", borderColor: "#555d66" }}>Otomasyonu durdur</button>
@@ -110,7 +126,7 @@ export default function BlogAutomationPanel() {
         {status?.enabled ? <div style={{ marginTop: 5, color: "#187744" }}>Sırada {Math.max(0, (status.keywords || []).length - (status.keyword_index || 0))} anahtar kelime var.</div> : null}
       </div>
       <p style={{ fontSize: 11, color: "#777", lineHeight: 1.6, margin: "12px 0 0" }}>
-        Her zamanlanmış turda bir kelime işlenir; listedeki kelimeler bitince otomasyon kendiliğinden durur. Aynı anahtar kelimeyle daha önce yayınlanmış yazılar tekrar oluşturulmaz. İçerik yaklaşık 650-850 kelimedir. Vercel zamanlayıcısı 20 saniyelik aralığı desteklemez; en kısa aralık 1 dakikadır.
+        “Şimdi blog oluştur” beklemeden sıradaki kelimeyi işler; zamanlayıcı ayarını değiştirmez. Otomatik modda her zamanlanmış turda bir kelime işlenir; listedeki kelimeler bitince otomasyon kendiliğinden durur. Aynı anahtar kelimeyle daha önce yayınlanmış yazılar tekrar oluşturulmaz. İçerik yaklaşık 650-850 kelimedir. Vercel zamanlayıcısı 20 saniyelik aralığı desteklemez; en kısa aralık 1 dakikadır.
       </p>
       {message && <p className="admin-message">{message}</p>}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 14, marginTop: 10, fontSize: 12 }}>
