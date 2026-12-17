@@ -46,9 +46,9 @@ async function gemini(prompt: string, apiKey: string) {
 }
 
 export async function POST(request: NextRequest) {
-  const configuredPassword = process.env.BLOG_PANEL_PASSWORD;
+  const configuredPassword = process.env.ADMIN_PASSWORD;
   const suppliedPassword = request.headers.get("x-blog-panel-password") || "";
-  if (!configuredPassword) return NextResponse.json({ error: "Panel henüz etkinleştirilmedi. Vercel'e BLOG_PANEL_PASSWORD değişkeni eklenmeli." }, { status: 503 });
+  if (!configuredPassword) return NextResponse.json({ error: "Yönetici şifresi yapılandırılmamış. Vercel ADMIN_PASSWORD değişkenini kontrol et." }, { status: 503 });
   if (!suppliedPassword || !safeEqual(suppliedPassword, configuredPassword)) return NextResponse.json({ error: "Panel şifresi hatalı." }, { status: 401 });
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return NextResponse.json({ error: "GEMINI_API_KEY bulunamadı. Vercel Production değişkenlerini kontrol et." }, { status: 503 });
