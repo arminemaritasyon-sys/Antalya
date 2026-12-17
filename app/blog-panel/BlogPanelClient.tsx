@@ -1,0 +1,87 @@
+"use client";
+import { useMemo, useState } from "react";
+
+type Result = { title: string; metaDescription: string; markdown: string; sources: { title: string; link: string }[] };
+const field: React.CSSProperties = { width: "100%", minHeight: 46, padding: "12px", border: "1px solid #d5d8dd", borderRadius: 8, fontSize: 16, background: "#fff", color: "#202124" };
+const action: React.CSSProperties = { border: "1px solid #c90036", background: "#fff", color: "#b00032", borderRadius: 8, padding: 12, fontWeight: 800, fontSize: 13 };
+
+function safeHtml(input: string) {
+  const escaped = input.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return escaped.split(/\n\s*\n/).map((block) => {
+    const value = block.trim();
+    if (value.startsWith("### ")) return "<h3>" + value.slice(4) + "</h3>";
+    if (value.startsWith("## ")) return "<h2>" + value.slice(3) + "</h2>";
+    if (value.startsWith("# ")) return "<h1>" + value.slice(2) + "</h1>";
+    if (/^[-*] /m.test(value)) return "<ul>" + value.split("\n").map((line) => "<li>" + line.replace(/^[-*] /, "") + "</li>").join("") + "</ul>";
+    return "<p>" + value.replace(/\n/g, "<br>").replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>") + "</p>";
+  }).join("");
+}
+
+export default function BlogPanelClient() {
+  const [password, setPassword] = useState("");
+  const [topic, setTopic] = useState("");
+  const [region, setRegion] = useState("Antalya");
+  const [result, setResult] = useState<Result | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const preview = useMemo(() => result ? safeHtml(result.markdown) : "", [result]);
+
+  async function generate() {
+    setBusy(true); setError(""); setResult(null);
+    try {
+      const response = await fetch("/api/blog-generator", { method: "POST", headers: { "Content-Type": "application/json", "x-blog-panel-password": password }, body: JSON.stringify({ topic, region }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "İçerik oluşturulamadı.");
+      setResult(data);
+    } catch (e) { setError(e instanceof Error ? e.message : "Bir hata oluştu."); }
+    finally { setBusy(false); }
+  }
+  function download(name: string, content: string, type: string) {
+    const blob = new Blob([content], { type });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a"); link.href = url; link.download = name; link.click();
+    URL.revokeObjectURL(url);
+  }
+  const slug = (result?.title || topic || "seo-blog").toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+  return <main style={{ minHeight: "100vh", background: "#f4f5f7", color: "#202124", padding: "18px 12px 48px", fontFamily: "Arial,sans-serif" }}>
+    <div style={{ maxWidth: 900, margin: "0 auto" }}>
+      <header style={{ background: "#c90036", color: "#fff", borderRadius: 12, padding: 20, marginBottom: 16 }}>
+        <div style={{ fontSize: 11, letterSpacing: 2, fontWeight: 800 }}>ANTALYA VİTRİN · İÇERİK STÜDYOSU</div>
+        <h1 style={{ fontSize: "clamp(24px,6vw,34px)", margin: "8px 0 5px" }}>SEO Blog Oluşturucu</h1>
+        <p style={{ margin: 0, lineHeight: 1.5, fontSize: 14 }}>Araştırma, içerik planı, yazım ve SEO kontrolü tek panelde.</p>
+      </header>
+      <section style={{ background: "#fff", border: "1px solid #e3e5e8", borderRadius: 12, padding: 18, display: "grid", gap: 13 }}>
+        <label style={{ display: "grid", gap: 7, fontWeight: 700, fontSize: 13 }}>Panel şifresi
+          <input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Panel şifren" style={field} />
+        </label>
+        <label style={{ display: "grid", gap: 7, fontWeight: 700, fontSize: 13 }}>Ana konu / hedef anahtar kelime
+          <input value={topic} onChange={e => setTopic(e.target.value)} maxLength={180} placeholder="Örn. Antalya'da gezilecek yerler" style={field} />
+        </label>
+        <label style={{ display: "grid", gap: 7, fontWeight: 700, fontSize: 13 }}>Şehir / bölge
+          <input value={region} onChange={e => setRegion(e.target.value)} maxLength={80} style={field} />
+        </label>
+        <button disabled={busy || !password.trim() || !topic.trim()} onClick={generate} style={{ border: 0, borderRadius: 8, padding: 15, color: "#fff", background: busy ? "#999" : "#c90036", fontWeight: 800, fontSize: 15 }}>
+          {busy ? "Araştırılıyor ve yazılıyor…" : "SEO Uyumlu Blog Oluştur"}
+        </button>
+        <p style={{ margin: 0, color: "#777", fontSize: 12, lineHeight: 1.5 }}>Google News RSS kaynakları taranır, Gemini içerik üretir. Yazı otomatik yayınlanmaz; önce sen inceleyip indirirsin.</p>
+        {error && <div role="alert" style={{ background: "#fff1f1", color: "#a40024", borderRadius: 8, padding: 12, fontSize: 13 }}>{error}</div>}
+      </section>
+      {busy && <p style={{ background: "#fff", borderRadius: 10, padding: 16, color: "#555" }}>Kaynaklar taranıyor · İçerik planlanıyor · Blog yazılıyor · SEO kontrolü yapılıyor</p>}
+      {result && <section style={{ marginTop: 18 }}>
+        <div style={{ background: "#fff", border: "1px solid #e3e5e8", borderRadius: 12, padding: 16, marginBottom: 12 }}>
+          <div style={{ fontSize: 11, color: "#c00036", fontWeight: 800 }}>SEO BAŞLIK</div><h2 style={{ margin: "7px 0 12px", fontSize: 23 }}>{result.title}</h2>
+          <div style={{ fontSize: 11, color: "#c00036", fontWeight: 800 }}>META AÇIKLAMASI</div><p style={{ margin: "6px 0 0", lineHeight: 1.6 }}>{result.metaDescription}</p>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 16 }}>
+            <button onClick={() => download(slug + ".md", result.markdown, "text/markdown;charset=utf-8")} style={action}>Markdown indir</button>
+            <button onClick={() => download(slug + ".html", "<!doctype html><html lang='tr'><head><meta charset='utf-8'><title>" + result.title + "</title></head><body>" + preview + "</body></html>", "text/html;charset=utf-8")} style={action}>HTML indir</button>
+            <button onClick={() => download(slug + ".txt", result.markdown.replace(/[#*]/g, ""), "text/plain;charset=utf-8")} style={action}>TXT indir</button>
+            <button onClick={() => navigator.clipboard.writeText(result.markdown)} style={action}>Metni kopyala</button>
+          </div>
+        </div>
+        <article style={{ background: "#fff", border: "1px solid #e3e5e8", borderRadius: 12, padding: "20px 18px", lineHeight: 1.8, overflowWrap: "anywhere" }} dangerouslySetInnerHTML={{ __html: preview }} />
+        {result.sources.length > 0 && <div style={{ marginTop: 12, background: "#fff", borderRadius: 12, padding: 16 }}><strong>Bulunan kaynaklar</strong><ul>{result.sources.map((s, i) => <li key={i} style={{ marginTop: 8 }}><a href={s.link} target="_blank" rel="noreferrer" style={{ color: "#b00032" }}>{s.title}</a></li>)}</ul></div>}
+      </section>}
+    </div>
+  </main>;
+}
