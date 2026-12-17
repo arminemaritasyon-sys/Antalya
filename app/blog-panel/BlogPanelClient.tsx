@@ -138,7 +138,7 @@ export default function BlogPanelClient(){
      <p style={{fontSize:12,color:"#888",margin:"7px 0 0"}}>Panel kapalıyken de sunucuda çalışır. Kelime listesi bitince otomatik durur.</p>
     </div>
     <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
-     <button disabled={settingsBusy} onClick={()=>void saveSettings(false)} style={{...button,background:"#fff",color:"#7b263d",border:"1px solid #7b263d"}}>{settingsBusy?"Kaydediliyor…":"Ayarları kaydet"}</button>
+     <button disabled={settingsBusy} onClick={()=>void saveSettings(enabled)} style={{...button,background:"#fff",color:"#7b263d",border:"1px solid #7b263d"}}>{settingsBusy?"Kaydediliyor…":"Ayarları kaydet"}</button>
      <button disabled={settingsBusy} onClick={()=>void saveSettings(!enabled)} style={{...button,background:enabled?"#61575a":"#26764a"}}>{settingsBusy?"Bekle…":enabled?"Otomasyonu durdur":"Otomasyonu başlat"}</button>
     </div>
     <div style={{fontSize:12,color:"#716568",background:"#f7f3f1",padding:11,borderRadius:9}}>{enabled?"● Otomasyon açık":"○ Otomasyon kapalı"}{nextRun&&<><br/>Sonraki çalışma: {new Date(nextRun).toLocaleString("tr-TR")}</>}{status&&<><br/>{status}</>}</div>
