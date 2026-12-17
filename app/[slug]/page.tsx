@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPublicListing } from "@/lib/listings";
-import { ArrowLeft, MapPin, Phone, ShieldCheck, UserRound, Images } from "lucide-react";
+import { ArrowLeft, MapPin, Phone, ShieldCheck, UserRound, MessageCircle } from "lucide-react";
 import ListingGallery from "./ListingGallery";
 
 export const dynamic = "force-dynamic";
@@ -11,12 +11,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const item = await getPublicListing(slug);
   if (!item) return { title: "İlan bulunamadı | Antalya Vitrin", robots: { index: false, follow: false } };
+  const title = item.seoTitle || `${item.name} - Antalya ${item.area} Profil İlanı`;
+  const description = item.seoDescription || item.description.slice(0, 160) || `${item.area}, Antalya bölgesindeki ${item.name} profil ilanı. Fotoğrafları ve profil detaylarını inceleyin.`;
   return {
-    title: item.seoTitle || `${item.name} | Antalya Profil Vitrini`,
-    description: item.seoDescription || item.description.slice(0, 160) || `${item.area} bölgesinde ${item.name} profil bilgileri.`,
+    title, description,
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
     alternates: { canonical: `https://www.antalyaescort.cloud/${item.slug}` },
-    openGraph: { title: item.seoTitle || item.name, description: item.seoDescription || item.description.slice(0, 160), type: "profile" }
+    openGraph: { title, description, type: "profile", images: item.images?.[0] ? [item.images[0]] : undefined }
   };
 }
 
@@ -24,83 +25,63 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
   const { slug } = await params;
   const item = await getPublicListing(slug);
   if (!item) notFound();
+
+  const digits = (item.contactPhone || "").replace(/\D/g, "");
+  const whatsappNumber = digits.startsWith("90") ? digits : digits.startsWith("0") ? "9" + digits : digits.length === 10 ? "90" + digits : digits;
+  const whatsappUrl = whatsappNumber.length >= 12 ? `https://wa.me/${whatsappNumber}` : null;
   const phone = item.contactPhone?.replace(/[^+0-9]/g, "");
 
   return (
-    <main className="detail-page">
+    <main className="detail-page detail-rework">
       <header className="detail-header">
         <div className="detail-header-inner">
-          <Link href="/" className="detail-brand" aria-label="Antalya Vitrin ana sayfa">
-            <span className="detail-brand-mark">AV</span>
-            <span className="detail-brand-name">ANTALYA <b>VİTRİN</b></span>
-          </Link>
+          <Link href="/" className="detail-brand"><span className="detail-brand-mark">AV</span><span className="detail-brand-name">ANTALYA <b>VİTRİN</b></span></Link>
           <Link href="/" className="detail-header-back"><ArrowLeft size={17} /> İlanlara dön</Link>
         </div>
       </header>
 
       <div className="detail-container">
         <nav className="detail-breadcrumb" aria-label="Sayfa yolu">
-          <Link href="/">Ana sayfa</Link><span>/</span><span>{item.area}</span><span>/</span><strong>{item.name}</strong>
+          <Link href="/">Ana sayfa</Link><span>/</span><Link href={`/?area=${encodeURIComponent(item.area)}`}>{item.area}</Link><span>/</span><strong>{item.name}</strong>
         </nav>
 
         <article className="detail-card">
-          <div className="detail-titlebar">
-            <div>
-              <div className="detail-eyebrow">ANTALYA PROFİL İLANI</div>
+          <section className="profile-hero" aria-label={item.name + " fotoğrafları"}>
+            <ListingGallery images={item.images || []} name={item.name} initials={item.initials} />
+            <div className="profile-hero-count">{item.images?.length ? `${item.images.length} fotoğraf` : "Profil fotoğrafı"}</div>
+          </section>
+
+          <section className="profile-heading">
+            <div className="profile-heading-main">
+              <div className="profile-location"><MapPin size={17} /> ANTALYA / {item.area.toLocaleUpperCase("tr-TR")}</div>
               <h1>{item.name}</h1>
-              <div className="detail-subtitle"><MapPin size={18} /> {item.area}, Antalya</div>
+              <p><MapPin size={17} /> {item.area}, Antalya <span>•</span> <UserRound size={17} /> {item.age} yaş</p>
             </div>
-            <div className="detail-age"><span>YAŞ</span><strong>{item.age}</strong></div>
-          </div>
+            <div className="profile-age-box"><strong>{item.age}</strong><span>YAŞ</span></div>
+          </section>
 
-          <div className="detail-content-grid">
-            <section className="detail-gallery-column" aria-label="Fotoğraflar">
-              <div className="detail-section-heading"><Images size={18} /> Fotoğraflar</div>
-              <ListingGallery images={item.images || []} name={item.name} initials={item.initials} />
-              <p className="detail-photo-note">Fotoğraflar ilan sahibi tarafından eklenmiştir.</p>
-            </section>
+          <section className="profile-details">
+            <h2>Profil hakkında</h2>
+            <p className="profile-description">{item.description || `${item.area}, Antalya bölgesinde yayınlanan ${item.name} profiline ait bilgiler.`}</p>
+            {item.tags.length > 0 && <div className="profile-tags">{item.tags.map(tag => <span key={tag}>{tag}</span>)}</div>}
+          </section>
 
-            <aside className="detail-info-column">
-              <section className="detail-info-section">
-                <h2>Profil bilgileri</h2>
-                <dl className="detail-facts">
-                  <div><dt><MapPin size={17} /> Bölge</dt><dd>{item.area}, Antalya</dd></div>
-                  <div><dt><UserRound size={17} /> Yaş</dt><dd>{item.age}</dd></div>
-                </dl>
-                {item.tags.length > 0 && <div className="detail-tags" aria-label="Özellikler">{item.tags.map(tag => <span key={tag}>{tag}</span>)}</div>}
-              </section>
+          <section className="profile-local-seo">
+            <h2>Antalya {item.area} Profil Bilgileri</h2>
+            <p>{item.name} profili, Antalya'nın {item.area} bölgesi için yayınlanan ilanlar arasında yer alır. Bu sayfada profil fotoğraflarını, yaş bilgisini ve ilan açıklamasını inceleyebilirsiniz. Profil bilgileri ve iletişim seçenekleri ilan sahibi tarafından sağlanan bilgilere dayanır.</p>
+          </section>
 
-              <section className="detail-info-section detail-description">
-                <h2>Hakkında</h2>
-                <p>{item.description || "Bu profil için henüz açıklama eklenmemiş."}</p>
-              </section>
-
-              {phone && (
-                <section className="detail-contact">
-                  <div className="detail-contact-copy">
-                    <span className="detail-contact-icon"><Phone size={20} /></span>
-                    <span><strong>Telefonla iletişim</strong><small>Arama yapmak için butona dokunun.</small></span>
-                  </div>
-                  <a href={`tel:${phone}`}><Phone size={18} /> Telefon et</a>
-                </section>
-              )}
-
-              <aside className="detail-safety">
-                <ShieldCheck size={21} />
-                <p><strong>Önemli bilgilendirme</strong><br />Platform yalnızca 18 yaş ve üzeri kullanıcılar içindir. İçeriklerin yasalara ve kişilerin açık rızasına uygun olması gerekir. Şüpheli veya izinsiz içerikleri bildirin.</p>
-              </aside>
-            </aside>
-          </div>
+          <aside className="profile-notice">
+            <ShieldCheck size={20} />
+            <p><strong>Bilgilendirme</strong><br />Platform yalnızca 18 yaş ve üzeri kullanıcılar içindir. Yalnızca yasalara uygun, yetişkinlerin açık rızasıyla paylaşılan içerikler yayınlanmalıdır.</p>
+          </aside>
         </article>
 
-        <div className="detail-bottom-nav"><Link href="/"><ArrowLeft size={17} /> Tüm ilanlara geri dön</Link><span>18+ · Yalnızca yetişkinler</span></div>
+        <div className="detail-bottom-nav"><Link href="/"><ArrowLeft size={17} /> Tüm ilanlara dön</Link><span>18+ · Yalnızca yetişkinler</span></div>
       </div>
 
-      <footer className="detail-footer">
-        <Link href="/" className="detail-footer-brand">ANTALYA VİTRİN</Link>
-        <span>© 2026 Antalya Vitrin. Tüm hakları saklıdır.</span>
-        <span>18+</span>
-      </footer>
+      {whatsappUrl && <div className="profile-sticky-contact"><a href={whatsappUrl} target="_blank" rel="noopener noreferrer"><MessageCircle size={22} /> WhatsApp'tan Yaz</a></div>}
+      <footer className="detail-footer"><Link href="/" className="detail-footer-brand">ANTALYA VİTRİN</Link><span>© 2026 Antalya Vitrin. Tüm hakları saklıdır.</span><span>18+</span></footer>
     </main>
   );
 }
