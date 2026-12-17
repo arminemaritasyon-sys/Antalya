@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Listing } from "./data";
-import { Menu, Search, MapPin, ChevronRight, X } from "lucide-react";
+import { Menu, Search, X } from "lucide-react";
 
 export default function HomeClient({ listings }: { listings: Listing[] }) {
   const [query, setQuery] = useState("");
@@ -25,7 +25,7 @@ export default function HomeClient({ listings }: { listings: Listing[] }) {
     {searchOpen && <div className="quick-search"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="İsim veya bölge ara..." autoFocus/><button onClick={()=>setSearchOpen(false)}>Kapat</button></div>}
     <a className="post-ad" href="#iletisim">İLAN VERMEK İÇİN TIKLAYIN</a>
     <div className="royal-banner"><span>♛</span><strong>ANTALYA VİTRİN</strong><span>♛</span></div>
-    <section className="intro-strip"><div><span className="live-dot"/> ANTALYA PROFİL VİTRİNİ</div><span className="intro-count">{filtered.length} ilan</span></section>
+    <section className="intro-strip"><div><span className="live-dot"/> ANTALYA PROFİL VİTRİNİ</div></section>
     <section className="listing-feed" id="ilanlar" aria-label="Antalya ilanları">
       {filtered.map(item => <article className="showcase" key={item.slug}>
         <Link href={"/"+item.slug} className="showcase-link" aria-label={item.name+" profilini görüntüle"}>
@@ -34,7 +34,6 @@ export default function HomeClient({ listings }: { listings: Listing[] }) {
             <div className="showcase-copy"><span className="showcase-kicker">{item.area.toLocaleUpperCase("tr")} · ANTALYA</span><h2>{item.name}</h2><span className="showcase-sub">{item.tags.join(" · ")}</span></div>
             {item.featured && <span className="showcase-ribbon">ÖNE ÇIKAN İLAN</span>}
           </div>
-          <div className="showcase-footer"><span><MapPin size={14}/>{item.area}</span><strong>PROFİLİ GÖRÜNTÜLE <ChevronRight size={17}/></strong></div>
         </Link>
       </article>)}
       {filtered.length===0 && <p className="no-results">Bu aramayla eşleşen ilan bulunamadı.</p>}
