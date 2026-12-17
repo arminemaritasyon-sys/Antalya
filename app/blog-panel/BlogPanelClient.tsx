@@ -25,6 +25,7 @@ export default function BlogPanelClient(){
  const [manualCompetitors,setManualCompetitors]=useState("");
  const [generated,setGenerated]=useState<any>(null);
  const [generating,setGenerating]=useState(false);
+ const [instantBusy,setInstantBusy]=useState(false);
  const [savingPost,setSavingPost]=useState(false);
  const [editing,setEditing]=useState<number|null>(null);
  const [postMessage,setPostMessage]=useState("");
@@ -70,6 +71,26 @@ export default function BlogPanelClient(){
      setStatus(turnOn?"Otomasyon açıldı. Bloglar belirlediğin aralıkta sırayla yayınlanacak.":"Ayarların kaydedildi.");
    }catch(e){setStatus(e instanceof Error?e.message:"İşlem başarısız.");}
    finally{setSettingsBusy(false);}
+ }
+ async function publishImmediately(){
+   const topicNow=lines(keywords)[0];
+   if(!topicNow){setStatus("Önce anahtar kelime alanına en az bir konu yaz.");return;}
+   setInstantBusy(true);setStatus("Blog hemen hazırlanıyor…");
+   try{
+     const r=await api("/api/blog-generator/stream",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic:topicNow,competitors:lines(competitors),intensity})});
+     if(!r.ok){const d=await r.json();throw new Error(d.error||"Blog oluşturulamadı.");}
+     const reader=r.body?.getReader();if(!reader)throw new Error("Yanıt alınamadı.");
+     const decoder=new TextDecoder();let buffer="";let final:any=null;
+     while(true){const {done,value}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});const parts=buffer.split("\n\n");buffer=parts.pop()||"";
+       for(const part of parts){const line=part.split("\n").find(x=>x.startsWith("data: "));if(!line)continue;const ev=JSON.parse(line.slice(6));if(ev.type==="error")throw new Error(ev.error||"İçerik üretilemedi.");if(ev.type==="result")final=ev.result;}
+     }
+     if(!final?.title||!final?.markdown)throw new Error("Blog taslağı alınamadı.");
+     const save=await api("/api/blog-panel/posts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:final.title,excerpt:final.markdown.replace(/^#+.*$/gm,"").slice(0,320),content:final.markdown,seo_title:final.title.slice(0,65),seo_description:final.metaDescription||"",keywords:[topicNow],status:"published"})});
+     const saved=await save.json();if(!save.ok)throw new Error(saved.error||"Blog yayınlanamadı.");
+     setStatus("“"+final.title+"” hemen yayınlandı. Zamanlayıcıyı beklemedi.");
+     await refreshPosts();
+   }catch(e){setStatus(e instanceof Error?e.message:"Blog yayınlanamadı.");}
+   finally{setInstantBusy(false);}
  }
  async function generate(){
    if(!topic.trim())return;
@@ -131,6 +152,8 @@ export default function BlogPanelClient(){
    {tab==="settings"?<section style={{...card,display:"grid",gap:14}}>
     <div><div style={{fontSize:10,letterSpacing:1.5,fontWeight:800,color:"#8b3149"}}>01 / İÇERİK KAYNAKLARI</div><h2 style={{fontSize:19,margin:"5px 0"}}>Konularını belirle</h2></div>
     <label style={{fontSize:13,fontWeight:700}}>Anahtar kelimeler<textarea rows={5} value={keywords} onChange={e=>setKeywords(e.target.value)} placeholder={"Her satıra bir konu yaz\nAntalya'da partner uyumu\nGüvenli buluşma önerileri"} style={{...input,marginTop:7,resize:"vertical"}}/></label>
+    <button disabled={instantBusy||settingsBusy||!lines(keywords).length} onClick={()=>void publishImmediately()} style={{...button,width:"100%",background:"#26764a",padding:"14px 16px",fontSize:15}}>{instantBusy?"Blog hazırlanıyor ve yayınlanıyor…":"⚡ Hemen ekle · İlk konuyu şimdi yayınla"}</button>
+    <p style={{fontSize:12,color:"#888",margin:"-7px 0 0"}}>Zamanlayıcıyı beklemez. İlk anahtar kelimeden blog oluşturur ve doğrudan yayınlar.</p>
     <label style={{fontSize:13,fontWeight:700}}>Rakip sayfalar <span style={{fontWeight:400,color:"#888"}}>(isteğe bağlı)</span><textarea rows={4} value={competitors} onChange={e=>setCompetitors(e.target.value)} placeholder={"Her satıra bir URL yapıştır\nhttps://ornek.com/yazi"} style={{...input,marginTop:7,resize:"vertical"}}/></label>
     <div style={{borderTop:"1px solid #eee5e1",paddingTop:13}}><div style={{fontSize:10,letterSpacing:1.5,fontWeight:800,color:"#8b3149"}}>02 / YAZIM TONU</div><h2 style={{fontSize:18,margin:"5px 0 8px"}}>Erotik içerik düzeyi</h2><div style={{display:"flex",justifyContent:"space-between",fontSize:13,marginBottom:7}}><span>Bilgilendirici</span><strong style={{color:"#8b3149"}}>%{intensity}</strong><span>Daha cesur</span></div><input aria-label="Erotik içerik düzeyi" type="range" min="0" max="100" step="5" value={intensity} onChange={e=>setIntensity(Number(e.target.value))} style={{width:"100%",accentColor:"#8b3149"}}/><p style={{fontSize:12,color:"#888",margin:"6px 0 0"}}>Bu oran anlatım tonunu ayarlar; içerikler her zaman yetişkinlere yönelik, rızaya dayalı ve grafik olmayan bir dille kalır.</p></div>
     <div style={{borderTop:"1px solid #eee5e1",paddingTop:13}}><div style={{fontSize:10,letterSpacing:1.5,fontWeight:800,color:"#8b3149"}}>03 / YAYIN TAKVİMİ</div><h2 style={{fontSize:18,margin:"5px 0 9px"}}>Otomatik yayın</h2>
