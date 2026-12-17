@@ -1,14 +1,21 @@
 import type { MetadataRoute } from "next";
-import { listings } from "./data";
+import { getPublicListings } from "@/lib/listings";
 
-const base = "https://www.antalyaescort.cloud";
+export const dynamic = "force-dynamic";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+const siteUrl = "https://www.antalyaescort.cloud";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const listings = await getPublicListings();
+
   return [
-    { url: base, lastModified: new Date(), changeFrequency: "daily", priority: 1 },
+    {
+      url: siteUrl,
+      changeFrequency: "daily",
+      priority: 1
+    },
     ...listings.map((item) => ({
-      url: base + "/" + item.slug,
-      lastModified: new Date(),
+      url: `${siteUrl}/${encodeURIComponent(item.slug)}`,
       changeFrequency: "weekly" as const,
       priority: 0.7
     }))
