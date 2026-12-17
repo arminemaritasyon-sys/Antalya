@@ -14,7 +14,7 @@ async function ensureTable() {
   await sql`CREATE TABLE IF NOT EXISTS blog_automation_settings (
     id SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
     enabled BOOLEAN NOT NULL DEFAULT FALSE,
-    interval_minutes INTEGER NOT NULL DEFAULT 10 CHECK (interval_minutes IN (5, 10)),
+    interval_minutes INTEGER NOT NULL DEFAULT 10 CHECK (interval_minutes IN (1, 5, 10)),
     competitor_urls JSONB NOT NULL DEFAULT '[]'::jsonb,
     keywords JSONB NOT NULL DEFAULT '[]'::jsonb,
     keyword_index INTEGER NOT NULL DEFAULT 0,
@@ -27,6 +27,8 @@ async function ensureTable() {
     last_post_url TEXT NOT NULL DEFAULT '',
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`;
+  await sql`ALTER TABLE blog_automation_settings DROP CONSTRAINT IF EXISTS blog_automation_settings_interval_minutes_check`;
+  await sql`ALTER TABLE blog_automation_settings ADD CONSTRAINT blog_automation_settings_interval_minutes_check CHECK (interval_minutes IN (1, 5, 10))`;
   await sql`INSERT INTO blog_automation_settings(id) VALUES(1) ON CONFLICT(id) DO NOTHING`;
   return sql;
 }
@@ -94,7 +96,8 @@ export async function PUT(request: Request) {
     const body = await request.json();
     const urls = normalizeUrls(body.competitor_urls);
     const keywords = normalizeKeywords(body.keywords);
-    const interval = Number(body.interval_minutes) === 5 ? 5 : 10;
+    const requestedInterval = Number(body.interval_minutes);
+    const interval = [1, 5, 10].includes(requestedInterval) ? requestedInterval : 10;
     const enabled = Boolean(body.enabled);
     if (enabled && urls.length !== 5) return NextResponse.json({ error: "Otomatik yayın için 5 rakip bağlantısının tamamını ekle." }, { status: 400 });
     if (enabled && !keywords.length) return NextResponse.json({ error: "Otomatik yayın için en az bir anahtar kelime ekle." }, { status: 400 });
