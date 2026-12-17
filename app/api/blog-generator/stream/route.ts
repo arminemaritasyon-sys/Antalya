@@ -96,7 +96,7 @@ async function googleTopFive(keyword: string, apiKey: string) {
       return { urls: candidates.slice(0, 5).map(item => item.url), sources: candidates.slice(0, 5), engine: "Google Search" };
     } catch (error) {
       last = error instanceof Error ? error.message : "Google Search bağlantı hatası.";
-      if (/HTTP 4\\d\\d/.test(last) && !/429/.test(last)) throw error;
+      if (/HTTP 4\d\d/.test(last) && !/429/.test(last)) throw error;
     }
   }
   throw new Error("Google Search üzerinden kaynak bulunamadı. " + last.slice(0, 240));
