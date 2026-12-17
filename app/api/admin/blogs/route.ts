@@ -58,6 +58,7 @@ export async function PATCH(req: Request) {
     const seoTitle = clean(body.seo_title, 65);
     const seoDescription = clean(body.seo_description, 170);
     const keywords = Array.isArray(body.keywords) ? body.keywords.map((x: unknown) => clean(x, 60)).filter(Boolean).slice(0, 12) : [];
+    const coverImage = clean(body.cover_image, 2000);
     const status = body.status === "published" ? "published" : "draft";
     if (!Number.isInteger(id) || id < 1 || !title || !content) {
       return NextResponse.json({ error: "Blog başlığı ve içeriğini kontrol et." }, { status: 400 });
