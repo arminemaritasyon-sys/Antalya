@@ -104,10 +104,10 @@ export default function BlogAutomationPanel() {
         <strong style={{ color: enabled ? "#187744" : "#777", fontSize: 12 }}>{statusLabel}</strong>
       </div>
       <p style={{ color: "#646b74", fontSize: 12, lineHeight: 1.6, margin: "0 0 14px" }}>
-        Beş rakip sayfası kalıcı kaydedilir. Virgülle ayırdığın her anahtar kelime için ayrı blog hazırlanır ve otomatik yayınlanır. Sayfa kapalı olsa da sunucu tarafında çalışır.
+        1 ile 5 arasında rakip sayfası ekleyebilirsin. Eklediğin erişilebilir sayfalar analiz edilir. Virgülle ayırdığın her anahtar kelime için ayrı blog hazırlanır ve otomatik yayınlanır. Sayfa kapalı olsa da sunucu tarafında çalışır.
       </p>
-      <label className="wide-label">Rakip sayfaların tam bağlantıları (5 adet)
-        <textarea rows={5} value={urlsText} onChange={event => setUrlsText(event.target.value)} placeholder={"https://rakip1.com/ornek-yazi\nhttps://rakip2.com/ornek-yazi\nhttps://rakip3.com/ornek-yazi\nhttps://rakip4.com/ornek-yazi\nhttps://rakip5.com/ornek-yazi"} style={inputStyle} />
+      <label className="wide-label">Rakip sayfaların tam bağlantıları (1–5 adet)
+        <textarea rows={5} value={urlsText} onChange={event => setUrlsText(event.target.value)} placeholder={"https://rakip1.com/ornek-yazi\nhttps://rakip2.com/ornek-yazi"} style={inputStyle} />
       </label>
       <label className="wide-label">Anahtar kelimeler (virgülle ayır)
         <textarea rows={4} value={keywordsText} onChange={event => setKeywordsText(event.target.value)} placeholder="Antalya gezi rehberi, Antalya tarihi yerler, Antalya ulaşım" style={inputStyle} />
