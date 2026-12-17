@@ -111,7 +111,7 @@ export default function BlogPanelClient() {
     finally { setPublishing(false); }
   }
   function splitLines(value: string) {
-    return value.split(/[\\n,;]+/).map(item => item.trim()).filter(Boolean);
+    return value.split(/[\n,;]+/).map(item => item.trim()).filter(Boolean);
   }
   async function loadAutomation() {
     if (!password.trim()) { setAutomationStatus("Önce panel şifresini gir."); return; }
@@ -120,7 +120,7 @@ export default function BlogPanelClient() {
       const response = await fetch("/api/blog-panel/automation", { headers: { "x-blog-panel-password": password }, cache: "no-store" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Otomasyon ayarları yüklenemedi.");
-      setAutomationKeywords((data.keywords || []).join("\\n"));
+      setAutomationKeywords((data.keywords || []).join("\n"));
       setAutomationCompetitors((data.competitor_urls || []).join("\\n"));
       setAutomationInterval(String(data.interval_minutes || 30));
       setAutomationEnabled(Boolean(data.enabled));
