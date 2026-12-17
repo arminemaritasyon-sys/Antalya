@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import "./globals.css";
 
 const siteUrl = "https://www.antalyaescort.cloud";
@@ -14,5 +15,17 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="tr"><head><link rel="amphtml" href="/amp" /></head><body>{children}</body></html>;
+  return (
+    <html lang="tr">
+      <head>
+        <link rel="amphtml" href="/amp" />
+        <Script
+          src="https://analytics.ahrefs.com/analytics.js"
+          data-key="5BRfZfrFkk8C1mzPzdf9vg"
+          strategy="afterInteractive"
+        />
+      </head>
+      <body>{children}</body>
+    </html>
+  );
 }
