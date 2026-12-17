@@ -65,7 +65,7 @@ export async function POST(req: Request) {
           const imageData = await imageResponse.json();
           const encoded = imageData.data?.[0]?.b64_json;
           if (encoded) {
-            const uploaded = await put(`blog-covers/${Date.now()}-antalya.png`, new Blob([Buffer.from(encoded, "base64")], { type: "image/png" }), {
+            const uploaded = await put(`blog-covers/${Date.now()}-antalya.png`, new Blob([new Uint8Array(Buffer.from(encoded, "base64"))], { type: "image/png" }), {
               access: "public",
               token: process.env.BLOB_READ_WRITE_TOKEN
             });
