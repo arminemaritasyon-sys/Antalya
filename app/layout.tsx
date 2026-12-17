@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 
-const siteUrl = "https://antalya-wolf-03d1.vercel.app";
+const siteUrl = "https://www.antalyaescort.cloud";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
