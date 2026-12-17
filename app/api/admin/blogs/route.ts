@@ -15,7 +15,7 @@ export async function GET() {
     const rows = await sql`SELECT id,slug,title,excerpt,content,seo_title,seo_description,keywords,cover_image,status,created_at,updated_at
       FROM blog_posts ORDER BY updated_at DESC`;
     return NextResponse.json(rows.map((row: any) => ({
-      ...row, id: Number(row.id), keywords: Array.isArray(row.keywords) ? row.keywords : []
+      ...row, id: Number(row.id), keywords: Array.isArray(row.keywords) ? row.keywords : [], cover_image: String(row.cover_image || "")
     })));
   } catch {
     return NextResponse.json({ error: "Blog kayıtları alınamadı. Veritabanı bağlantısını kontrol et." }, { status: 503 });
