@@ -50,9 +50,9 @@ async function googleTopFive(keyword: string) {
       const html = await response.text();
       const found: string[] = [];
       // Parse complete anchors so Google's changing attribute order does not break extraction.
-      for (const anchor of html.matchAll(/<a\\b([^>]*)>([\\s\\S]*?)<\\/a>/gi)) {
-        if (!/<h3[\\s>]/i.test(anchor[2])) continue;
-        const hrefMatch = anchor[1].match(/\\bhref\\s*=\\s*["']([^"']+)["']/i);
+      for (const anchor of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
+        if (!/<h3[\s>]/i.test(anchor[2])) continue;
+        const hrefMatch = anchor[1].match(/\bhref\s*=\s*["']([^"']+)["']/i);
         if (!hrefMatch) continue;
         let href = decode(hrefMatch[1]);
         try {
@@ -64,7 +64,7 @@ async function googleTopFive(keyword: string) {
           }
           parsed = new URL(href);
           const host = parsed.hostname.toLowerCase();
-          if (parsed.protocol !== "https:" || host === "google.com" || host.endsWith(".google.com") || host.endsWith(".youtube.com") || host.endsWith(".googleusercontent.com") || /webcache|translate\\.google/i.test(host)) continue;
+          if (parsed.protocol !== "https:" || host === "google.com" || host.endsWith(".google.com") || host.endsWith(".youtube.com") || host.endsWith(".googleusercontent.com") || /webcache|translate\.google/i.test(host)) continue;
           parsed.hash = "";
           if (!found.includes(parsed.href)) found.push(parsed.href);
         } catch {}
