@@ -39,7 +39,8 @@ async function ensureSettings(sql: any) {
 function shape(row: any) {
   return {
     enabled: Boolean(row.enabled),
-    interval_minutes: Number(row.interval_minutes || 30),\n    content_intensity: Number(row.content_intensity ?? 55),
+    interval_minutes: Number(row.interval_minutes || 30),
+    content_intensity: Number(row.content_intensity ?? 55),
     competitor_urls: Array.isArray(row.competitor_urls) ? row.competitor_urls : [],
     keywords: Array.isArray(row.keywords) ? row.keywords : [],
     keyword_index: Number(row.keyword_index || 0),
@@ -100,7 +101,8 @@ export async function PUT(request: Request) {
     const urls = parseUrls(body.competitor_urls);
     const keywords = parseKeywords(body.keywords);
     const interval = Math.max(1, Math.min(1440, Math.floor(Number(body.interval_minutes) || 30)));
-    const enabled = Boolean(body.enabled);\n    const intensity = Math.max(0, Math.min(100, Math.round(Number(body.content_intensity ?? 55) / 5) * 5));
+    const enabled = Boolean(body.enabled);
+    const intensity = Math.max(0, Math.min(100, Math.round(Number(body.content_intensity ?? 55) / 5) * 5));
     if (enabled && !keywords.length) return NextResponse.json({ error: "Otomasyonu başlatmak için en az bir anahtar kelime ekle." }, { status: 400 });
     const sql = database();
     await ensureSettings(sql);
@@ -108,7 +110,8 @@ export async function PUT(request: Request) {
     const keywordJson = JSON.stringify(keywords);
     const rows = await sql`UPDATE blog_automation_settings SET
       enabled=${enabled},
-      interval_minutes=${interval},\n      content_intensity=${intensity},
+      interval_minutes=${interval},
+      content_intensity=${intensity},
       competitor_urls=${urlJson}::jsonb,
       keywords=${keywordJson}::jsonb,
       keyword_index=CASE
