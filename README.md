@@ -28,4 +28,3 @@ Gerçek kişi profilleri yayınlanmadan önce 18+ yaş, kimlik, açık rıza ve 
 
 ## Barındırma
 
-Dağıtımdan önce hedef barındırma sağlayıcısının bu projenin içerik türünü açıkça desteklediği doğrulanmalıdır. Railway desteği, yetişkin içerikli uygulamalar için açıkça izin veren bir sağlayıcı seçilmesini önermiştir; bu nedenle Railway'e dağıtım yapılmamıştır.

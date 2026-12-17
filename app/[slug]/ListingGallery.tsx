@@ -1,0 +1,20 @@
+"use client";
+import { useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+
+export default function ListingGallery({images,name,initials}:{images:string[];name:string;initials:string}){
+ const [active,setActive]=useState(0);
+ const touchStart=useRef<number|null>(null);
+ const onTouchEnd=(x:number)=>{if(touchStart.current===null)return;const delta=touchStart.current-x;if(Math.abs(delta)>45){if(delta>0)setActive(v=>(v+1)%count);else setActive(v=>(v-1+count)%count);}touchStart.current=null;};
+ const count=images.length;
+ if(!count)return <div className="profile-cover"><div className="profile-avatar">{initials}</div></div>;
+ const previous=()=>setActive(v=>(v-1+count)%count);
+ const next=()=>setActive(v=>(v+1)%count);
+ return <section className="listing-gallery" aria-label={name+" fotoğraf galerisi"}>
+  <div className="gallery-stage" onTouchStart={e=>{touchStart.current=e.touches[0]?.clientX??null;}} onTouchEnd={e=>onTouchEnd(e.changedTouches[0]?.clientX??0)}>
+   <img src={images[active]} alt={name+" profil fotoğrafı "+(active+1)} />
+   {count>1&&<><button type="button" className="gallery-arrow gallery-prev" onClick={previous} aria-label="Önceki görsel"><ChevronLeft/></button><button type="button" className="gallery-arrow gallery-next" onClick={next} aria-label="Sonraki görsel"><ChevronRight/></button><span className="gallery-count">{active+1} / {count}</span></>}
+  </div>
+  {count>1&&<div className="gallery-thumbs">{images.map((src,i)=><button type="button" key={src+i} onClick={()=>setActive(i)} className={i===active?"active":""} aria-label={(i+1)+". görseli göster"} aria-current={i===active?"true":undefined}><img src={src} alt=""/></button>)}</div>}
+ </section>;
+}
