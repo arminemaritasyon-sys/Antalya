@@ -17,9 +17,9 @@ export default function HomeClient({ listings }: { listings: Listing[] }) {
 
   return <main className="portal">
     <header className="site-header">
-      <button className="icon-button" aria-label="Menüyü aç" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
+      <button className="icon-button" aria-label="Menüyü aç" onClick={() => {setSearchOpen(false);setMenuOpen(!menuOpen);}}>{menuOpen ? <X /> : <Menu />}</button>
       <Link href="/" className="site-title">Antalya Escort Bayan</Link>
-      <button className="icon-button" aria-label="Arama" onClick={() => setSearchOpen(!searchOpen)}><Search /></button>
+      <button className="icon-button" aria-label="Arama" onClick={() => {setMenuOpen(false);setSearchOpen(!searchOpen);}}><Search /></button>
     </header>
     {menuOpen && <><button className="menu-scrim" aria-label="Menüyü kapat" onClick={() => setMenuOpen(false)} /><nav className="mobile-menu"><a href="#ilanlar" onClick={() => setMenuOpen(false)}>İlanları görüntüle</a><a href="#bolgeler" onClick={() => setMenuOpen(false)}>Bölgeler</a><a href="#iletisim" onClick={() => setMenuOpen(false)}>İletişim</a></nav></>}
     {searchOpen && <div className="quick-search"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="İsim veya bölge ara..."/><button onClick={()=>{setQuery("");setSearchOpen(false);}}>Kapat</button></div>}
