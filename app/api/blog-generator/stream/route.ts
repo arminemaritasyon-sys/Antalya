@@ -50,20 +50,18 @@ async function googleTopFive(keyword: string) {
   ];
   const extractGoogleLinks = async (html: string) => {
     const found: string[] = [];
-    const anchors = html.matchAll(/<a\\b([^>]*)>([\\s\\S]*?)<\\/a>/gi);
+    const anchors = html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi);
     for (const match of anchors) {
       const attrs = match[1];
       const inner = match[2];
-      // Google result links may use a signed /goto redirect and not a plain destination URL.
-      if (!/<h[23][\\s>]/i.test(inner) && !/\\b(?:jsname=[\"']UWckNb|class=[\"'][^\\"']*zReHs|data-ved=)/i.test(attrs)) continue;
-      const hrefMatch = attrs.match(/\\bhref\\s*=\\s*[\"']([^\"']+)[\"']/i);
+      if (!/<h[23][\s>]/i.test(inner) && !/\b(?:jsname=["']UWckNb|class=["'][^"']*zReHs|data-ved=)/i.test(attrs)) continue;
+      const hrefMatch = attrs.match(/\bhref\s*=\s*["']([^"']+)["']/i);
       if (!hrefMatch) continue;
-      let destination = decode(hrefMatch[1]).replace(/&amp;/g, "&");
+      let destination = decode(hrefMatch[1]);
       try {
         let parsed = new URL(destination, "https://www.google.com");
         const googleHost = parsed.hostname === "google.com" || parsed.hostname === "www.google.com" || parsed.hostname.endsWith(".google.com");
         if (googleHost && parsed.pathname === "/goto") {
-          // Let Google's own redirect resolve its signed token to the actual organic URL.
           const redirected = await fetch(parsed.href, {
             headers: {
               "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
@@ -81,7 +79,7 @@ async function googleTopFive(keyword: string) {
         }
         parsed = new URL(destination);
         const host = parsed.hostname.toLowerCase();
-        if (parsed.protocol !== "https:" || host === "google.com" || host.endsWith(".google.com") || host.endsWith(".gstatic.com") || host.endsWith(".googleusercontent.com") || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || /^(10\\.|127\\.|169\\.254\\.|192\\.168\\.|172\\.(1[6-9]|2\\d|3[01])\\.)/.test(host)) continue;
+        if (parsed.protocol !== "https:" || host === "google.com" || host.endsWith(".google.com") || host.endsWith(".gstatic.com") || host.endsWith(".googleusercontent.com") || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || /^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) continue;
         parsed.hash = "";
         if (!found.includes(parsed.href)) found.push(parsed.href);
       } catch {}
