@@ -546,3 +546,62 @@ body,.portal{max-width:100%;overflow-x:clip}
   object-position:center center!important;
   background:transparent!important;
 }
+
+
+/* Listing gallery thumbnails: compact vertical rail on the left edge */
+.detail-rework .profile-hero .listing-gallery .gallery-thumbs {
+  position:absolute!important;
+  z-index:6!important;
+  top:50%!important;
+  bottom:auto!important;
+  left:12px!important;
+  right:auto!important;
+  transform:translateY(-50%)!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:8px!important;
+  width:58px!important;
+  max-height:calc(100% - 28px)!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  padding:6px!important;
+  background:rgba(0,0,0,.12)!important;
+  -webkit-backdrop-filter:blur(2px);
+  backdrop-filter:blur(2px);
+  scrollbar-width:none!important;
+}
+.detail-rework .profile-hero .listing-gallery .gallery-thumbs::-webkit-scrollbar {
+  display:none!important;
+}
+.detail-rework .profile-hero .listing-gallery .gallery-thumbs button,
+.detail-rework .profile-hero .listing-gallery .gallery-thumbs button.active {
+  flex:0 0 48px!important;
+  width:48px!important;
+  height:42px!important;
+  border:1px solid rgba(255,255,255,.65)!important;
+  border-radius:2px!important;
+  background:transparent!important;
+}
+.detail-rework .profile-hero .listing-gallery .gallery-thumbs img {
+  object-fit:cover!important;
+}
+@media(max-width:650px) {
+  .detail-rework .profile-hero .listing-gallery .gallery-thumbs {
+    top:50%!important;
+    left:8px!important;
+    right:auto!important;
+    bottom:auto!important;
+    width:50px!important;
+    max-height:calc(100% - 20px)!important;
+    gap:6px!important;
+    padding:4px!important;
+  }
+  .detail-rework .profile-hero .listing-gallery .gallery-thumbs button,
+  .detail-rework .profile-hero .listing-gallery .gallery-thumbs button.active {
+    flex-basis:40px!important;
+    width:40px!important;
+    height:36px!important;
+  }
+}
