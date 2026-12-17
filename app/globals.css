@@ -629,3 +629,8 @@ body,.portal{max-width:100%;overflow-x:clip}
 @media(prefers-reduced-motion:reduce) {
   .post-ad { animation:none!important; }
 }
+
+
+/* Existing royal banner becomes the listing submission link */
+.royal-banner { text-decoration:none; }
+.royal-banner strong { font-size:clamp(17px,3.8vw,38px)!important; }
