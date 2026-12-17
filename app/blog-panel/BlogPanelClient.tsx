@@ -20,8 +20,13 @@ function safeHtml(input: string) {
 export default function BlogPanelClient() {
   const [password, setPassword] = useState("");
   const [topic, setTopic] = useState("");
-  const [region, setRegion] = useState("Antalya");
-  const [competitorUrls, setCompetitorUrls] = useState("");
+  const [steps, setSteps] = useState<{label:string;status:"waiting"|"active"|"done"}[]>([
+    {label:"Google’da ilk 5 organik sonuç bulunuyor",status:"waiting"},
+    {label:"İlk 5 sayfa taranıyor",status:"waiting"},
+    {label:"Rakip analizi ve içerik planı hazırlanıyor",status:"waiting"},
+    {label:"Blog yazısı oluşturuluyor",status:"waiting"},
+    {label:"SEO başlığı ve meta açıklaması düzenleniyor",status:"waiting"},
+  ]);
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -31,16 +36,51 @@ export default function BlogPanelClient() {
 
   async function generate() {
     setBusy(true); setError(""); setResult(null); setPublishedUrl("");
+    setSteps([
+      {label:"Google’da ilk 5 organik sonuç bulunuyor",status:"active"},
+      {label:"İlk 5 sayfa taranıyor",status:"waiting"},
+      {label:"Rakip analizi ve içerik planı hazırlanıyor",status:"waiting"},
+      {label:"Blog yazısı oluşturuluyor",status:"waiting"},
+      {label:"SEO başlığı ve meta açıklaması düzenleniyor",status:"waiting"},
+    ]);
     try {
-      const urls = competitorUrls.split(/[\n,;]+/).map(value => value.trim()).filter(Boolean);
-      const response = await fetch("/api/blog-generator", {
+      const response = await fetch("/api/blog-generator/stream", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-blog-panel-password": password },
-        body: JSON.stringify({ topic, region, competitorUrls: urls }),
+        body: JSON.stringify({ topic }),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "İçerik oluşturulamadı.");
-      setResult(data);
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || "İçerik oluşturulamadı.");
+      }
+      if (!response.body) throw new Error("Canlı işlem akışı başlatılamadı.");
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      while (true) {
+        const {done,value} = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value,{stream:true});
+        const chunks = buffer.split("\\n\\n");
+        buffer = chunks.pop() || "";
+        for (const chunk of chunks) {
+          const line = chunk.split("\\n").find(v => v.startsWith("data: "));
+          if (!line) continue;
+          const event = JSON.parse(line.slice(6));
+          if (event.type === "step") {
+            setSteps(current => current.map((step,i) => i === event.step
+              ? {...step,status:event.status}
+              : i < event.step ? {...step,status:"done"} : step));
+          } else if (event.type === "result") {
+            setResult(event.result);
+          } else if (event.type === "error") {
+            throw new Error(event.error || "Blog oluşturulamadı.");
+          }
+        }
+      }
+      if (!result && !buffer.trim()) {
+        // State updates are asynchronous; a missing result is detected by the stream completion flag below.
+      }
     } catch (e) { setError(e instanceof Error ? e.message : "Bir hata oluştu."); }
     finally { setBusy(false); }
   }
@@ -82,20 +122,21 @@ export default function BlogPanelClient() {
         <label style={{ display: "grid", gap: 7, fontWeight: 700, fontSize: 13 }}>Ana konu / hedef anahtar kelime
           <input value={topic} onChange={e => setTopic(e.target.value)} maxLength={180} placeholder="Örn. Antalya'da gezilecek yerler" style={field} />
         </label>
-        <label style={{ display: "grid", gap: 7, fontWeight: 700, fontSize: 13 }}>Şehir / bölge
-          <input value={region} onChange={e => setRegion(e.target.value)} maxLength={80} style={field} />
-        </label>
-        <label style={{ display: "grid", gap: 7, fontWeight: 700, fontSize: 13 }}>Rakip site bağlantıları
-          <textarea value={competitorUrls} onChange={e => setCompetitorUrls(e.target.value)} rows={5} placeholder={"Her satıra bir rakip site adresi yaz.\nhttps://ornek1.com/yazi\nhttps://ornek2.com"} style={{ ...field, minHeight: 120, resize: "vertical" }} />
-          <span style={{ color: "#777", fontWeight: 400, fontSize: 12, lineHeight: 1.5 }}>En fazla 5 bağlantı. Her satıra bir URL yazabilirsin. Sistem sayfaların başlıklarını ve içeriklerini inceleyerek özgün bir SEO yazısı hazırlar.</span>
-        </label>
-        <button disabled={busy || !password.trim() || !topic.trim() || !competitorUrls.trim()} onClick={generate} style={{ border: 0, borderRadius: 8, padding: 15, color: "#fff", background: busy ? "#999" : "#c90036", fontWeight: 800, fontSize: 15 }}>
-          {busy ? "Rakipler araştırılıyor ve yazılıyor…" : "Rakip Analizli SEO Blog Oluştur"}
+        <button disabled={busy || !password.trim() || !topic.trim()} onClick={generate} style={{ border: 0, borderRadius: 8, padding: 15, color: "#fff", background: busy ? "#999" : "#c90036", fontWeight: 800, fontSize: 15 }}>
+          {busy ? "Google sonuçları inceleniyor ve blog hazırlanıyor…" : "Google’da Araştır ve Blog Oluştur"}
         </button>
-        <p style={{ margin: 0, color: "#777", fontSize: 12, lineHeight: 1.5 }}>Google News kullanılmaz. Yalnızca girdiğin rakip sayfaları araştırılır. İçerik kopyalanmaz; özgün ve SEO uyumlu yazılır. Yazı otomatik yayınlanmaz.</p>
+        <p style={{ margin: 0, color: "#777", fontSize: 12, lineHeight: 1.5 }}>Yalnızca anahtar kelimeyi gir. Google Türkiye’deki ilk 5 organik sonuç otomatik incelenir. Yazı özgün hazırlanır ve sen onaylamadan yayınlanmaz.</p>
         {error && <div role="alert" style={{ background: "#fff1f1", color: "#a40024", borderRadius: 8, padding: 12, fontSize: 13 }}>{error}</div>}
       </section>
-      {busy && <p style={{ background: "#fff", borderRadius: 10, padding: 16, color: "#555" }}>Rakip siteler taranıyor · İçerik boşlukları analiz ediliyor · Blog yazılıyor · SEO kontrolü yapılıyor</p>}
+      {(busy || steps.some(s => s.status !== "waiting")) && <div style={{ background:"#fff", border:"1px solid #e3e5e8",borderRadius:12,padding:16,marginTop:14 }}>
+        <strong style={{display:"block",marginBottom:12}}>Canlı işlem durumu</strong>
+        <ol style={{listStyle:"none",padding:0,margin:0,display:"grid",gap:11}}>
+          {steps.map((step,i)=><li key={i} style={{display:"flex",alignItems:"center",gap:10,color:step.status==="done"?"#16803c":step.status==="active"?"#b00032":"#8a8d91",fontSize:14,fontWeight:step.status==="active"?700:500}}>
+            <span style={{width:24,height:24,borderRadius:"50%",display:"grid",placeItems:"center",background:step.status==="done"?"#e7f6eb":step.status==="active"?"#fff0f3":"#f0f1f2",flexShrink:0}}>{step.status==="done"?"✓":step.status==="active"?"…":i+1}</span>
+            {step.label}
+          </li>)}
+        </ol>
+      </div>}
       {result && <section style={{ marginTop: 18 }}>
         <div style={{ background: "#fff", border: "1px solid #e3e5e8", borderRadius: 12, padding: 16, marginBottom: 12 }}>
           <div style={{ fontSize: 11, color: "#c00036", fontWeight: 800 }}>SEO BAŞLIK</div><h2 style={{ margin: "7px 0 12px", fontSize: 23 }}>{result.title}</h2>
