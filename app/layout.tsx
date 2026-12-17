@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Script from "next/script";
 import "./globals.css";
 
 const siteUrl = "https://www.antalyaescort.cloud";
@@ -19,10 +18,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="tr">
       <head>
         <link rel="amphtml" href="/amp" />
-        <Script
+        <script
           src="https://analytics.ahrefs.com/analytics.js"
           data-key="5BRfZfrFkk8C1mzPzdf9vg"
-          strategy="afterInteractive"
+          async
         />
       </head>
       <body>{children}</body>
