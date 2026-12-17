@@ -40,7 +40,7 @@ export default function BlogAutomationPanel() {
     setStatus(data);
     setUrlsText((data.competitor_urls || []).join("\n"));
     setKeywordsText((data.keywords || []).join(", "));
-    setInterval(data.interval_minutes === 5 ? 5 : 10);
+    setInterval([1, 5, 10].includes(data.interval_minutes) ? data.interval_minutes : 10);
     setEnabled(Boolean(data.enabled));
     setLoaded(true);
   }
@@ -89,8 +89,10 @@ export default function BlogAutomationPanel() {
       </label>
       <label className="wide-label">Çalışma aralığı
         <select value={interval} onChange={event => setInterval(Number(event.target.value))} style={inputStyle}>
+          <option value={1}>Her 1 dakikada bir</option>
           <option value={5}>Her 5 dakikada bir</option>
           <option value={10}>Her 10 dakikada bir</option>
+          <option value="20" disabled>Her 20 saniyede bir (Vercel desteklemiyor)</option>
         </select>
       </label>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
@@ -108,7 +110,7 @@ export default function BlogAutomationPanel() {
         {status?.enabled ? <div style={{ marginTop: 5, color: "#187744" }}>Sırada {Math.max(0, (status.keywords || []).length - (status.keyword_index || 0))} anahtar kelime var.</div> : null}
       </div>
       <p style={{ fontSize: 11, color: "#777", lineHeight: 1.6, margin: "12px 0 0" }}>
-        Her zamanlanmış turda bir kelime işlenir; listedeki kelimeler bitince otomasyon kendiliğinden durur. Aynı anahtar kelimeyle daha önce yayınlanmış yazılar tekrar oluşturulmaz. İçerik yaklaşık 650-850 kelimedir.
+        Her zamanlanmış turda bir kelime işlenir; listedeki kelimeler bitince otomasyon kendiliğinden durur. Aynı anahtar kelimeyle daha önce yayınlanmış yazılar tekrar oluşturulmaz. İçerik yaklaşık 650-850 kelimedir. Vercel zamanlayıcısı 20 saniyelik aralığı desteklemez; en kısa aralık 1 dakikadır.
       </p>
       {message && <p className="admin-message">{message}</p>}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 14, marginTop: 10, fontSize: 12 }}>
