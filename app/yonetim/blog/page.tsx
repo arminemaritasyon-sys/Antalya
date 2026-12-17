@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import "../../admin.css";
 
 type Post = {
@@ -74,8 +74,7 @@ export default function BlogAdmin() {
     } finally { setGenerating(false); }
   }
 
-  async function save(event: FormEvent, status: "draft" | "published") {
-    event.preventDefault();
+  async function save(status: "draft" | "published") {
     if (!draft.title.trim() || !draft.content.trim()) { setMessage("Başlık ve içerik gerekli. Önce yapay zekâ ile taslak oluştur."); return; }
     setBusy(true); setMessage("");
     try {
@@ -133,7 +132,7 @@ export default function BlogAdmin() {
           <div><span>TASLAK</span><b>{posts.filter((post) => post.status === "draft").length}</b></div>
         </div>
         <div className="admin-columns">
-          <form className="editor-panel" onSubmit={(event) => void save(event, "draft")}>
+          <form className="editor-panel" onSubmit={(event) => { event.preventDefault(); void save("draft"); }}>
             <div className="panel-heading"><div><span>YAPAY ZEKÂ DESTEKLİ EDİTÖR</span><h2>{editing ? "Blog yazısını düzenle" : "Yeni blog oluştur"}</h2></div>{editing && <button type="button" className="text-btn" onClick={reset}>Yeni yazı</button>}</div>
             <label className="wide-label">Hedef kelimeler *<textarea rows={3} maxLength={500} value={keywordInput} onChange={(event) => setKeywordInput(event.target.value)} placeholder="Örn: Antalya gezilecek yerler, Kaleiçi, Antalya plajları" /></label>
             <p style={{ margin: "4px 0 14px", color: "#777", fontSize: 13 }}>Virgülle veya alt alta yaz. Başlık, makale, SEO başlığı, açıklama ve anahtar kelimeler otomatik hazırlanır.</p>
@@ -149,7 +148,7 @@ export default function BlogAdmin() {
                 {imageNote && <small style={{ display: "block", marginTop: 8 }}>{imageNote}</small>}
               </div>
               <div className="form-actions">
-                <button type="button" disabled={busy} onClick={(event) => { const form = event.currentTarget.form; if (form) void save({ preventDefault: () => {} } as FormEvent, "published"); }}>{busy ? "Kaydediliyor…" : "Yayınla"}</button>
+                <button type="button" disabled={busy} onClick={() => void save("published")}>{busy ? "Kaydediliyor…" : "Yayınla"}</button>
                 <button type="submit" disabled={busy} className="cancel-btn">{busy ? "Kaydediliyor…" : "Taslak kaydet"}</button>
               </div>
             </>}
