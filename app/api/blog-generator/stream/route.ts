@@ -27,34 +27,56 @@ async function readPage(url: string) {
   return { title, link: url, description, headings, excerpt: clean(main).slice(0, 6500) };
 }
 async function googleTopFive(keyword: string) {
-  const url = "https://www.google.com/search?q=" + encodeURIComponent(keyword) + "&num=10&hl=tr&gl=tr";
-  const response = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131 Safari/537.36", "Accept-Language": "tr-TR,tr;q=0.9" }, signal: AbortSignal.timeout(15000), cache: "no-store" });
-  if (!response.ok) throw new Error("Google arama sonuçlarına erişilemedi (HTTP " + response.status + "). Biraz sonra tekrar dene.");
-  const html = await response.text();
-  const found: string[] = [];
-  // Google organic result links are commonly wrapped as /url?q=... or direct HTTPS anchors containing an H3.
-  for (const match of html.matchAll(/<a\s[^>]*href=["']([^"'#]+)["'][^>]*>[\s\S]*?<h3[\s>]/gi)) {
-    let href = decode(match[1].replace(/&amp;/g, "&"));
+  const query = encodeURIComponent(keyword);
+  const attempts = [
+    "https://www.google.com/search?gbv=1&q=" + query + "&num=10&hl=tr&gl=tr",
+    "https://www.google.com/search?udm=14&q=" + query + "&num=10&hl=tr&gl=tr",
+    "https://www.google.com/search?q=" + query + "&num=10&hl=tr&gl=tr"
+  ];
+  let lastStatus = 0;
+  for (const searchUrl of attempts) {
     try {
-      if (href.startsWith("/url?")) href = new URL(href, "https://www.google.com").searchParams.get("q") || new URL(href, "https://www.google.com").searchParams.get("url") || "";
-      const parsed = new URL(href);
-      if (parsed.protocol !== "https:" || /(^|\.)google\.|youtube\.com$|googleusercontent\.com$|webcache/i.test(parsed.hostname)) continue;
-      if (!found.includes(parsed.href)) found.push(parsed.href);
-    } catch {}
-    if (found.length === 5) break;
-  }
-  if (!found.length) {
-    for (const match of html.matchAll(/href=["'](https:\/\/[^"' ]+)["']/gi)) {
-      try {
-        const parsed = new URL(decode(match[1]));
-        if (/google\.|youtube\.com$|googleusercontent\.com$/i.test(parsed.hostname) || found.includes(parsed.href)) continue;
-        found.push(parsed.href);
-      } catch {}
-      if (found.length === 5) break;
+      const response = await fetch(searchUrl, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+          "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+          "Accept-Language": "tr-TR,tr;q=0.9,en-US;q=0.7,en;q=0.6"
+        },
+        signal: AbortSignal.timeout(15000),
+        cache: "no-store"
+      });
+      lastStatus = response.status;
+      if (!response.ok) continue;
+      const html = await response.text();
+      const found: string[] = [];
+      // Parse complete anchors so Google's changing attribute order does not break extraction.
+      for (const anchor of html.matchAll(/<a\\b([^>]*)>([\\s\\S]*?)<\\/a>/gi)) {
+        if (!/<h3[\\s>]/i.test(anchor[2])) continue;
+        const hrefMatch = anchor[1].match(/\\bhref\\s*=\\s*["']([^"']+)["']/i);
+        if (!hrefMatch) continue;
+        let href = decode(hrefMatch[1]);
+        try {
+          let parsed = new URL(href, "https://www.google.com");
+          if (parsed.hostname === "www.google.com" || parsed.hostname === "google.com") {
+            const redirected = parsed.searchParams.get("q") || parsed.searchParams.get("url");
+            if (redirected) href = redirected;
+            else continue;
+          }
+          parsed = new URL(href);
+          const host = parsed.hostname.toLowerCase();
+          if (parsed.protocol !== "https:" || host === "google.com" || host.endsWith(".google.com") || host.endsWith(".youtube.com") || host.endsWith(".googleusercontent.com") || /webcache|translate\\.google/i.test(host)) continue;
+          parsed.hash = "";
+          if (!found.includes(parsed.href)) found.push(parsed.href);
+        } catch {}
+        if (found.length === 5) break;
+      }
+      if (found.length) return found;
+    } catch {
+      // Try the next Google result-page format.
     }
   }
-  if (!found.length) throw new Error("Google sonuçları otomatik okunamadı. Google geçici olarak erişimi sınırlamış olabilir; tekrar dene.");
-  return found;
+  if (lastStatus) throw new Error("Google arama isteği yanıtlandı ancak sonuçlar okunamadı (son HTTP durumu: " + lastStatus + "). Google erişimi sınırlamış olabilir; biraz sonra tekrar dene.");
+  throw new Error("Google sonuç sayfası bu sunucudan okunamadı. Google erişimi geçici olarak sınırlamış olabilir; biraz sonra tekrar dene.");
 }
 async function askGemini(prompt: string, apiKey: string) {
   let last = "Model yanıt vermedi.";
