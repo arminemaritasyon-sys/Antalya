@@ -3,64 +3,68 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { listings } from "./data";
-import { Search, MapPin, ShieldCheck, ChevronRight, SlidersHorizontal } from "lucide-react";
+import { Menu, Search, MapPin, ChevronRight, X } from "lucide-react";
 
 export default function HomePage() {
   const [query, setQuery] = useState("");
   const [area, setArea] = useState("Tümü");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const areas = ["Tümü", "Lara", "Konyaaltı", "Muratpaşa"];
   const filtered = useMemo(() => listings.filter((item) => {
-    const matchesQuery = (item.name + " " + item.area + " " + item.tags.join(" ")).toLocaleLowerCase("tr").includes(query.toLocaleLowerCase("tr"));
-    return matchesQuery && (area === "Tümü" || item.area === area);
+    const q = query.toLocaleLowerCase("tr");
+    return (item.name + " " + item.area + " " + item.tags.join(" ")).toLocaleLowerCase("tr").includes(q) && (area === "Tümü" || item.area === area);
   }), [query, area]);
 
   return (
-    <main>
-      <header className="topbar">
-        <Link href="/" className="brand"><span className="brand-mark">A</span><span>antalya<span className="brand-dot">.</span></span></Link>
-        <div className="top-links"><span className="adult-mark">18+</span><a href="#listeler">Profilleri keşfet</a></div>
+    <main className="portal">
+      <header className="site-header">
+        <button className="icon-button" aria-label="Menüyü aç" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
+        <Link href="/" className="site-title">Antalya Escort Bayan</Link>
+        <button className="icon-button" aria-label="Arama" onClick={() => setSearchOpen(!searchOpen)}><Search /></button>
       </header>
+      {menuOpen && <nav className="mobile-menu"><a href="#ilanlar" onClick={() => setMenuOpen(false)}>İlanları görüntüle</a><a href="#bolgeler" onClick={() => setMenuOpen(false)}>Bölgeler</a><a href="#iletisim" onClick={() => setMenuOpen(false)}>İletişim</a></nav>}
+      {searchOpen && <div className="quick-search"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="İsim veya bölge ara..." autoFocus/><button onClick={()=>setSearchOpen(false)}>Kapat</button></div>}
 
-      <section className="hero">
-        <div className="hero-inner">
-          <p className="eyebrow"><span className="eyebrow-dot" /> ANTALYA PROFİL REHBERİ</p>
-          <h1>Şehrin profilleri.<br /><span>Tek bir yerde.</span></h1>
-          <p className="hero-copy">Sade, düzenli ve kolay keşfedilebilir bir rehber deneyimi.</p>
-          <a className="hero-link" href="#listeler">Profilleri keşfet <ChevronRight size={16} /></a>
-        </div>
-        <div className="hero-orb orb-one" /><div className="hero-orb orb-two" />
+      <a className="post-ad" href="#iletisim">İLAN VERMEK İÇİN TIKLAYIN</a>
+      <div className="royal-banner"><span>♛</span><strong>ANTALYA VİTRİN</strong><span>♛</span></div>
+
+      <section className="intro-strip">
+        <div><span className="live-dot"/> ANTALYA PROFİL VİTRİNİ</div>
+        <span className="intro-count">{filtered.length} ilan</span>
       </section>
 
-      <section className="directory" id="listeler">
-        <div className="section-heading">
-          <div><p className="eyebrow muted">KEŞFET</p><h2>Antalya'da profiller</h2><p className="section-copy">Şimdilik örnek kayıtlar gösteriliyor. Gerçek profiller yalnızca yetişkinlerin doğrulanmış izniyle yayınlanır.</p></div>
-          <div className="count">{filtered.length.toString().padStart(2, "0")} <span>PROFİL</span></div>
-        </div>
-
-        <div className="filters">
-          <label className="searchbox"><Search size={18} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="İsim veya bölge ara" aria-label="İsim veya bölge ara" /></label>
-          <label className="selectbox"><SlidersHorizontal size={16} /><select value={area} onChange={(e) => setArea(e.target.value)} aria-label="Bölge seç">{areas.map((a) => <option key={a}>{a}</option>)}</select></label>
-        </div>
-
-        <div className="listing-stack">
-          {filtered.map((item, index) => (
-            <Link href={"/" + item.slug} className="listing" key={item.slug}>
-              <div className="avatar">{item.initials}<span className="avatar-index">{String(index + 1).padStart(2, "0")}</span></div>
-              <div className="listing-main">
-                <div className="listing-title-row"><h3>{item.name}</h3>{item.featured && <span className="featured">ÖNE ÇIKAN</span>}</div>
-                <p className="listing-meta"><MapPin size={14} /> {item.area} <span className="meta-separator">·</span> {item.age} yaş</p>
-                <div className="tag-row">{item.tags.map((tag) => <span key={tag} className="tag">{tag}</span>)}</div>
+      <section className="listing-feed" id="ilanlar" aria-label="Antalya ilanları">
+        {filtered.map((item, index) => (
+          <article className="showcase" key={item.slug}>
+            <Link href={"/" + item.slug} className="showcase-link" aria-label={item.name + " profilini görüntüle"}>
+              <div className="showcase-photo" role="img" aria-label={item.name + " profil fotoğraf alanı"}>
+                <div className="photo-side-label left">ANTALYA<br/>VİTRİN</div>
+                <div className="photo-panel panel-one"><span className="panel-caption">{item.area.toLocaleUpperCase("tr")}</span><span className="portrait-placeholder">{item.initials}</span></div>
+                <div className="photo-panel panel-two"><span className="panel-caption">PROFİL</span><span className="portrait-placeholder">{item.initials}</span></div>
+                <div className="photo-panel panel-three"><span className="panel-caption">DOĞRULANMIŞ</span><span className="portrait-placeholder">{item.initials}</span></div>
+                <div className="photo-side-label right">18+<br/>PROFİL</div>
+                <div className="showcase-copy">
+                  <span className="showcase-kicker">{item.area.toLocaleUpperCase("tr")} · ANTALYA</span>
+                  <h2>{item.name}</h2>
+                  <span className="showcase-sub">{item.tags.join(" · ")}</span>
+                </div>
+                {item.featured && <span className="showcase-ribbon">ÖNE ÇIKAN İLAN</span>}
               </div>
-              <span className="listing-arrow"><ChevronRight size={20} /></span>
+              <div className="showcase-footer"><span><MapPin size={14}/>{item.area}</span><strong>PROFİLİ GÖRÜNTÜLE <ChevronRight size={17}/></strong></div>
             </Link>
-          ))}
-          {filtered.length === 0 && <div className="empty">Aramana uygun profil bulunamadı.</div>}
-        </div>
-
-        <div className="trust-note"><ShieldCheck size={18} /><p><strong>Güvenli yayın ilkesi</strong><br />Yayınlanacak tüm profil sahipleri 18 yaşından büyük olmalı; kimlik, rıza ve içerik hakları yayın öncesinde doğrulanmalıdır.</p></div>
+          </article>
+        ))}
+        {filtered.length === 0 && <p className="no-results">Bu aramayla eşleşen ilan bulunamadı.</p>}
       </section>
 
-      <footer><Link href="/" className="footer-brand">antalya<span>.</span></Link><p>© 2026 Antalya. Tüm hakları saklıdır.</p><span className="footer-age">18+ · Yalnızca yetişkinler</span></footer>
+      <section className="directory-tools" id="bolgeler">
+        <div className="tools-heading"><span>BÖLGEYE GÖRE KEŞFET</span><strong>Antalya</strong></div>
+        <div className="area-filters">{areas.map(a=><button key={a} className={area===a?"active":""} onClick={()=>setArea(a)}>{a}</button>)}</div>
+      </section>
+
+      <section className="notice" id="iletisim"><strong>İlan ve yayın bilgileri</strong><p>Yalnızca 18 yaşını doldurmuş kişilerin, kendi açık rızalarıyla sağladığı içerikler yayınlanabilir. Fotoğraf, iletişim ve profil bilgileri yayın öncesinde doğrulanmalıdır.</p><a href="mailto:iletisim@antalyaescort.cloud">İlan başvurusu için iletişim</a></section>
+      <footer className="portal-footer"><strong>ANTALYA VİTRİN</strong><span>© 2026 · Tüm hakları saklıdır · 18+</span><a href="/amp">AMP sürümü</a></footer>
     </main>
   );
 }
