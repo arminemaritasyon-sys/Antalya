@@ -34,10 +34,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 function inlineContent(line: string, keyPrefix: string) {
-  const parts = line.split(/(\[[^\]]+\]\(\/[^)]*\))/g);
-  return parts.map((part, index) => {
-    const match = part.match(/^\[([^\]]+)\]\((\/[^)]*)\)$/);
-    return match ? <Link key={keyPrefix + index} href={match[2]}>{match[1]}</Link> : part;
+  const tokenPattern = /(\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*|_[^_]+_|\[[^\]]+\]\(\/[^)]*\))/g;
+  return line.split(tokenPattern).filter(Boolean).map((part, index) => {
+    const key = keyPrefix + index;
+    const link = part.match(/^\[([^\]]+)\]\((\/[^)]*)\)$/);
+    if (link) return <Link key={key} href={link[2]}>{link[1]}</Link>;
+    if ((part.startsWith("**") && part.endsWith("**")) || (part.startsWith("__") && part.endsWith("__"))) {
+      return <strong key={key}>{part.slice(2, -2)}</strong>;
+    }
+    if ((part.startsWith("*") && part.endsWith("*")) || (part.startsWith("_") && part.endsWith("_"))) {
+      return <em key={key}>{part.slice(1, -1)}</em>;
+    }
+    return part;
   });
 }
 
@@ -45,10 +53,32 @@ function articleContent(content: string) {
   return content.split(/\r?\n/).map((line, index) => {
     const trimmed = line.trim();
     if (!trimmed) return null;
-    if (trimmed.startsWith("## ")) return <h2 key={index} style={{ fontSize: 26, lineHeight: 1.3, margin: "34px 0 14px" }}>{inlineContent(trimmed.slice(3), "h" + index)}</h2>;
-    if (trimmed.startsWith("### ")) return <h3 key={index} style={{ fontSize: 21, lineHeight: 1.35, margin: "26px 0 12px" }}>{inlineContent(trimmed.slice(4), "h" + index)}</h3>;
-    if (/^[-*] /.test(trimmed)) return <ul key={index} style={{ paddingLeft: 24, margin: "0 0 16px" }}><li style={{ fontSize: 17, lineHeight: 1.8 }}>{inlineContent(trimmed.slice(2), "l" + index)}</li></ul>;
-    if (/^\d+\. /.test(trimmed)) return <ol key={index} style={{ paddingLeft: 24, margin: "0 0 16px" }}><li style={{ fontSize: 17, lineHeight: 1.8 }}>{inlineContent(trimmed.replace(/^\d+\. /, ""), "o" + index)}</li></ol>;
+    if (/^---+$/.test(trimmed) || /^\*\*\*+$/.test(trimmed)) {
+      return <hr key={index} style={{ border: 0, borderTop: "1px solid #e5e0dc", margin: "28px 0" }} />;
+    }
+
+    // The page title already supplies the article's single H1. Any H1 inside
+    // generated body content is therefore rendered as an H2 section heading.
+    const explicitHeading = trimmed.match(/^H([1-3])\s*:\s*(.+)$/i);
+    const markdownHeading = trimmed.match(/^(#{1,3})\s+(.+)$/);
+    const headingLevel = explicitHeading
+      ? (explicitHeading[1] === "3" ? 3 : 2)
+      : markdownHeading
+        ? (markdownHeading[1].length === 3 ? 3 : 2)
+        : 0;
+    const headingText = explicitHeading?.[2] || markdownHeading?.[2];
+    if (headingLevel === 2 && headingText) {
+      return <h2 key={index} style={{ fontSize: 26, lineHeight: 1.3, margin: "34px 0 14px" }}>{inlineContent(headingText, "h" + index)}</h2>;
+    }
+    if (headingLevel === 3 && headingText) {
+      return <h3 key={index} style={{ fontSize: 21, lineHeight: 1.35, margin: "26px 0 12px" }}>{inlineContent(headingText, "h" + index)}</h3>;
+    }
+    if (/^[-*]\s+/.test(trimmed)) {
+      return <ul key={index} style={{ paddingLeft: 24, margin: "0 0 16px" }}><li style={{ fontSize: 17, lineHeight: 1.8 }}>{inlineContent(trimmed.replace(/^[-*]\s+/, ""), "l" + index)}</li></ul>;
+    }
+    if (/^\d+\.\s+/.test(trimmed)) {
+      return <ol key={index} style={{ paddingLeft: 24, margin: "0 0 16px" }}><li style={{ fontSize: 17, lineHeight: 1.8 }}>{inlineContent(trimmed.replace(/^\d+\.\s+/, ""), "o" + index)}</li></ol>;
+    }
     return <p key={index} style={{ fontSize: 17, lineHeight: 1.9, whiteSpace: "pre-wrap", margin: "0 0 20px" }}>{inlineContent(trimmed, "p" + index)}</p>;
   });
 }
