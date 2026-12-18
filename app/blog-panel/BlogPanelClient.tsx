@@ -82,7 +82,7 @@ export default function BlogPanelClient(){
      for(let i=0;i<topics.length;i++){
        const currentTopic=topics[i];
        setStatus((i+1)+"/"+topics.length+" · “"+currentTopic+"” konusu için rakip analizi ve blog hazırlanıyor…");
-       const r=await api("/api/blog-generator/stream",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic:currentTopic,competitors:competitorUrls,intensity})});
+       const r=await api("/api/blog-generator/stream",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic:currentTopic,competitors:competitorUrls,intensity,existingArticles:batchHistory})});
        if(!r.ok){const d=await r.json();throw new Error(currentTopic+": "+(d.error||"Blog oluşturulamadı."));}
        const reader=r.body?.getReader();if(!reader)throw new Error("Yanıt akışı alınamadı.");
        const decoder=new TextDecoder();let buffer="";let final:any=null;
@@ -93,6 +93,7 @@ export default function BlogPanelClient(){
        const save=await api("/api/blog-panel/posts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:final.title,excerpt:final.excerpt||final.markdown.replace(/^#+.*$/gm,"").slice(0,320),content:final.markdown,seo_title:final.seoTitle||final.title,seo_description:final.metaDescription||"",keywords:Array.isArray(final.keywords)?final.keywords:[currentTopic],status:"published"})});
        const saved=await save.json();if(!save.ok)throw new Error(currentTopic+": "+(saved.error||"Blog yayınlanamadı."));
        published++;
+       batchHistory.unshift({title:final.title,keywords:Array.isArray(final.keywords)?final.keywords:[],excerpt:final.excerpt||final.markdown.slice(0,500)});
      }
      setStatus(published+" blogun tamamı hemen yayınlandı. Tüm anahtar kelimeler, rakip bağlantıları ve seçtiğin %"+intensity+" içerik tonu kullanıldı.");
      await refreshPosts();
@@ -103,7 +104,7 @@ export default function BlogPanelClient(){
    if(!topic.trim())return;
    setGenerating(true);setPostMessage("");setGenerated(null);
    try{
-     const r=await api("/api/blog-generator/stream",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic,competitors:lines(manualCompetitors),intensity})});
+     const r=await api("/api/blog-generator/stream",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic,competitors:lines(manualCompetitors),intensity,existingArticles:posts.filter(p=>p.status==="published").slice(0,10).map(p=>({title:p.title,keywords:p.keywords||[],excerpt:p.excerpt||p.content?.slice(0,500)||""}))})});
      if(!r.ok){const d=await r.json();throw new Error(d.error||"Blog oluşturulamadı.");}
      const reader=r.body?.getReader();if(!reader)throw new Error("Yanıt alınamadı.");
      const decoder=new TextDecoder();let buffer="";let final:any=null;
