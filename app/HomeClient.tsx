@@ -40,7 +40,7 @@ export default function HomeClient({ listings, blogs = [], children }: { listing
               <span className="showcase-contact">☎ &nbsp; İLETİŞİME GEÇ</span>
             </div>
             <div className="showcase-gallery">
-              {(item.images?.length ? item.images : item.coverImage ? [item.coverImage] : []).map((src,index) => <img key={src+index} src={src} alt={item.name+" fotoğraf "+(index+1)} loading="lazy"/>)}
+              {(item.images?.length ? item.images.slice(0,4) : item.coverImage ? [item.coverImage] : []).map((src,index) => <img key={src+index} src={src} alt={item.name+" fotoğraf "+(index+1)} loading="lazy"/>)}
               {(!item.images?.length && !item.coverImage) && <div className="showcase-empty">{item.initials}</div>}
             </div>
           </div>
