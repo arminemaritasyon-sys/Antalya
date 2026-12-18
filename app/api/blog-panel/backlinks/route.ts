@@ -57,7 +57,7 @@ async function discover(query:string){
    const res=await fetch(url,{headers:{"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/122 Safari/537.36","Accept":"text/html,application/xhtml+xml"},signal:AbortSignal.timeout(12000)});
    if(!res.ok)return;
    const html=(await res.text()).slice(0,900000);
-   const re=/<a\\b([^>]*)>([\\s\\S]*?)<\\/a>/gi;let m:RegExpExecArray|null;
+   const re=/<a\b([^>]*)>([\s\S]*?)<\/a>/gi;let m:RegExpExecArray|null;
    while((m=re.exec(html))&&found.size<24){
     const attrs=m[1];if(!/class=["'][^"']*result__a/i.test(attrs))continue;
     const href=attrs.match(/href=["']([^"']+)["']/i)?.[1];if(!href)continue;
