@@ -1,2 +1,2 @@
-export type Listing = {slug:string;name:string;area:string;age:number;description:string;initials:string;tags:string[];images?:string[];coverImage?:string;featured?:boolean;contactPhone?:string;seoTitle?:string;seoDescription?:string};
+export type Listing = {slug:string;name:string;area:string;age:number;description:string;initials:string;tags:string[];images?:string[];coverImage?:string;featured?:boolean;contactPhone?:string;height?:number;weight?:number;availability?:string;listingType?:string;seoTitle?:string;seoDescription?:string};
 export const listings: Listing[] = [];
