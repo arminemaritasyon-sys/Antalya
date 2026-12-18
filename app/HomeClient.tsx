@@ -41,7 +41,7 @@ export default function HomeClient({ listings, blogs = [], children }: { listing
               <span className="showcase-contact">☎ &nbsp; İLETİŞİME GEÇ</span>
             </div>
             <div className="showcase-gallery"><div className="showcase-track">
-              {(item.images?.length ? [...item.images, ...item.images.slice(0, Math.max(0, 4-item.images.length))].concat([...item.images, ...item.images.slice(0, Math.max(0, 4-item.images.length))]) : item.coverImage ? [item.coverImage, item.coverImage, item.coverImage, item.coverImage, item.coverImage, item.coverImage, item.coverImage, item.coverImage] : []).map((src,index) => <div className="showcase-slide" key={src+index}><Image src={src} alt={item.name+" fotoğraf "+(index+1)} width={480} height={600} sizes="(max-width: 600px) 25vw, 240px" priority={listings[0]?.slug===item.slug && index===0} loading={listings[0]?.slug===item.slug && index===0 ? "eager" : "lazy"} quality={72}/></div>)}
+              {(item.images?.length ? item.images : item.coverImage ? [item.coverImage] : []).slice(0,4).map((src,index) => <div className="showcase-slide" key={src+index}><Image src={src} alt={item.name+" fotoğraf "+(index+1)} width={480} height={600} sizes="(max-width: 600px) 15vw, 180px" priority={listings[0]?.slug===item.slug && index<4} loading={listings[0]?.slug===item.slug && index<4 ? "eager" : "lazy"} quality={65}/></div>)}
               {(!item.images?.length && !item.coverImage) && <div className="showcase-empty">{item.initials}</div>}
             </div></div>
           </div>
