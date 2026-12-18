@@ -12,8 +12,8 @@ function authorized(req: Request) {
 }
 
 function cleanDomain(value: unknown) {
-  const raw = String(value ?? "").trim().toLowerCase().replace(/^https?:\\/\\//, "").replace(/^www\\./, "").split(/[/?#]/)[0];
-  if (!raw || raw.length > 253 || !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/.test(raw)) {
+  const raw = String(value ?? "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[/?#]/)[0];
+  if (!raw || raw.length > 253 || !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(raw)) {
     throw new Error("Geçerli bir alan adı gir: ör. example.com");
   }
   return raw;
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
   if (!key) return NextResponse.json({ error: "HYPESTAT_API_KEY bulunamadı. Vercel Production ortam değişkenini kontrol et." }, { status: 503 });
   try {
     const body = await req.json();
-    const rawDomains = Array.isArray(body.domains) ? body.domains : String(body.domains || "").split(/[\\n,;]+/);
+    const rawDomains = Array.isArray(body.domains) ? body.domains : String(body.domains || "").split(/[\n,;]+/);
     const domains = [...new Set(rawDomains.map(cleanDomain))].slice(0, 8);
     if (!domains.length) return NextResponse.json({ error: "En az bir alan adı gir." }, { status: 400 });
 
