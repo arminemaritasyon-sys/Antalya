@@ -109,6 +109,10 @@ export async function runBacklinkCycle() {
   const found = await discoverBacklinkOpportunities("adult directory escort directory Antalya");
   return { ok: true, discovered: found.total, saved: found.saved, message: "Backlink fırsatları tarandı ve yeni kaynaklar listeye kaydedildi. Formlara izinsiz otomatik gönderim yapılmadı." };
 }
+async function log(sql: any, target: string, status: string, detail: string) {
+  await sql`INSERT INTO backlink_auto_logs(target,status,detail) VALUES(${target},${status},${detail.slice(0,800)})`;
+}
+
 export async function scanBacklinkTargets() {
   const sql=sqlClient(); await ensureBacklinkTables(sql);
   const rows=await sql`SELECT * FROM backlink_auto_targets ORDER BY id`;
