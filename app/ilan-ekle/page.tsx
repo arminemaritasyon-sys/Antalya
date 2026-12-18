@@ -17,9 +17,16 @@ export default function IlanEklePage(){
   const form=new FormData(formElement);
   files.forEach(file=>form.append("images",file));
   try{
-   const r=await fetch("/api/public-listings",{method:"POST",body:form});
-   const d=await r.json();
+   const endpoint=window.location.origin+"/api/public-listings";
+   let r:Response;
+   try{r=await fetch(endpoint,{method:"POST",body:form,cache:"no-store"});}
+   catch(fetchError){console.error("listing request failed",fetchError);throw new Error("Sunucuya bağlantı kurulamadı. İnternet bağlantısını kontrol edip tekrar dene.");}
+   const raw=await r.text();
+   let d:{error?:string;slug?:string};
+   try{d=JSON.parse(raw) as {error?:string;slug?:string};}
+   catch(parseError){console.error("listing response parse failed",r.status,raw.slice(0,500),parseError);throw new Error("Sunucudan geçerli yanıt alınamadı. Lütfen tekrar dene.");}
    if(!r.ok)throw new Error(d.error||"İlan yayınlanamadı.");
+   if(!d.slug)throw new Error("İlan kaydedildi ancak ilan bağlantısı alınamadı.");
    setDone("İlanın yayınlandı.");
    formElement.reset();setFiles([]);
    window.location.href="/"+d.slug;
