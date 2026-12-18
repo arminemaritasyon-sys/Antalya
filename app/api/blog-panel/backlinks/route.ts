@@ -75,16 +75,17 @@ export async function PUT(req:Request){
    code=res.status;
    if(res.ok){
     const html=(await res.text()).slice(0,2000000);
-    const anchors=html.match(/<a\\b[^>]*>/gi)||[];
+    const anchors=html.match(/<a\b[^>]*>/gi)||[];
     for(const tag of anchors){
-     const href=tag.match(/\\bhref\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))/i);
-     const target=decodeURIComponent(decode(href?.[1]||href?.[2]||href?.[3]||"").replace(/&amp;/g,"&"));
+     const href=tag.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+     let target=href?.[1]||href?.[2]||href?.[3]||"";
+     try{target=decodeURIComponent(target.replace(/&amp;/g,"&"));}catch{target=target.replace(/&amp;/g,"&");}
      if(!target)continue;
      try{
       const link=new URL(target,u);
-      if(link.hostname.toLowerCase().replace(/^www\\./,"")==="antalyaescort.cloud"){
+      if(link.hostname.toLowerCase().replace(/^www\./,"")==="antalyaescort.cloud"){
        found=true;
-       const rel=(tag.match(/\\brel\\s*=\\s*(?:"([^"]*)"|'([^']*)')/i)?.[1]||"").toLowerCase();
+       const rel=(tag.match(/\brel\s*=\s*(?:"([^"]*)"|'([^']*)')/i)?.[1]||"").toLowerCase();
        linkType=/nofollow|sponsored|ugc/.test(rel)?"nofollow":"follow";
        break;
       }
