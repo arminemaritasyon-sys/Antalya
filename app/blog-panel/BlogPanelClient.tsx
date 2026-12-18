@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 
+type Backlink = {id:number;domain:string;page_url:string;contact:string;category:string;method:string;anchor_text:string;link_type:string;status:string;notes:string;http_status:number|null;last_checked:string|null};
 type Post = { id:number; slug:string; title:string; excerpt:string; content:string; seo_title:string; seo_description:string; keywords:string[]; cover_image:string; status:"draft"|"published"; created_at:string };
 const input: React.CSSProperties = { width:"100%", border:"1px solid #ded8d4", borderRadius:9, padding:"12px 13px", minHeight:45, fontSize:15, color:"#272321", background:"#fff", outline:"none" };
 const button: React.CSSProperties = { border:0, borderRadius:9, padding:"12px 15px", background:"#7b263d", color:"#fff", fontWeight:700, fontSize:14, cursor:"pointer" };
@@ -29,7 +30,11 @@ export default function BlogPanelClient(){
  const [savingPost,setSavingPost]=useState(false);
  const [editing,setEditing]=useState<number|null>(null);
  const [postMessage,setPostMessage]=useState("");
- const [tab,setTab]=useState<"settings"|"posts">("settings");
+ const [tab,setTab]=useState<"settings"|"posts"|"backlinks">("settings");
+ const [backlinks,setBacklinks]=useState<Backlink[]>([]);
+ const [backlinkBusy,setBacklinkBusy]=useState(false);
+ const [backlinkMessage,setBacklinkMessage]=useState("");
+ const [backlinkForm,setBacklinkForm]=useState({domain:"",page_url:"",contact:"",category:"",method:"editorial",anchor_text:"",link_type:"nofollow",status:"prospect",notes:""});
  const [showEditor,setShowEditor]=useState(false);
 
  async function api(path:string, init:RequestInit={}) {
@@ -128,6 +133,10 @@ export default function BlogPanelClient(){
    }catch(e){setPostMessage(e instanceof Error?e.message:"Kaydetme başarısız.");}
    finally{setSavingPost(false);}
  }
+ async function refreshBacklinks(){setBacklinkBusy(true);try{const r=await api("/api/blog-panel/backlinks");const d=await r.json();if(!r.ok)throw new Error(d.error||"Backlink kayıtları alınamadı.");setBacklinks(d);}catch(e){setBacklinkMessage(e instanceof Error?e.message:"Liste alınamadı.");}finally{setBacklinkBusy(false);}}
+ async function addBacklink(e:React.FormEvent){e.preventDefault();setBacklinkBusy(true);setBacklinkMessage("");try{const r=await api("/api/blog-panel/backlinks",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(backlinkForm)});const d=await r.json();if(!r.ok)throw new Error(d.error||"Kayıt eklenemedi.");setBacklinks(v=>[d.item,...v]);setBacklinkForm({domain:"",page_url:"",contact:"",category:"",method:"editorial",anchor_text:"",link_type:"nofollow",status:"prospect",notes:""});setBacklinkMessage("Fırsat kaydedildi.");}catch(e){setBacklinkMessage(e instanceof Error?e.message:"Kayıt eklenemedi.");}finally{setBacklinkBusy(false);}}
+ async function checkBacklink(item:Backlink){setBacklinkBusy(true);setBacklinkMessage(item.domain+" kontrol ediliyor…");try{const r=await api("/api/blog-panel/backlinks",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:item.id})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Kontrol edilemedi.");setBacklinks(v=>v.map(x=>x.id===item.id?d.item:x));setBacklinkMessage(d.detail);}catch(e){setBacklinkMessage(e instanceof Error?e.message:"Kontrol başarısız.");}finally{setBacklinkBusy(false);}}
+ async function deleteBacklink(item:Backlink){if(!window.confirm(item.domain+" kaydı silinsin mi?"))return;const r=await api("/api/blog-panel/backlinks",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:item.id})});const d=await r.json();if(!r.ok){setBacklinkMessage(d.error||"Silinemedi.");return;}setBacklinks(v=>v.filter(x=>x.id!==item.id));}
  async function refreshPosts(){setLoadingPosts(true);try{const r=await api("/api/blog-panel/posts");const d=await r.json();if(!r.ok)throw new Error(d.error||"Bloglar alınamadı.");setPosts(d);}catch(e){setPostMessage(e instanceof Error?e.message:"Liste alınamadı.");}finally{setLoadingPosts(false);}}
  function editPost(post:Post){
    setEditing(post.id);setGenerated({title:post.title,seoTitle:post.seo_title||post.title,metaDescription:post.seo_description,keywords:post.keywords||[],excerpt:post.excerpt,markdown:post.content,sources:[]});setTopic((post.keywords||[])[0]||"");setShowEditor(true);setTab("posts");window.scrollTo({top:0,behavior:"smooth"});
@@ -157,6 +166,7 @@ export default function BlogPanelClient(){
    <nav style={{display:"flex",gap:8,marginBottom:13}}>
     <button onClick={()=>setTab("settings")} style={{...button,background:tab==="settings"?"#7b263d":"#fff",color:tab==="settings"?"#fff":"#6b5558"}}>Yayın ayarları</button>
     <button onClick={()=>{setTab("posts");void refreshPosts();}} style={{...button,background:tab==="posts"?"#7b263d":"#fff",color:tab==="posts"?"#fff":"#6b5558"}}>Bloglarım · {posts.length}</button>
+    <button onClick={()=>{setTab("backlinks");void refreshBacklinks();}} style={{...button,background:tab==="backlinks"?"#7b263d":"#fff",color:tab==="backlinks"?"#fff":"#6b5558"}}>Backlink yönetimi</button>
     <button onClick={()=>void refresh()} style={{...button,marginLeft:"auto",background:"#fff",color:"#6b5558"}}>Yenile</button>
    </nav>
    {tab==="settings"?<section style={{...card,display:"grid",gap:14}}>
