@@ -102,81 +102,13 @@ function valueFor(field: Record<string,string>, s: any) {
   return null;
 }
 
-async function submitOne(target: any, settings: any) {
-  return { status: "manual_required", detail: "Otomatik form gönderimi güvenli doğrulama ve açık yayıncı izni olmadan devre dışı. Bu hedef backlink bulucu listesinde takip edilir; CAPTCHA veya form gönderimi otomatik yapılmaz." };
-  const response = await fetch(target.submit_url, { redirect: "manual", signal: AbortSignal.timeout(12000), headers: { "User-Agent": "Mozilla/5.0 (compatible; AntalyaDirectoryReview/1.0)" } });
-  if (response.status >= 300 && response.status < 400) return { status: "manual_required", detail: "Form sayfası yönlendirdi; otomatik gönderim durduruldu." };
-  if (!response.ok) return { status: "error", detail: "Form sayfası HTTP " + response.status + " döndürdü." };
-  const html = (await response.text()).slice(0, 900000);
-  if (/recaptcha|hcaptcha|turnstile|captcha|cloudflare challenge/i.test(html)) return { status: "manual_required", detail: "CAPTCHA/güvenlik doğrulaması bulundu; aşılmadı." };
-  const formRe = /<form\b[^>]*>[\s\S]*?<\/form>/gi;
-  for (const match of html.matchAll(formRe)) {
-    const open = match[0].match(/^<form\b[^>]*>/i)?.[0] || "";
-    const fa = attrs(open);
-    if ((fa.method || "get").toLowerCase() !== "post") continue;
-    let action: URL;
-    try { action = new URL(fa.action || target.submit_url, target.submit_url); } catch { continue; }
-    if (action.hostname !== new URL(target.submit_url).hostname) continue;
-    const pairs: [string,string][] = [];
-    let filled = 0, missing: string[] = [];
-    const fieldRe = /<(input|textarea|select)\b[^>]*>/gi;
-    for (const fm of match[0].matchAll(fieldRe)) {
-      const f = attrs(fm[0]);
-      if (f.disabled !== undefined) continue;
-      const name = f.name || f.id;
-      if (!name) continue;
-      const val = valueFor(f, settings);
-      if (val !== null && val !== undefined) { pairs.push([name,val]); if (f.type !== "hidden") filled++; }
-      else if (f.required !== undefined && !["submit","button","hidden"].includes((f.type||"").toLowerCase())) missing.push(name);
-    }
-    if (missing.length) return { status: "needs_input", detail: "Eksik zorunlu alanlar: " + missing.slice(0,6).join(", ") };
-    if (!filled) return { status: "manual_required", detail: "Eşleştirilebilen alan bulunamadı." };
-    const body = new URLSearchParams(pairs);
-    const result = await fetch(action, { method: "POST", redirect: "manual", signal: AbortSignal.timeout(12000), headers: { "User-Agent": "Mozilla/5.0 (compatible; AntalyaDirectoryReview/1.0)", "Content-Type": "application/x-www-form-urlencoded" }, body });
-    if (result.status >= 300 && result.status < 400) return { status: "submitted_unconfirmed", detail: "Form gönderildi; yönlendirme nedeniyle yayın onayı doğrulanamadı." };
-    if (result.ok) return { status: "submitted_unconfirmed", detail: "Form POST edildi; dizin tarafından kabul/yayın onayı doğrulanamadı." };
-    return { status: "error", detail: "Gönderim HTTP " + result.status + " döndürdü." };
-  }
-  return { status: "manual_required", detail: "Güvenli POST formu bulunamadı." };
+async function submitOne(_target: any, _settings: any) {
+  return { status: "manual_required", detail: "Otomatik form gönderimi devre dışı. Backlink fırsatları bulunur ve listelenir; yayıncı izni, CAPTCHA veya zorunlu üyelik atlanmaz." };
 }
-
-async function log(sql: any, target: string, status: string, detail: string) {
-  await sql`INSERT INTO backlink_auto_logs(target,status,detail) VALUES(${target},${status},${detail.slice(0,800)})`;
-}
-
 export async function runBacklinkCycle() {
   const found = await discoverBacklinkOpportunities("adult directory escort directory Antalya");
   return { ok: true, discovered: found.total, saved: found.saved, message: "Backlink fırsatları tarandı ve yeni kaynaklar listeye kaydedildi. Formlara izinsiz otomatik gönderim yapılmadı." };
-  const sql = sqlClient();
-  await ensureBacklinkTables(sql);
-  const cfgRows = await sql`SELECT * FROM backlink_auto_settings WHERE id=1`;
-  const s = cfgRows[0];
-  if (!s.title || !s.description) {
-    await log(sql, "Sistem", "blocked", "Site başlığı ve açıklaması girilmeden otomatik gönderim yapılmadı.");
-    return { ok: true, message: "Site bilgileri eksik; beklemede." };
-  }
-  const rows = await sql`SELECT * FROM backlink_auto_targets WHERE enabled=TRUE ORDER BY id`;
-  const today = await sql`SELECT COUNT(*)::int AS n FROM backlink_auto_targets WHERE last_submitted::date=CURRENT_DATE`;
-  let remaining = Math.max(0, Number(s.daily_limit || 2) - Number(today[0]?.n || 0));
-  let attempted = 0;
-  for (const t of rows) {
-    if (remaining <= 0) break;
-    const recent = t.last_submitted && new Date(t.last_submitted).toDateString() === new Date().toDateString();
-    if (recent) continue;
-    try {
-      const result = await submitOne(t,s);
-      await sql`UPDATE backlink_auto_targets SET status=${result.status},detail=${result.detail},last_checked=NOW(),last_submitted=CASE WHEN ${result.status} LIKE 'submitted%' THEN NOW() ELSE last_submitted END WHERE id=${t.id}`;
-      await log(sql,t.name,result.status,result.detail);
-      if (result.status.startsWith("submitted")) { remaining--; attempted++; }
-    } catch (e) {
-      const detail = e instanceof Error ? e.message : "Gönderim hatası";
-      await sql`UPDATE backlink_auto_targets SET status='error',detail=${detail.slice(0,800)},last_checked=NOW() WHERE id=${t.id}`;
-      await log(sql,t.name,"error",detail);
-    }
-  }
-  return { ok: true, attempted, remaining };
 }
-
 export async function scanBacklinkTargets() {
   const sql=sqlClient(); await ensureBacklinkTables(sql);
   const rows=await sql`SELECT * FROM backlink_auto_targets ORDER BY id`;
