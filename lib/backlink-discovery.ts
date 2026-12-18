@@ -89,6 +89,20 @@ export async function discoverBacklinkOpportunities(input = "adult directory esc
   }));
   const unique = new Map<string, Opportunity>();
   for (const item of batches.flat()) if (!unique.has(item.domain)) unique.set(item.domain, item);
+
+  // Niche-specific fallback: search engines may throttle requests, so retain
+  // known public submission pages relevant to adult/escort directories.
+  // These are prospects only; each destination still requires human review.
+  if (input.toLowerCase().includes("escort") || input.toLowerCase().includes("adult")) {
+    const curated: Opportunity[] = [
+      { title: "ViceHunt — escort sites accepted by editorial email", url: "https://vicehunt.com/submit-site/", snippet: "Accepts adult and escort sites; email submission is free, but editorial review does not guarantee publication or a backlink.", domain: "vicehunt.com", query: "Curated adult/escort submission source" },
+      { title: "Escort Directory World — submit website", url: "https://escortdirectoryworld.com/submit", snippet: "Free reciprocal listing; requires a crawlable homepage link back to the directory and editor approval.", domain: "escortdirectoryworld.com", query: "Curated adult/escort submission source" },
+      { title: "Adult Site Ranking — webmaster site review", url: "https://adultsiteranking.net/webmaster.php", snippet: "Offers non-member submission and free webmaster membership; manual account/review process.", domain: "adultsiteranking.net", query: "Curated adult/escort submission source" },
+      { title: "TopAdultDir — escort and adult services listing", url: "https://www.topadultdir.com/en/url/submit/16", snippet: "Free listing option; manual review may take a month or more and the form includes verification.", domain: "topadultdir.com", query: "Curated adult/escort submission source" }
+    ];
+    for (const item of curated) if (!unique.has(item.domain)) unique.set(item.domain, item);
+  }
+
   const results = [...unique.values()].slice(0, 25);
   let saved = 0;
   if (persist) for (const item of results) {
