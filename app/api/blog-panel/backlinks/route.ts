@@ -63,7 +63,7 @@ async function discover(query:string){
     const href=attrs.match(/href=["']([^"']+)["']/i)?.[1];if(!href)continue;
     let target=href;
     try{const parsed=new URL(href,"https://html.duckduckgo.com");target=parsed.searchParams.get("uddg")||href;target=decodeURIComponent(target);}catch{}
-    const snippet=html.slice(re.lastIndex,re.lastIndex+700).match(/class=["'][^"']*result__snippet[^"']*["'][^>]*>([\\s\\S]*?)<\\//i)?.[1]||"";
+    const snippet="";
     add(target,m[2],snippet);
    }
   }catch{}
