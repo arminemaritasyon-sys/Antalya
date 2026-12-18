@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
 
-type Backlink = {id:number;domain:string;page_url:string;contact:string;category:string;method:string;anchor_text:string;link_type:string;status:string;notes:string;http_status:number|null;last_checked:string|null};
 type Post = { id:number; slug:string; title:string; excerpt:string; content:string; seo_title:string; seo_description:string; keywords:string[]; cover_image:string; status:"draft"|"published"; created_at:string };
 const input: React.CSSProperties = { width:"100%", border:"1px solid #ded8d4", borderRadius:9, padding:"12px 13px", minHeight:45, fontSize:15, color:"#272321", background:"#fff", outline:"none" };
 const button: React.CSSProperties = { border:0, borderRadius:9, padding:"12px 15px", background:"#7b263d", color:"#fff", fontWeight:700, fontSize:14, cursor:"pointer" };
@@ -30,13 +29,7 @@ export default function BlogPanelClient(){
  const [savingPost,setSavingPost]=useState(false);
  const [editing,setEditing]=useState<number|null>(null);
  const [postMessage,setPostMessage]=useState("");
- const [tab,setTab]=useState<"settings"|"posts"|"backlinks"|"hypestat">("settings");
- const [backlinks,setBacklinks]=useState<Backlink[]>([]);
- const [backlinkBusy,setBacklinkBusy]=useState(false);
- const [backlinkMessage,setBacklinkMessage]=useState("");
- const [backlinkSearch,setBacklinkSearch]=useState("Antalya turizm yaşam");
- const [backlinkResults,setBacklinkResults]=useState<{title:string;url:string;snippet:string;domain?:string}[]>([]);
- const [backlinkForm,setBacklinkForm]=useState({domain:"",page_url:"",contact:"",category:"",method:"editorial",anchor_text:"",link_type:"nofollow",status:"prospect",notes:""});
+ const [tab,setTab]=useState<"settings"|"posts"|"hypestat">("settings");
  const [showEditor,setShowEditor]=useState(false);
  const [hypestatDomains,setHypestatDomains]=useState("antalyaescort.cloud\nantalyahatuns.xyz\nelitemodelescort.com\nturkey.escortface.com\nturkey.escortnews.com");
  const [hypestatResults,setHypestatResults]=useState<any[]>([]);
@@ -139,12 +132,6 @@ export default function BlogPanelClient(){
    }catch(e){setPostMessage(e instanceof Error?e.message:"Kaydetme başarısız.");}
    finally{setSavingPost(false);}
  }
- async function refreshBacklinks(){setBacklinkBusy(true);try{const r=await api("/api/blog-panel/backlinks");const d=await r.json();if(!r.ok)throw new Error(d.error||"Backlink kayıtları alınamadı.");setBacklinks(d);}catch(e){setBacklinkMessage(e instanceof Error?e.message:"Liste alınamadı.");}finally{setBacklinkBusy(false);}}
- async function discoverBacklinks(){setBacklinkBusy(true);setBacklinkMessage("Yetişkin dizinlerinin başvuru sayfaları kontrol ediliyor…");setBacklinkResults([]);try{const r=await api("/api/blog-panel/backlinks",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"discover",keywords:backlinkSearch})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Arama yapılamadı.");setBacklinkResults(d.results||[]);setBacklinkMessage(d.message||"Arama tamamlandı.");}catch(e){setBacklinkMessage(e instanceof Error?e.message:"Arama başarısız.");}finally{setBacklinkBusy(false);}}
- async function saveDiscovered(item:{title:string;url:string;snippet:string;domain?:string}){setBacklinkBusy(true);try{const r=await api("/api/blog-panel/backlinks",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({domain:item.domain||item.title,page_url:item.url,category:"Otomatik bulunan yayıncı",method:"editorial",anchor_text:"Antalya",link_type:"nofollow",status:"prospect",notes:item.snippet})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Kaydedilemedi.");setBacklinks(v=>[d.item,...v]);setBacklinkResults(v=>v.filter(x=>x.url!==item.url));setBacklinkMessage("Fırsat kaydedildi.");}catch(e){setBacklinkMessage(e instanceof Error?e.message:"Kaydedilemedi.");}finally{setBacklinkBusy(false);}}
- async function addBacklink(e:React.FormEvent){e.preventDefault();setBacklinkBusy(true);setBacklinkMessage("");try{const r=await api("/api/blog-panel/backlinks",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(backlinkForm)});const d=await r.json();if(!r.ok)throw new Error(d.error||"Kayıt eklenemedi.");setBacklinks(v=>[d.item,...v]);setBacklinkForm({domain:"",page_url:"",contact:"",category:"",method:"editorial",anchor_text:"",link_type:"nofollow",status:"prospect",notes:""});setBacklinkMessage("Fırsat kaydedildi.");}catch(e){setBacklinkMessage(e instanceof Error?e.message:"Kayıt eklenemedi.");}finally{setBacklinkBusy(false);}}
- async function checkBacklink(item:Backlink){setBacklinkBusy(true);setBacklinkMessage(item.domain+" kontrol ediliyor…");try{const r=await api("/api/blog-panel/backlinks",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:item.id})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Kontrol edilemedi.");setBacklinks(v=>v.map(x=>x.id===item.id?d.item:x));setBacklinkMessage(d.detail);}catch(e){setBacklinkMessage(e instanceof Error?e.message:"Kontrol başarısız.");}finally{setBacklinkBusy(false);}}
- async function deleteBacklink(item:Backlink){if(!window.confirm(item.domain+" kaydı silinsin mi?"))return;const r=await api("/api/blog-panel/backlinks",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:item.id})});const d=await r.json();if(!r.ok){setBacklinkMessage(d.error||"Silinemedi.");return;}setBacklinks(v=>v.filter(x=>x.id!==item.id));}
  async function analyzeHypestat(){
    setHypestatBusy(true);setHypestatMessage("HypeStat verileri alınıyor…");setHypestatResults([]);
    try{
@@ -185,7 +172,6 @@ export default function BlogPanelClient(){
    <nav style={{display:"flex",gap:8,marginBottom:13}}>
     <button onClick={()=>setTab("settings")} style={{...button,background:tab==="settings"?"#7b263d":"#fff",color:tab==="settings"?"#fff":"#6b5558"}}>Yayın ayarları</button>
     <button onClick={()=>{setTab("posts");void refreshPosts();}} style={{...button,background:tab==="posts"?"#7b263d":"#fff",color:tab==="posts"?"#fff":"#6b5558"}}>Bloglarım · {posts.length}</button>
-    <button onClick={()=>{setTab("backlinks");void refreshBacklinks();}} style={{...button,background:tab==="backlinks"?"#7b263d":"#fff",color:tab==="backlinks"?"#fff":"#6b5558"}}>Backlink yönetimi</button>
     <button onClick={()=>setTab("hypestat")} style={{...button,background:tab==="hypestat"?"#7b263d":"#fff",color:tab==="hypestat"?"#fff":"#6b5558"}}>HypeStat analizi</button>
     <button onClick={()=>void refresh()} style={{...button,marginLeft:"auto",background:"#fff",color:"#6b5558"}}>Yenile</button>
    </nav>
@@ -215,9 +201,9 @@ export default function BlogPanelClient(){
      {!loadingPosts&&!posts.length&&<div style={card}>Henüz blog yazısı yok.</div>}
    </section>:tab==="hypestat"?<section style={{display:"grid",gap:12}}>
     <div style={card}>
-     <div style={{fontSize:10,letterSpacing:1.5,fontWeight:800,color:"#8b3149"}}>RAKİP VE BACKLINK İNCELEMESİ</div>
+     <div style={{fontSize:10,letterSpacing:1.5,fontWeight:800,color:"#8b3149"}}>RAKİP ALAN ADI İNCELEMESİ</div>
      <h2 style={{fontSize:20,margin:"5px 0 7px"}}>HypeStat alan adı analizi</h2>
-     <p style={{fontSize:13,color:"#766b68",lineHeight:1.5,margin:"0 0 12px"}}>Kendi siteni ve rakiplerini alt alta yaz. Trafik tahminleri, sıralama ve HypeStat otorite/backlink özetleri tek ekranda karşılaştırılır. En fazla 8 alan adı.</p>
+     <p style={{fontSize:13,color:"#766b68",lineHeight:1.5,margin:"0 0 12px"}}>Kendi siteni ve rakiplerini alt alta yaz. Trafik tahminleri, sıralama ve alan adı verileri tek ekranda karşılaştırılır. En fazla 8 alan adı.</p>
      <textarea rows={6} value={hypestatDomains} onChange={e=>setHypestatDomains(e.target.value)} placeholder={"antalyaescort.cloud\n rakip-site.com"} style={{...input,resize:"vertical"}}/>
      <button disabled={hypestatBusy||!lines(hypestatDomains).length} onClick={()=>void analyzeHypestat()} style={{...button,width:"100%",marginTop:9}}>{hypestatBusy?"Analiz ediliyor…":"📊 Rakipleri analiz et"}</button>
      {hypestatMessage&&<p role="status" style={{fontSize:12,color:"#7b263d",lineHeight:1.5,margin:"10px 0 0"}}>{hypestatMessage}</p>}
