@@ -26,7 +26,7 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     const rawDomains = Array.isArray(body.domains) ? body.domains : String(body.domains || "").split(/[\n,;]+/);
-    const domains = [...new Set(rawDomains.map(cleanDomain))].slice(0, 8);
+    const domains: string[] = [...new Set((rawDomains as unknown[]).map((value: unknown) => cleanDomain(value)))].slice(0, 8);
     if (!domains.length) return NextResponse.json({ error: "En az bir alan adı gir." }, { status: 400 });
 
     const results = await Promise.all(domains.map(async (domain: string) => {
