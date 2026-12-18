@@ -14,7 +14,19 @@ export default function HomeClient({ listings, blogs = [], children }: { listing
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const areas = useMemo(() => Array.from(new Map(listings.map(item => [areaSlug(item.area), item.area])).entries()).sort((a,b)=>a[1].localeCompare(b[1],"tr")), [listings]);
+  const areas = useMemo(() => {
+    const grouped = new Map<string, { area: string; count: number }>();
+    for (const item of listings) {
+      const slug = areaSlug(item.area);
+      const current = grouped.get(slug);
+      if (current) current.count += 1;
+      else grouped.set(slug, { area: item.area, count: 1 });
+    }
+    return Array.from(grouped.entries())
+      .filter(([, value]) => value.count >= 2)
+      .map(([slug, value]) => [slug, value.area] as [string, string])
+      .sort((a, b) => a[1].localeCompare(b[1], "tr"));
+  }, [listings]);
   const filtered = useMemo(() => listings.filter((item) => {
     const q = query.toLocaleLowerCase("tr");
     return (item.name + " " + item.area + " " + item.tags.join(" ")).toLocaleLowerCase("tr").includes(q);
