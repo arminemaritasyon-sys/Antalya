@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import Image from "next/image";
 import { useMemo, useState } from "react";
 import { Listing } from "./data";
 import { Menu, Search, X, MapPin } from "lucide-react";
@@ -40,7 +41,7 @@ export default function HomeClient({ listings, blogs = [], children }: { listing
               <span className="showcase-contact">☎ &nbsp; İLETİŞİME GEÇ</span>
             </div>
             <div className="showcase-gallery">
-              {(item.images?.length ? item.images.slice(0,4) : item.coverImage ? [item.coverImage] : []).map((src,index) => <img key={src+index} src={src} alt={item.name+" fotoğraf "+(index+1)} loading="lazy"/>)}
+              {(item.images?.length ? item.images.slice(0,4) : item.coverImage ? [item.coverImage] : []).map((src,index) => <Image key={src+index} src={src} alt={item.name+" fotoğraf "+(index+1)} width={480} height={600} sizes="(max-width: 600px) 15vw, 180px" priority={listings[0]?.slug===item.slug && index===0} loading={listings[0]?.slug===item.slug && index===0 ? "eager" : "lazy"} quality={72}/>)}
               {(!item.images?.length && !item.coverImage) && <div className="showcase-empty">{item.initials}</div>}
             </div>
           </div>
