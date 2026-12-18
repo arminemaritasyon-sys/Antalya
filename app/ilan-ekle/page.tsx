@@ -16,7 +16,7 @@ export default function IlanEklePage(){
  async function submit(e:React.FormEvent<HTMLFormElement>){
   e.preventDefault();
   const formElement=e.currentTarget;
-  setBusy(true);setMessage("");setDone("");
+  setBusy(true);setMessage("");setDone(null);
   try{
    const fields=formElement.querySelectorAll<HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement>("input[name],textarea[name],select[name]");
    const values:Record<string,string>={};
