@@ -19,6 +19,8 @@ export async function POST(request: Request) {
     const description = clean(body.description, 2500), phone = clean(body.phone, 25);
     const availability = clean(body.availability, 80), listingType = clean(body.listingType, 40);
     const images = Array.isArray(body.images) ? body.images.filter((v: unknown): v is string => typeof v === "string") : [];
+    const consent = clean(body.consent, 8);
+    if (consent !== "on") return NextResponse.json({ error: "Yayın izni ve 18+ onayını işaretlemelisin." }, { status: 400 });
     if (!name || !area || !description || !Number.isInteger(age) || age < 18 || age > 99 || !Number.isInteger(height) || height < 130 || height > 220 || !Number.isInteger(weight) || weight < 35 || weight > 200 || !availability || !listingType)
       return NextResponse.json({ error: "İlan bilgilerini kontrol et. Yaş 18 veya üzeri olmalı." }, { status: 400 });
     if (images.length < 5 || images.length > 8) return NextResponse.json({ error: "5 ile 8 arasında fotoğraf eklemelisin." }, { status: 400 });
@@ -43,10 +45,14 @@ export async function POST(request: Request) {
     await sql`ALTER TABLE listings ADD COLUMN IF NOT EXISTS weight INTEGER NOT NULL DEFAULT 0`;
     await sql`ALTER TABLE listings ADD COLUMN IF NOT EXISTS availability TEXT NOT NULL DEFAULT 'Ev · Otel · Rezidans'`;
     await sql`ALTER TABLE listings ADD COLUMN IF NOT EXISTS listing_type TEXT NOT NULL DEFAULT 'Bireysel'`;
-    stage = "ilanı kaydetme";
+    stage = "SEO bilgilerini hazırlama";
     const slug = slugify(name) + "-" + Date.now().toString(36);
-    await sql`INSERT INTO listings(slug,name,area,age,description,images,cover_image,published,contact_phone,height,weight,availability,listing_type)
-      VALUES(${slug},${name},${area},${age},${description},${JSON.stringify(images)}::jsonb,${images[0] || ""},TRUE,${phone},${height},${weight},${availability},${listingType})`;
+    const seoTitle = `Antalya ${area} Profil İlanı | ${name}`.slice(0, 65);
+    const cleanExcerpt = description.replace(/\\s+/g, " ").trim();
+    const seoDescription = (`Antalya ${area} bölgesinde ${name} profili. ${age} yaş, ${height} cm, ${weight} kg. ${availability}. ` + cleanExcerpt).slice(0, 158);
+    stage = "ilanı kaydetme";
+    await sql`INSERT INTO listings(slug,name,area,age,description,images,cover_image,published,contact_phone,height,weight,availability,listing_type,seo_title,seo_description)
+      VALUES(${slug},${name},${area},${age},${description},${JSON.stringify(images)}::jsonb,${images[0] || ""},TRUE,${phone},${height},${weight},${availability},${listingType},${seoTitle},${seoDescription})`;
     return NextResponse.json({ ok: true, slug });
   } catch (error) {
     console.error("public listing publish error at", stage, error);
