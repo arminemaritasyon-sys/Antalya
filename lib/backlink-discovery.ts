@@ -29,7 +29,7 @@ function parseResults(html: string, query: string): Opportunity[] {
   return [...found.values()];
 }
 
-export async function discoverBacklinkOpportunities(input = "adult directory escort directory Antalya") {
+export async function discoverBacklinkOpportunities(input = "adult directory escort directory Antalya", persist = true) {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL yapılandırılmamış.");
   const sql = neon(process.env.DATABASE_URL);
   await sql`CREATE TABLE IF NOT EXISTS backlink_prospects (
@@ -68,7 +68,7 @@ export async function discoverBacklinkOpportunities(input = "adult directory esc
   for (const item of batches.flat()) if (!unique.has(item.domain)) unique.set(item.domain, item);
   const results = [...unique.values()].slice(0, 25);
   let saved = 0;
-  for (const item of results) {
+  if (persist) for (const item of results) {
     const notes = "Arama sorgusu: " + item.query + (item.snippet ? " | " + item.snippet : "");
     const inserted = await sql`INSERT INTO backlink_prospects(domain,page_url,category,method,link_type,status,notes)
       SELECT ${item.domain},${item.url},'Otomatik bulunan backlink fırsatı','editorial','nofollow','prospect',${notes}
