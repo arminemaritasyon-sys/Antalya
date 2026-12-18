@@ -14,9 +14,12 @@ export default function IlanEklePage(){
  }
  async function submit(e:React.FormEvent<HTMLFormElement>){
   e.preventDefault();const formElement=e.currentTarget;setBusy(true);setMessage("");setDone("");
-  const form=new FormData(formElement);
-  files.forEach(file=>form.append("images",file));
   try{
+   // Avoid Safari iOS FormData(formElement) pattern-matching failure; serialize fields explicitly.
+   const form=new FormData();
+   const fields=formElement.querySelectorAll<HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement>("input[name],textarea[name],select[name]");
+   fields.forEach(field=>{if(field.name&&field.type!=="file")form.append(field.name,field.value);});
+   files.forEach(file=>form.append("images",file,file.name||"photo.jpg"));
    const endpoint=window.location.origin+"/api/public-listings";
    let r:Response;
    try{r=await fetch(endpoint,{method:"POST",body:form,cache:"no-store"});}
