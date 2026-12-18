@@ -1,4 +1,5 @@
 import { neon } from "@neondatabase/serverless";
+import { discoverBacklinkOpportunities } from "@/lib/backlink-discovery";
 
 export const TARGETS = [
   { name: "Find-Escort.us", url: "https://find-escort.us/en/submit-url", note: "Dizin başvuru formu; kabul koşulları manuel kontrol edilmeli." },
@@ -102,6 +103,7 @@ function valueFor(field: Record<string,string>, s: any) {
 }
 
 async function submitOne(target: any, settings: any) {
+  return { status: "manual_required", detail: "Otomatik form gönderimi güvenli doğrulama ve açık yayıncı izni olmadan devre dışı. Bu hedef backlink bulucu listesinde takip edilir; CAPTCHA veya form gönderimi otomatik yapılmaz." };
   const response = await fetch(target.submit_url, { redirect: "manual", signal: AbortSignal.timeout(12000), headers: { "User-Agent": "Mozilla/5.0 (compatible; AntalyaDirectoryReview/1.0)" } });
   if (response.status >= 300 && response.status < 400) return { status: "manual_required", detail: "Form sayfası yönlendirdi; otomatik gönderim durduruldu." };
   if (!response.ok) return { status: "error", detail: "Form sayfası HTTP " + response.status + " döndürdü." };
@@ -143,6 +145,8 @@ async function log(sql: any, target: string, status: string, detail: string) {
 }
 
 export async function runBacklinkCycle() {
+  const found = await discoverBacklinkOpportunities("adult directory escort directory Antalya");
+  return { ok: true, discovered: found.total, saved: found.saved, message: "Backlink fırsatları tarandı ve yeni kaynaklar listeye kaydedildi. Formlara izinsiz otomatik gönderim yapılmadı." };
   const sql = sqlClient();
   await ensureBacklinkTables(sql);
   const cfgRows = await sql`SELECT * FROM backlink_auto_settings WHERE id=1`;
