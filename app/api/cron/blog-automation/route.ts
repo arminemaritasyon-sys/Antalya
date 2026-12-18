@@ -68,7 +68,7 @@ export async function GET(request: Request) {
       headers: { "Content-Type": "application/json" },
       signal: AbortSignal.timeout(240000),
       body: JSON.stringify({
-        model: "Olala-v1.0-mini-7A1B", temperature: 0.6, max_tokens: 4500,
+        model: "Olala-v1.0-mini-7A1B", temperature: 0.6, max_tokens: 6500,
         response_format: { type: "json_object" },
         messages: [
           {
@@ -83,7 +83,36 @@ export async function GET(request: Request) {
     const data: any = await ai.json();
     const raw = data.choices?.[0]?.message?.content;
     if (typeof raw !== "string") throw new Error("AI boş içerik döndürdü.");
-    const article = JSON.parse(raw);
+    let article: any;
+    try {
+      const cleaned = raw.replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "").trim();
+      article = JSON.parse(cleaned);
+    } catch {
+      console.warn("[blog-automation] AI JSON yanıtı bozuk veya kesilmiş; kısa içerik isteğiyle yeniden deneniyor.");
+      const retry = await fetch("https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(240000),
+        body: JSON.stringify({
+          model: "Olala-v1.0-mini-7A1B", temperature: 0.4, max_tokens: 6500,
+          response_format: { type: "json_object" },
+          messages: [
+            { role: "system", content: "Türkçe SEO editörüsün. Yalnızca geçerli, eksiksiz JSON nesnesi döndür. Markdown kod bloğu kullanma. title, excerpt, seo_title, seo_description, content, keywords alanlarını üret. content alanı 450-600 kelime olsun; başlık, giriş, 4 H2, 3 kısa SSS ve sonuç içersin. JSON dizgelerinde satır sonlarını ve tırnakları doğru kaçır. Grafik pornografik tasvir, reşit olmayanlarla ilgili cinsel içerik, zorlama veya şiddet üretme. Yetişkinlere yönelik konuları rıza, güvenlik ve saygı çerçevesinde işle." },
+            { role: "user", content: "Anahtar kelime: " + keyword + ". Bölge: Antalya. Rakip araştırması ve içerik bağlamı: " + research + ". İlk yanıt biçimsel olarak hatalıydı; bu kez tüm JSON'u eksiksiz kapat." }
+          ]
+        })
+      });
+      if (!retry.ok) throw new Error("AI yeniden denemesi başarısız: " + retry.status);
+      const retryData: any = await retry.json();
+      const retryRaw = retryData.choices?.[0]?.message?.content;
+      if (typeof retryRaw !== "string") throw new Error("AI yeniden denemede boş içerik döndürdü.");
+      const retryClean = retryRaw.replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "").trim();
+      try {
+        article = JSON.parse(retryClean);
+      } catch {
+        throw new Error("AI yanıtı iki denemede de geçerli JSON üretmedi; blog yayınlanmadı.");
+      }
+    }
     const title = String(article.title || "").slice(0, 180);
     const content = String(article.content || "").slice(0, 22000);
     if (!title || content.length < 900) throw new Error("İçerik yayın kalite kontrolünden geçemedi.");
