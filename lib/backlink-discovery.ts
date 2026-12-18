@@ -8,9 +8,8 @@ function decodeHtml(value: string) {
 
 function parseResults(html: string, query: string): Opportunity[] {
   const found = new Map<string, Opportunity>();
-  const excluded = /duckduckgo|google\\.|bing\\.|facebook|instagram|youtube|tiktok|linkedin|pinterest|x\\.com|reddit\\.com|wikipedia\\.org/i;
-  // Search result anchors are parsed independently; provider markup often changes its wrapper divs.
-  const anchors = html.match(/<a\\b[^>]*class=["'][^"']*result__a[^"']*["'][^>]*>[\\s\\S]*?<\\/a>/gi) || [];
+  const excluded = /duckduckgo|google\.|bing\.|facebook|instagram|youtube|tiktok|linkedin|pinterest|x\.com|reddit\.com|wikipedia\.org/i;
+  const anchors = html.match(/<a\b[^>]*class=["'][^"']*result__a[^"']*["'][^>]*>[\s\S]*?<\/a>/gi) || [];
   for (const anchor of anchors) {
     try {
       const hrefMatch = anchor.match(/href=["']([^"']+)["']/i);
@@ -19,24 +18,22 @@ function parseResults(html: string, query: string): Opportunity[] {
       const wrapped = new URL(href, "https://html.duckduckgo.com");
       href = wrapped.searchParams.get("uddg") || href;
       const url = new URL(decodeURIComponent(href));
-      const domain = url.hostname.toLowerCase().replace(/^www\\./, "");
+      const domain = url.hostname.toLowerCase().replace(/^www\./, "");
       if (!["http:", "https:"].includes(url.protocol) || excluded.test(domain)) continue;
       if (domain === "antalyaescort.cloud" || domain.endsWith(".antalyaescort.cloud")) continue;
-      const title = decodeHtml(anchor.replace(/<[^>]*>/g, " ")).replace(/\\s+/g, " ").trim();
+      const title = decodeHtml(anchor.replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
       if (!title || found.has(domain)) continue;
-      const snippet = "";
       found.set(domain, { title, url: url.toString(), snippet: "Arama sonucunda bulundu; yayın ve başvuru koşulları henüz doğrulanmadı.", domain, query });
     } catch {}
   }
-  // Fallback for Bing RSS, whose result structure is more stable than HTML wrappers.
   if (!found.size) {
-    const items = html.match(/<item>[\\s\\S]*?<\\/item>/gi) || [];
+    const items = html.match(/<item>[\s\S]*?<\/item>/gi) || [];
     for (const item of items) {
       try {
-        const title = decodeHtml((item.match(/<title><!\\[CDATA\\[([\\s\\S]*?)\\]\\]><\\/title>/i)?.[1] || item.match(/<title>([\\s\\S]*?)<\\/title>/i)?.[1] || "").replace(/<[^>]*>/g, "")).trim();
-        const href = decodeHtml((item.match(/<link>([\\s\\S]*?)<\\/link>/i)?.[1] || "").trim());
+        const title = decodeHtml((item.match(/<title><!\[CDATA\[([\s\S]*?)\]\]><\/title>/i)?.[1] || item.match(/<title>([\s\S]*?)<\/title>/i)?.[1] || "").replace(/<[^>]*>/g, "")).trim();
+        const href = decodeHtml((item.match(/<link>([\s\S]*?)<\/link>/i)?.[1] || "").trim());
         const url = new URL(href);
-        const domain = url.hostname.toLowerCase().replace(/^www\\./, "");
+        const domain = url.hostname.toLowerCase().replace(/^www\./, "");
         if (!title || excluded.test(domain) || domain === "antalyaescort.cloud" || found.has(domain)) continue;
         found.set(domain, { title, url: url.toString(), snippet: "Bing arama sonucunda bulundu; yayın ve başvuru koşulları henüz doğrulanmadı.", domain, query });
       } catch {}
