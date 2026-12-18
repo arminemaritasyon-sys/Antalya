@@ -780,3 +780,12 @@ body,.portal{max-width:100%;overflow-x:clip}
  -webkit-backdrop-filter:blur(3px)!important;
  backdrop-filter:blur(3px)!important;
 }
+
+/* Slow continuous photo carousel; duplicated list creates seamless loop */
+.showcase-gallery{display:block!important;overflow:hidden!important;white-space:nowrap!important}
+.showcase-gallery .showcase-slide{display:inline-block!important;vertical-align:top!important;width:25%!important;height:100%!important;padding-right:2px!important;animation:showcase-scroll 28s linear infinite}
+.showcase-gallery .showcase-slide img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important}
+@keyframes showcase-scroll{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+.showcase-info{background:linear-gradient(90deg,rgba(8,7,8,.54),rgba(13,10,11,.38))!important;-webkit-backdrop-filter:blur(1.2px)!important;backdrop-filter:blur(1.2px)!important}
+.showcase:hover .showcase-gallery .showcase-slide{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.showcase-gallery .showcase-slide{animation:none!important}}
