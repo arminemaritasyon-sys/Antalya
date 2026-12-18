@@ -31,8 +31,18 @@ export default function HomeClient({ listings, blogs = [], children }: { listing
     <section className="listing-feed" id="ilanlar" aria-label="Antalya ilanları">
       {filtered.map(item => <article className="showcase" key={item.slug}>
         <Link href={"/"+item.slug} className="showcase-link" aria-label={item.name+" profilini görüntüle"}>
-          <div className="showcase-photo">
-            {(item.coverImage || item.images?.[0]) ? <img className="listing-image" src={item.coverImage || item.images![0]} alt={item.name+" profil fotoğrafı"} /> : <div className="full-photo-placeholder"><span className="placeholder-initials">{item.initials}</span></div>}
+          <div className="showcase-card">
+            <div className="showcase-info">
+              <strong className="showcase-name">{item.name}<span>♥</span></strong>
+              <div className="showcase-line"><span className="showcase-symbol">⌂</span><span>{item.availability || "Ev · Otel · Rezidans"}</span></div>
+              <div className="showcase-line"><span className="showcase-symbol">◆</span><span>{item.age} yaş · {item.height ? item.height+" cm" : "Boy belirtilmedi"} · {item.weight ? item.weight+" kg" : "Kilo belirtilmedi"}</span></div>
+              <div className="showcase-line"><span className="showcase-symbol">♥</span><span>{item.listingType || "Bireysel"}</span></div>
+              <span className="showcase-contact">☎ &nbsp; İLETİŞİME GEÇ</span>
+            </div>
+            <div className="showcase-gallery">
+              {(item.images?.length ? item.images : item.coverImage ? [item.coverImage] : []).map((src,index) => <img key={src+index} src={src} alt={item.name+" fotoğraf "+(index+1)} loading="lazy"/>)}
+              {(!item.images?.length && !item.coverImage) && <div className="showcase-empty">{item.initials}</div>}
+            </div>
           </div>
         </Link>
       </article>)}
