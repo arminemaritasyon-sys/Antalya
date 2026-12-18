@@ -33,30 +33,35 @@ export async function GET(request: Request) {
     }
 
     const keyword = words[index];
-    const pages = await Promise.all(urls.map(async (raw) => {
-      const u = new URL(raw);
-      const host = u.hostname.toLowerCase();
-      if (!["http:", "https:"].includes(u.protocol) || u.username || u.password || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) {
-        throw new Error("Rakip URL güvenlik kontrolünden geçemedi.");
+    const pages = (await Promise.all(urls.map(async (raw) => {
+      try {
+        const u = new URL(raw);
+        const host = u.hostname.toLowerCase();
+        if (!["http:", "https:"].includes(u.protocol) || u.username || u.password || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) {
+          throw new Error("Rakip URL güvenlik kontrolünden geçemedi.");
+        }
+        const res = await fetch(u.toString(), {
+          signal: AbortSignal.timeout(12000), redirect: "error",
+          headers: { "User-Agent": "Mozilla/5.0 (compatible; AntalyaContentBot/1.0)" }
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const html = (await res.text()).slice(0, 500000);
+        const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+        const text = html
+          .replace(/<script[^>]*>[\s\S]*?<\/script>|<style[^>]*>[\s\S]*?<\/style>/gi, " ")
+          .replace(/<[^>]+>/g, " ")
+          .replace(/&nbsp;|&amp;/g, " ")
+          .replace(/\s+/g, " ")
+          .slice(0, 2500);
+        return "Rakip: " + (title ? title[1] : host) + "\n" + text;
+      } catch (error) {
+        console.warn("[blog-automation] Rakip sayfası atlandı:", raw, error instanceof Error ? error.message : "Erişim hatası");
+        return "";
       }
-      const res = await fetch(u.toString(), {
-        signal: AbortSignal.timeout(12000), redirect: "error",
-        headers: { "User-Agent": "Mozilla/5.0 (compatible; AntalyaContentBot/1.0)" }
-      });
-      if (!res.ok) throw new Error("Rakip sayfası okunamadı: " + host);
-      const html = (await res.text()).slice(0, 500000);
-      const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-      const text = html
-        .replace(/<script[^>]*>[\s\S]*?<\/script>|<style[^>]*>[\s\S]*?<\/style>/gi, " ")
-        .replace(/<[^>]+>/g, " ")
-        .replace(/&nbsp;|&amp;/g, " ")
-        .replace(/\s+/g, " ")
-        .slice(0, 2500);
-      return "Rakip: " + (title ? title[1] : host) + "\n" + text;
-    }));
+    }))).filter(Boolean);
     const research = pages.length
       ? pages.join("\n\n---\n\n")
-      : "Rakip URL girilmedi. Yalnızca anahtar kelimeyi, Antalya bağlamını ve doğrulanabilir genel bilgiyi kullan; güncel veya özel veri uydurma.";
+      : "Rakip sayfaları okunamadı veya URL girilmedi. Yalnızca anahtar kelimeyi, Antalya bağlamını ve doğrulanabilir genel bilgiyi kullan; güncel veya özel veri uydurma.";
 
     const ai = await fetch("https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions", {
       method: "POST",
