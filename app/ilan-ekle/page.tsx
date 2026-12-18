@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { upload } from "@vercel/blob/client";
 import { ArrowLeft, ImagePlus, X } from "lucide-react";
 
 export default function IlanEklePage(){
@@ -13,27 +14,26 @@ export default function IlanEklePage(){
   setFiles(next);e.target.value="";
  }
  async function submit(e:React.FormEvent<HTMLFormElement>){
-  e.preventDefault();const formElement=e.currentTarget;setBusy(true);setMessage("");setDone("");
+  e.preventDefault();
+  const formElement=e.currentTarget;
+  setBusy(true);setMessage("");setDone("");
   try{
-   // Avoid Safari iOS FormData(formElement) pattern-matching failure; serialize fields explicitly.
-   const form=new FormData();
    const fields=formElement.querySelectorAll<HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement>("input[name],textarea[name],select[name]");
-   fields.forEach(field=>{if(field.name&&field.type!=="file")form.append(field.name,field.value);});
-   files.forEach(file=>form.append("images",file,file.name||"photo.jpg"));
-   const endpoint=window.location.origin+"/api/public-listings";
-   let r:Response;
-   try{r=await fetch(endpoint,{method:"POST",body:form,cache:"no-store"});}
-   catch(fetchError){console.error("listing request failed",fetchError);throw new Error("Sunucuya bağlantı kurulamadı. İnternet bağlantısını kontrol edip tekrar dene.");}
-   const raw=await r.text();
-   let d:{error?:string;slug?:string};
-   try{d=JSON.parse(raw) as {error?:string;slug?:string};}
-   catch(parseError){console.error("listing response parse failed",r.status,raw.slice(0,500),parseError);throw new Error("Sunucudan geçerli yanıt alınamadı. Lütfen tekrar dene.");}
-   if(!r.ok)throw new Error(d.error||"İlan yayınlanamadı.");
-   if(!d.slug)throw new Error("İlan kaydedildi ancak ilan bağlantısı alınamadı.");
-   setDone("İlanın yayınlandı.");
-   formElement.reset();setFiles([]);
-   window.location.href="/"+d.slug;
-  }catch(err){setMessage(err instanceof Error?err.message:"Bir hata oluştu.");}
+   const values:Record<string,string>={};
+   fields.forEach(field=>{if(field.name&&field.type!=="file")values[field.name]=field.value;});
+   const uploaded=await Promise.all(files.map((file,index)=>upload(
+    "listings/"+Date.now()+"-"+index+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_"),
+    file,{access:"public",handleUploadUrl:"/api/listing-upload",contentType:file.type}
+   )));
+   const response=await fetch("/api/public-listings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...values,images:uploaded.map(item=>item.url)})});
+   const raw=await response.text();
+   let data:{error?:string;slug?:string};
+   try{data=JSON.parse(raw) as {error?:string;slug?:string};}
+   catch{throw new Error("Sunucudan yanıt alınamadı (HTTP "+response.status+").");}
+   if(!response.ok)throw new Error(data.error||"İlan kaydedilemedi.");
+   if(!data.slug)throw new Error("İlan kaydedildi ancak bağlantısı alınamadı.");
+   setDone("İlanın yayınlandı.");formElement.reset();setFiles([]);window.location.href="/"+data.slug;
+  }catch(err){console.error("listing publish failed",err);setMessage(err instanceof Error?err.message:"İlan yayınlanamadı. Lütfen tekrar dene.");}
   finally{setBusy(false);}
  }
  const field:React.CSSProperties={width:"100%",minHeight:48,padding:"12px 13px",border:"1px solid #ded8dc",borderRadius:10,fontSize:16,background:"#fff",color:"#241b20"};
