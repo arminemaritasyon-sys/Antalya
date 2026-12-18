@@ -790,3 +790,11 @@ body,.portal{max-width:100%;overflow-x:clip}
 .showcase-info{background:linear-gradient(90deg,rgba(8,7,8,.54),rgba(13,10,11,.38))!important;-webkit-backdrop-filter:blur(1.2px)!important;backdrop-filter:blur(1.2px)!important}
 .showcase:hover .showcase-gallery .showcase-slide{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.showcase-gallery .showcase-slide{animation:none!important}}
+
+
+/* Final: four fixed side-by-side photos, no carousel animation */
+.showcase-gallery{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-template-rows:1fr!important;gap:2px!important;overflow:hidden!important}
+.showcase-gallery .showcase-track{display:contents!important;width:100%!important;height:100%!important;animation:none!important;transform:none!important}
+.showcase-gallery .showcase-slide{display:block!important;position:relative!important;flex:initial!important;width:auto!important;height:100%!important;padding:0!important;min-width:0!important;overflow:hidden!important}
+.showcase-gallery .showcase-slide img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important}
+.showcase-info{background:linear-gradient(90deg,rgba(8,7,8,.54),rgba(13,10,11,.38))!important;-webkit-backdrop-filter:blur(1.2px)!important;backdrop-filter:blur(1.2px)!important}
