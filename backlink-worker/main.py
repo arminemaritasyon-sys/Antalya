@@ -167,7 +167,6 @@ async def run_cycle():
     with conn() as c:
         s=dict(c.execute("SELECT * FROM settings WHERE id=1").fetchone())
         targets=[dict(x) for x in c.execute("SELECT * FROM targets WHERE enabled=1")]
-    if not s["enabled"]: return
     if not s["title"] or not s["description"]:
         log("Sistem","blocked","Site başlığı ve açıklaması girilmeden gönderim yapılmadı.")
         return
