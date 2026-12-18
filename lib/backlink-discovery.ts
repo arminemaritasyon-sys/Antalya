@@ -22,8 +22,12 @@ function parseResults(html: string, query: string): Opportunity[] {
       if (!["http:", "https:"].includes(url.protocol) || excluded.test(domain)) continue;
       if (domain === "antalyaescort.cloud" || domain.endsWith(".antalyaescort.cloud")) continue;
       const title = decodeHtml(anchor.replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
-      if (!title || found.has(domain)) continue;
-      found.set(domain, { title, url: url.toString(), snippet: "Arama sonucunda bulundu; yayın ve başvuru koşulları henüz doğrulanmadı.", domain, query });
+      const opportunityIntent = /directory|submit|submission|add[- ]?(your|a|website|site|listing)|list[- ]?your|advertis|guest[- ]?post|write[- ]?for[- ]?us|contribut|partner|business[- ]?listing/i;
+      const anchorIndex = html.indexOf(anchor);
+      const surrounding = html.slice(Math.max(0, anchorIndex - 250), Math.min(html.length, anchorIndex + anchor.length + 1200));
+      const snippet = decodeHtml((surrounding.match(/class=["'][^"']*result__snippet[^"']*["'][^>]*>([\s\S]*?)<\/[^>]+>/i)?.[1] || "").replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
+      if (!title || !opportunityIntent.test(title + " " + url.pathname + " " + snippet) || found.has(domain)) continue;
+      found.set(domain, { title, url: url.toString(), snippet: snippet || "Başvuru koşulları henüz doğrulanmadı.", domain, query });
     } catch {}
   }
   if (!found.size) {
@@ -34,8 +38,10 @@ function parseResults(html: string, query: string): Opportunity[] {
         const href = decodeHtml((item.match(/<link>([\s\S]*?)<\/link>/i)?.[1] || "").trim());
         const url = new URL(href);
         const domain = url.hostname.toLowerCase().replace(/^www\./, "");
-        if (!title || excluded.test(domain) || domain === "antalyaescort.cloud" || found.has(domain)) continue;
-        found.set(domain, { title, url: url.toString(), snippet: "Bing arama sonucunda bulundu; yayın ve başvuru koşulları henüz doğrulanmadı.", domain, query });
+        const description = decodeHtml((item.match(/<description><!\[CDATA\[([\s\S]*?)\]\]><\/description>/i)?.[1] || item.match(/<description>([\s\S]*?)<\/description>/i)?.[1] || "").replace(/<[^>]*>/g, " ")).trim();
+        const opportunityIntent = /directory|submit|submission|add[- ]?(your|a|website|site|listing)|list[- ]?your|advertis|guest[- ]?post|write[- ]?for[- ]?us|contribut|partner|business[- ]?listing/i;
+        if (!title || excluded.test(domain) || domain === "antalyaescort.cloud" || !opportunityIntent.test(title + " " + url.pathname + " " + description) || found.has(domain)) continue;
+        found.set(domain, { title, url: url.toString(), snippet: description || "Başvuru koşulları henüz doğrulanmadı.", domain, query });
       } catch {}
     }
   }
@@ -54,11 +60,12 @@ export async function discoverBacklinkOpportunities(input = "adult directory esc
   )`;
   const q = input.toLowerCase().includes("escort") || input.toLowerCase().includes("adult")
     ? [
-      '"adult directory" "submit site" free',
-      '"escort directory" "add listing" OR "submit"',
-      '"adult websites" "add url" directory',
-      '"adult webmaster" directory submit website',
-      'Antalya escort directory submit site'
+      '"adult directory" "submit your site"',
+      '"adult directory" "add your site" OR "add listing"',
+      '"escort directory" "submit listing"',
+      '"escort directory" "advertise" OR "add listing"',
+      'adult webmaster directory "submit" website',
+      'Antalya directory "add listing" OR "submit site"'
     ]
     : [
       input + ' guest post contribute write for us',
