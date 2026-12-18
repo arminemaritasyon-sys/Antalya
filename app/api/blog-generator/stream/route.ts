@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
         send(controller, { type: "step", step: 1, status: "active", message: "Eklediğin rakip sayfalar taranıyor…" });
         const pages = await Promise.allSettled(urls.map(readPage));
         const sources = pages.flatMap(p => p.status === "fulfilled" ? [p.value] : []);
-        if (sources.length !== competitors.length) throw new Error("Eklediğin rakip sayfaların bazıları okunamadı. Başarılı okunan: " + sources.length + "/" + competitors.length + ". Bağlantıları kontrol et veya rakip alanını boş bırak.");
+        if (competitors.length && sources.length === 0) send(controller, { type: "step", step: 1, status: "done", message: "Rakip sayfalar okunamadı; anahtar kelime ve arama niyeti üzerinden devam ediliyor." });
         send(controller, { type: "step", step: 1, status: "done", message: "Girilen rakip sayfalar incelendi.", sources: sources.map(({ title, link }) => ({ title, link })) });
         const sourceText = sources.map((s, i) => "RAKİP " + (i + 1) + ": " + s.title + "\nURL: " + s.link + "\nAçıklama: " + s.description + "\nBaşlıklar:\n" + s.headings.join("\n") + "\nİçerik:\n" + s.excerpt).join("\n\n---\n\n");
         send(controller, { type: "step", step: 2, status: "active", message: "Rakiplerin başlıkları, arama niyeti ve içerik eksikleri analiz ediliyor…" });
@@ -111,12 +111,17 @@ export async function POST(request: NextRequest) {
         const draft = await askGemini("Türkçe uzman blog yazarı ol. Anahtar kelime: " + topic + ". Bölge: Antalya ve Türkiye. " + editorialScope + " Kısa-orta uzunlukta, yaklaşık 900-1300 kelimelik, özgün ve yararlı bir yazı yaz. Rakip metinlerini kopyalama veya yeniden ifade ederek çoğaltma. Doğal anahtar kelime kullanımı, anlaşılır H2/H3, uygulanabilir öneriler, SSS ve sonuç ekle. Konuyu turizmle sınırlama; anahtar kelimenin arama niyetine uygun yetişkin yaşamı ve ilişki konularını da ele al. Markdown kullan. Plan:\\n" + outline + "\\nAraştırma verisi:\\n" + sourceText, apiKey);
         send(controller, { type: "step", step: 3, status: "done", message: "Blog taslağı oluşturuldu." });
         send(controller, { type: "step", step: 4, status: "active", message: "SEO başlığı, meta açıklaması ve son düzenleme yapılıyor…" });
-        const finalText = await askGemini("Kıdemli SEO editörü ol. Yazıyı kısaltmadan düzenle. En üstte SEO_TITLE: ... ve META_DESCRIPTION: ... ver. Başlık 60, açıklama 160 karakteri aşmasın. Sonra tam yazıyı Markdown ver.\n" + draft, apiKey);
-        const title = finalText.match(/SEO_TITLE:\s*(.+)/i)?.[1]?.trim() || topic;
-        const metaDescription = finalText.match(/META_DESCRIPTION:\s*(.+)/i)?.[1]?.trim() || topic + " hakkında kapsamlı bilgiler ve pratik öneriler.";
-        const markdown = finalText.replace(/^SEO_TITLE:.*\n?/im, "").replace(/^META_DESCRIPTION:.*\n?/im, "").trim();
-        send(controller, { type: "step", step: 4, status: "done", message: "SEO düzenlemesi tamamlandı." });
-        send(controller, { type: "result", result: { title, metaDescription, markdown, sources: sources.map(({ title, link }) => ({ title, link })) } });
+        const finalText = await askGemini("Kıdemli Türkçe SEO editörü ol. Yazıyı kısaltmadan düzenle ve aşağıdaki alanları ayrı satırlarda, tam bu etiketlerle üret: ARTICLE_TITLE: (okuyucuya görünen doğal H1, 45-75 karakter), SEO_TITLE: (arama sonucu başlığı, 50-60 karakter), META_DESCRIPTION: (özgün, tıklama niyetine uygun, 140-160 karakter), RELATED_KEYWORDS: (ana kelime ve 5-10 yakın anlamlı/yerel arama sorgusu, virgülle ayrılmış). Ardından ARTICLE: satırından sonra tam yazıyı Markdown olarak ver. Ana kelimeyi başlık, ilk paragraf ve uygun en az bir alt başlıkta doğal geçir; varyasyonları anlamsal olarak kullan. İlçe/mahalle isimlerini yalnızca içerik gerçekten o bölgeyi kapsıyorsa ekle. Aynı kelimeyi tekrar tekrar doldurma, arama hacmi veya sıralama garantisi uydurma. Tek H1 olacak; gövdede H2/H3 kullan.\n" + draft, apiKey);
+        const readField = (label: string, fallback: string) => finalText.match(new RegExp("^" + label + ":\\s*(.+)$", "im"))?.[1]?.trim() || fallback;
+        const title = readField("ARTICLE_TITLE", topic);
+        const seoTitle = readField("SEO_TITLE", title).slice(0, 65);
+        const metaDescription = readField("META_DESCRIPTION", topic + " hakkında kapsamlı bilgiler ve pratik öneriler.").slice(0, 170);
+        const related = readField("RELATED_KEYWORDS", topic).split(/[,;\\n]+/).map(x => x.trim()).filter(Boolean);
+        const keywords = Array.from(new Map([topic, ...related].map(x => [x.toLocaleLowerCase("tr"), x])).values()).slice(0, 15);
+        const markdown = finalText.replace(/^ARTICLE_TITLE:.*\\n?/im, "").replace(/^SEO_TITLE:.*\\n?/im, "").replace(/^META_DESCRIPTION:.*\\n?/im, "").replace(/^RELATED_KEYWORDS:.*\\n?/im, "").replace(/^ARTICLE:\\s*/im, "").trim();
+        if (markdown.length < 700) throw new Error("SEO düzenlemesinden sonra makale içeriği eksik kaldı; yayınlanmadı.");
+        send(controller, { type: "step", step: 4, status: "done", message: "SEO başlığı, açıklama, ilişkili kelimeler ve içerik kontrol edildi." });
+        send(controller, { type: "result", result: { title, seoTitle, metaDescription, keywords, markdown, excerpt: markdown.replace(/^#{1,3}\\s+/gm, "").replace(/[*_#>-]/g, " ").replace(/\\s+/g, " ").trim().slice(0, 300), sources: sources.map(({ title, link }) => ({ title, link })) } });
       } catch (error) {
         send(controller, { type: "error", error: error instanceof Error ? error.message.slice(0, 400) : "Beklenmeyen hata." });
       } finally { controller.close(); }
