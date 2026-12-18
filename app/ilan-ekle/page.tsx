@@ -13,15 +13,15 @@ export default function IlanEklePage(){
   setFiles(next);e.target.value="";
  }
  async function submit(e:React.FormEvent<HTMLFormElement>){
-  e.preventDefault();setBusy(true);setMessage("");setDone("");
-  const form=new FormData(e.currentTarget);
+  e.preventDefault();const formElement=e.currentTarget;setBusy(true);setMessage("");setDone("");
+  const form=new FormData(formElement);
   files.forEach(file=>form.append("images",file));
   try{
    const r=await fetch("/api/public-listings",{method:"POST",body:form});
    const d=await r.json();
    if(!r.ok)throw new Error(d.error||"İlan yayınlanamadı.");
    setDone("İlanın yayınlandı.");
-   e.currentTarget.reset();setFiles([]);
+   formElement.reset();setFiles([]);
    window.location.href="/"+d.slug;
   }catch(err){setMessage(err instanceof Error?err.message:"Bir hata oluştu.");}
   finally{setBusy(false);}
@@ -48,7 +48,7 @@ export default function IlanEklePage(){
      </label>
      {files.length>0&&<div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8}}>{files.map((f,i)=><div key={i} style={{position:"relative"}}><img src={URL.createObjectURL(f)} alt="" style={{width:"100%",height:100,objectFit:"cover",borderRadius:8}}/><button type="button" onClick={()=>setFiles(old=>old.filter((_,n)=>n!==i))} aria-label="Fotoğrafı kaldır" style={{position:"absolute",right:4,top:4,border:0,borderRadius:20,background:"#0009",color:"#fff",width:25,height:25}}><X size={15}/></button></div>)}</div>}
     </div>
-    <button disabled={busy} type="submit" style={{minHeight:50,border:0,borderRadius:10,background:"#941943",color:"#fff",fontSize:16,fontWeight:800,opacity:busy?.65:1}}>{busy?"Yayınlanıyor...":"İlanı Yayınla"}</button>
+    <button disabled={busy} type="submit" style={{minHeight:50,border:0,borderRadius:10,background:"#941943",color:"#fff",fontSize:16,fontWeight:800,opacity:busy ? 0.65 : 1}}>{busy?"Yayınlanıyor...":"İlanı Yayınla"}</button>
     {message&&<p role="alert" style={{margin:0,color:"#b00030",fontSize:13}}>{message}</p>}
     {done&&<p style={{margin:0,color:"#167342",fontSize:13}}>{done}</p>}
    </form>
