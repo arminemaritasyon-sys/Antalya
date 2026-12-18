@@ -23,6 +23,16 @@ export async function GET(){
 .line{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;max-width:100%!important;font-size:clamp(8px,1.35vw,12px)!important;text-align:center!important;line-height:1.12!important;white-space:normal!important}
 .contact{width:100%!important;max-width:100%!important;padding:4px 2px!important;font-size:clamp(7px,1.25vw,11px)!important;line-height:1.1!important;white-space:normal!important;border:1px solid #e5b941!important;color:#e5b941!important}
 @media(max-width:420px){.showcase{min-height:128px!important;aspect-ratio:2.2/1!important}.info{padding:5px 4px!important;gap:3px!important;grid-template-columns:1.1fr 1fr 1.25fr .8fr 1fr!important}.name{font-size:clamp(8px,2.6vw,11px)!important}.line{font-size:clamp(6px,1.75vw,8px)!important}.contact{font-size:clamp(6px,1.6vw,7px)!important;padding:3px 1px!important}}
+
+/* Compact single-row info rail: fixed contact, larger moving details */
+.info{height:42px!important;min-height:42px!important;max-height:42px!important;padding:4px 7px!important;display:grid!important;grid-template-columns:1fr 1.05fr 1.35fr .95fr 1.28fr!important;grid-template-rows:1fr!important;align-items:center!important;gap:6px!important;overflow:hidden!important}
+.name{display:block!important;min-width:0!important;max-width:100%!important;font-size:clamp(11px,2vw,17px)!important;line-height:1!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important;animation:railTicker 9s linear infinite!important}
+.line{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;gap:4px!important;width:100%!important;min-width:0!important;max-width:100%!important;height:100%!important;overflow:hidden!important;font-size:clamp(10px,1.65vw,14px)!important;line-height:1!important;white-space:nowrap!important;text-align:left!important}
+.line{white-space:nowrap!important}
+.contact{display:block!important;position:relative!important;width:100%!important;min-width:0!important;max-width:100%!important;min-height:30px!important;padding:7px 4px!important;font-size:clamp(9px,1.55vw,13px)!important;font-weight:900!important;line-height:1!important;white-space:nowrap!important;text-align:center!important;overflow:hidden!important}
+@keyframes railTicker{0%{transform:translateX(100%)}100%{transform:translateX(-100%)}}
+@media(max-width:420px){.info{height:38px!important;min-height:38px!important;max-height:38px!important;padding:3px 4px!important;gap:3px!important;grid-template-columns:.95fr 1fr 1.25fr .8fr 1.2fr!important}.name{font-size:clamp(9px,2.6vw,11px)!important}.line{font-size:clamp(8px,2.1vw,10px)!important;gap:2px!important}.contact{min-height:27px!important;padding:6px 2px!important;font-size:clamp(8px,2vw,10px)!important}}
+
 /* Details strip below four photo tiles */
 .showcase{position:relative!important;display:flex!important;flex-direction:column!important;aspect-ratio:auto!important;min-height:0!important;height:auto!important;overflow:hidden!important;background:#171313!important}
 .gallery{position:relative!important;inset:auto!important;width:100%!important;height:auto!important;aspect-ratio:4/1!important;overflow:hidden!important}
