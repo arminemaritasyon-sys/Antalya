@@ -37,7 +37,7 @@ export async function POST(req:Request){
  if(!authorized(req))return NextResponse.json({error:"Yetkisiz."},{status:401});
  try{
   const b=await req.json();
-  if(b.action==="discover"){const found=await discoverBacklinkOpportunities(clean(b.keywords,180)||"adult directory escort directory Antalya", true);return NextResponse.json({ok:true,results:found.results,saved:found.saved,message:found.results.length?found.results.length+" olası kaynak bulundu; "+found.saved+" yeni fırsat listeye kaydedildi.":"Arama sağlayıcıları sonuç döndürmedi veya erişimi sınırladı. Biraz sonra tekrar dene."},{headers:{"Cache-Control":"no-store"}});}
+  if(b.action==="discover"){const found=await discoverBacklinkOpportunities("adult directory escort directory Antalya", true);return NextResponse.json({ok:true,results:found.results,saved:found.saved,checked:found.checked,message:found.checked+" başvuru sayfası erişilebilir bulundu; "+found.saved+" yeni fırsat kaydedildi. Başvuru henüz gönderilmedi."},{headers:{"Cache-Control":"no-store"}});}
   const domain=clean(b.domain,180),page=clean(b.page_url,1000);
   if(!domain)return NextResponse.json({error:"Site adı veya alan adı gerekli."},{status:400});
   if(page)validUrl(page);
@@ -69,15 +69,31 @@ export async function PUT(req:Request){
   const sql=db();await ensure(sql);const rows=await sql`SELECT page_url FROM backlink_prospects WHERE id=${id}`;
   if(!rows.length)return NextResponse.json({error:"Kayıt bulunamadı."},{status:404});
   const raw=String(rows[0].page_url||"");if(!raw)throw new Error("Önce bağlantının bulunduğu sayfa URL'sini ekle.");
-  const u=validUrl(raw);let code:number|null=null,found=false,detail="";
+  const u=validUrl(raw);let code:number|null=null,found=false,detail="",linkType:"follow"|"nofollow"="nofollow";
   try{
-   const res=await fetch(u.toString(),{redirect:"manual",signal:AbortSignal.timeout(12000),headers:{"User-Agent":"Mozilla/5.0 (compatible; BacklinkMonitor/1.0)"}});
+   const res=await fetch(u.toString(),{redirect:"follow",signal:AbortSignal.timeout(15000),headers:{"User-Agent":"Mozilla/5.0 (compatible; AntalyaBacklinkVerifier/2.0)"}});
    code=res.status;
-   if(res.status>=300&&res.status<400){detail="Yönlendirme tespit edildi; güvenlik nedeniyle takip edilmedi.";}
-   else if(res.ok){const html=(await res.text()).slice(0,1500000);const escaped=(u.hostname.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));found=new RegExp("<a\\b[^>]*href=[\"'][^\"']*"+escaped,"i").test(html)||html.includes("antalyaescort.cloud");detail=found?"Sayfada hedef alan adına ait metin bulundu; bağlantı niteliğini manuel kontrol et.":"Sayfa açıldı ancak hedef alan adına ait bağlantı doğrulanamadı.";}
-   else detail="Sayfa HTTP "+res.status+" döndürdü.";
+   if(res.ok){
+    const html=(await res.text()).slice(0,2000000);
+    const anchors=html.match(/<a\\b[^>]*>/gi)||[];
+    for(const tag of anchors){
+     const href=tag.match(/\\bhref\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))/i);
+     const target=decodeURIComponent(decode(href?.[1]||href?.[2]||href?.[3]||"").replace(/&amp;/g,"&"));
+     if(!target)continue;
+     try{
+      const link=new URL(target,u);
+      if(link.hostname.toLowerCase().replace(/^www\\./,"")==="antalyaescort.cloud"){
+       found=true;
+       const rel=(tag.match(/\\brel\\s*=\\s*(?:"([^"]*)"|'([^']*)')/i)?.[1]||"").toLowerCase();
+       linkType=/nofollow|sponsored|ugc/.test(rel)?"nofollow":"follow";
+       break;
+      }
+     }catch{}
+    }
+    detail=found?"Gerçek HTML bağlantısı bulundu ("+linkType+").":"Sayfa açıldı ancak antalyaescort.cloud adresine giden gerçek bir <a href> bağlantısı bulunamadı.";
+   } else detail="Sayfa HTTP "+res.status+" döndürdü.";
   }catch(e){detail=e instanceof Error?e.message:"Sayfa kontrol edilemedi.";}
-  const updated=await sql`UPDATE backlink_prospects SET http_status=${code},last_checked=NOW(),status=CASE WHEN ${found} THEN 'live' ELSE status END,updated_at=NOW() WHERE id=${id} RETURNING *`;
+  const updated=await sql`UPDATE backlink_prospects SET http_status=${code},last_checked=NOW(),status=CASE WHEN ${found} THEN 'live' ELSE status END,link_type=CASE WHEN ${found} THEN ${linkType} ELSE link_type END,updated_at=NOW() WHERE id=${id} RETURNING *`;
   return NextResponse.json({ok:true,item:shape(updated[0]),verified:found,detail});
  }catch(e){return NextResponse.json({error:e instanceof Error?e.message:"Kontrol başarısız."},{status:400});}
 }
