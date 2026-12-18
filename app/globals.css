@@ -772,3 +772,11 @@ body,.portal{max-width:100%;overflow-x:clip}
   font-weight:800!important;
   letter-spacing:.1px;
 }
+
+
+/* Vitrin metin katmanı: biraz daha koyu, yumuşak buzlu cam */
+.showcase-info{
+ background:linear-gradient(90deg,rgba(8,7,8,.68),rgba(13,10,11,.52))!important;
+ -webkit-backdrop-filter:blur(3px)!important;
+ backdrop-filter:blur(3px)!important;
+}
