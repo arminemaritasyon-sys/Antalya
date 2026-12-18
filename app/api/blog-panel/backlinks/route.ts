@@ -37,7 +37,7 @@ export async function POST(req:Request){
  if(!authorized(req))return NextResponse.json({error:"Yetkisiz."},{status:401});
  try{
   const b=await req.json();
-  if(b.action==="discover"){const found=await discoverBacklinkOpportunities(clean(b.keywords,180)||"adult directory escort directory Antalya");return NextResponse.json({ok:true,results:found.results,saved:found.saved,message:found.results.length?found.results.length+" olası kaynak bulundu; "+found.saved+" yeni fırsat listeye kaydedildi.":"Arama motoru sonuç döndürmedi; biraz sonra tekrar dene."},{headers:{"Cache-Control":"no-store"}});}
+  if(b.action==="discover"){const found=await discoverBacklinkOpportunities(clean(b.keywords,180)||"adult directory escort directory Antalya", false);return NextResponse.json({ok:true,results:found.results,saved:found.saved,message:found.results.length?found.results.length+" olası kaynak bulundu; "+found.saved+" yeni fırsat listeye kaydedildi.":"Arama motoru sonuç döndürmedi; biraz sonra tekrar dene."},{headers:{"Cache-Control":"no-store"}});}
   const domain=clean(b.domain,180),page=clean(b.page_url,1000);
   if(!domain)return NextResponse.json({error:"Site adı veya alan adı gerekli."},{status:400});
   if(page)validUrl(page);
