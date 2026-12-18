@@ -33,6 +33,10 @@ export default function HomeClient({ listings, blogs = [], children }: { listing
       {filtered.map(item => <article className="showcase" key={item.slug}>
         <Link href={"/"+item.slug} className="showcase-link" aria-label={item.name+" profilini görüntüle"}>
           <div className="showcase-card">
+            <div className="showcase-gallery"><div className="showcase-track">
+              {(item.images?.length ? item.images : item.coverImage ? [item.coverImage] : []).slice(0,4).map((src,index) => <div className="showcase-slide" key={src+index}><Image src={src} alt={item.name+" fotoğraf "+(index+1)} width={480} height={600} sizes="(max-width: 600px) 15vw, 180px" priority={listings[0]?.slug===item.slug && index<4} loading={listings[0]?.slug===item.slug && index<4 ? "eager" : "lazy"} quality={65}/></div>)}
+              {(!item.images?.length && !item.coverImage) && <div className="showcase-empty">{item.initials}</div>}
+            </div></div>
             <div className="showcase-info">
               <strong className="showcase-name">{item.name}<span>♥</span></strong>
               <div className="showcase-line"><span className="showcase-symbol">⌂</span><span>{item.availability || "Ev · Otel · Rezidans"}</span></div>
@@ -40,10 +44,6 @@ export default function HomeClient({ listings, blogs = [], children }: { listing
               <div className="showcase-line"><span className="showcase-symbol">♥</span><span>{item.listingType || "Bireysel"}</span></div>
               <span className="showcase-contact">☎ &nbsp; İLETİŞİME GEÇ</span>
             </div>
-            <div className="showcase-gallery"><div className="showcase-track">
-              {(item.images?.length ? item.images : item.coverImage ? [item.coverImage] : []).slice(0,4).map((src,index) => <div className="showcase-slide" key={src+index}><Image src={src} alt={item.name+" fotoğraf "+(index+1)} width={480} height={600} sizes="(max-width: 600px) 15vw, 180px" priority={listings[0]?.slug===item.slug && index<4} loading={listings[0]?.slug===item.slug && index<4 ? "eager" : "lazy"} quality={65}/></div>)}
-              {(!item.images?.length && !item.coverImage) && <div className="showcase-empty">{item.initials}</div>}
-            </div></div>
           </div>
         </Link>
       </article>)}
