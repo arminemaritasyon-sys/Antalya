@@ -40,14 +40,14 @@ async function discover(query:string){
   `Antalya turizm yaşam blogu iletişim`
  ];
  const found=new Map<string,{title:string,url:string,snippet:string}>();
- const excluded=/duckduckgo|google|bing\\.|facebook|instagram|youtube|tiktok|linkedin|pinterest|x\\.com/i;
+ const excluded=/duckduckgo|google|bing\.|facebook|instagram|youtube|tiktok|linkedin|pinterest|x\.com/i;
  const add=(raw:string,titleRaw:string,snippetRaw:string)=>{
   try{
    const u=new URL(raw);
    if(!["http:","https:"].includes(u.protocol)||excluded.test(u.hostname))return;
-   const title=titleRaw.replace(/<[^>]+>/g," ").replace(/&amp;/g,"&").replace(/&#x27;/g,"'").replace(/&quot;/g,'"').replace(/\\s+/g," ").trim();
+   const title=titleRaw.replace(/<[^>]+>/g," ").replace(/&amp;/g,"&").replace(/&#x27;/g,"'").replace(/&quot;/g,'"').replace(/\s+/g," ").trim();
    if(!title||found.has(u.hostname))return;
-   const snippet=snippetRaw.replace(/<[^>]+>/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/\\s+/g," ").trim().slice(0,220);
+   const snippet=snippetRaw.replace(/<[^>]+>/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/\s+/g," ").trim().slice(0,220);
    found.set(u.hostname,{title,url:u.origin,snippet:snippet||"Arama sonucundan bulundu; yayın ve iletişim koşulları kontrol edilmeli."});
   }catch{}
  };
