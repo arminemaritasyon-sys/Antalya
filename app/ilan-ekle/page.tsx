@@ -9,7 +9,7 @@ export default function IlanEklePage(){
  const [message,setMessage]=useState("");
  const [done,setDone]=useState("");
  function choose(e:React.ChangeEvent<HTMLInputElement>){
-  const next=Array.from(e.target.files||[]).filter(f=>f.type.startsWith("image/")).slice(0,6);
+  const next=Array.from(e.target.files||[]).filter(f=>f.type.startsWith("image/")).slice(0,8);
   setFiles(next);e.target.value="";
  }
  async function submit(e:React.FormEvent<HTMLFormElement>){
@@ -39,16 +39,19 @@ export default function IlanEklePage(){
      <label style={label}>Yaş<input name="age" required type="number" min="18" max="99" placeholder="18+" style={field}/></label>
     </div>
     <label style={label}>Açıklama<textarea name="description" required maxLength={2500} rows={5} placeholder="İlan açıklamanı yaz..." style={{...field,resize:"vertical",minHeight:120}}/></label>
+    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}><label style={label}>Boy (cm)<input name="height" required type="number" min="130" max="220" placeholder="166" style={field}/></label><label style={label}>Kilo (kg)<input name="weight" required type="number" min="35" max="200" placeholder="54" style={field}/></label></div>
+    <label style={label}>Konum tercihi<select name="availability" style={field}><option>Ev · Otel · Rezidans</option><option>Ev</option><option>Otel</option><option>Rezidans</option></select></label>
+    <label style={label}>İlan türü<select name="listingType" style={field}><option>Bireysel</option></select></label>
     <label style={label}>Telefon (isteğe bağlı)<input name="phone" type="tel" maxLength={25} placeholder="05..." style={field}/></label>
     <div style={{display:"grid",gap:9}}>
-     <span style={{fontSize:13,fontWeight:700,color:"#40333a"}}>Fotoğraflar (en fazla 6)</span>
+     <span style={{fontSize:13,fontWeight:700,color:"#40333a"}}>Fotoğraflar (en az 5, en fazla 8)</span>
      <label style={{minHeight:92,border:"1px dashed #c9aab8",borderRadius:12,display:"grid",placeItems:"center",gap:5,color:"#8d1743",cursor:"pointer",padding:12}}>
-      <ImagePlus size={25}/><strong style={{fontSize:13}}>Fotoğraf seç</strong><small style={{color:"#888"}}>JPG, PNG veya WEBP</small>
+      <ImagePlus size={25}/><strong style={{fontSize:13}}>Fotoğraf seç</strong><small style={{color:"#888"}}>En az 5 fotoğraf seç · JPG, PNG veya WEBP</small>
       <input type="file" accept="image/*" multiple onChange={choose} style={{display:"none"}}/>
      </label>
-     {files.length>0&&<div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8}}>{files.map((f,i)=><div key={i} style={{position:"relative"}}><img src={URL.createObjectURL(f)} alt="" style={{width:"100%",height:100,objectFit:"cover",borderRadius:8}}/><button type="button" onClick={()=>setFiles(old=>old.filter((_,n)=>n!==i))} aria-label="Fotoğrafı kaldır" style={{position:"absolute",right:4,top:4,border:0,borderRadius:20,background:"#0009",color:"#fff",width:25,height:25}}><X size={15}/></button></div>)}</div>}
+     {files.length>0&&<><small style={{color:files.length>=5?"#167342":"#b00030"}}>{files.length}/8 fotoğraf seçildi {files.length<5?"· En az 5 fotoğraf gerekli": "· Tamam"}</small><div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8}}>{files.map((f,i)=><div key={i} style={{position:"relative"}}><img src={URL.createObjectURL(f)} alt="" style={{width:"100%",height:100,objectFit:"cover",borderRadius:8}}/><button type="button" onClick={()=>setFiles(old=>old.filter((_,n)=>n!==i))} aria-label="Fotoğrafı kaldır" style={{position:"absolute",right:4,top:4,border:0,borderRadius:20,background:"#0009",color:"#fff",width:25,height:25}}><X size={15}/></button></div>)}</div>}
     </div>
-    <button disabled={busy} type="submit" style={{minHeight:50,border:0,borderRadius:10,background:"#941943",color:"#fff",fontSize:16,fontWeight:800,opacity:busy ? 0.65 : 1}}>{busy?"Yayınlanıyor...":"İlanı Yayınla"}</button>
+    <button disabled={busy||files.length<5} type="submit" style={{minHeight:50,border:0,borderRadius:10,background:"#941943",color:"#fff",fontSize:16,fontWeight:800,opacity:busy||files.length<5 ? 0.55 : 1}}>{busy?"Yayınlanıyor...":"İlanı Yayınla"}</button>
     {message&&<p role="alert" style={{margin:0,color:"#b00030",fontSize:13}}>{message}</p>}
     {done&&<p style={{margin:0,color:"#167342",fontSize:13}}>{done}</p>}
    </form>
