@@ -648,3 +648,39 @@ body,.portal{max-width:100%;overflow-x:clip}
 @media(prefers-reduced-motion:reduce) {
   .royal-banner strong { animation:none!important; }
 }
+
+
+/* Semantic SEO content, accessible captions and category navigation */
+.home-seo-intro,.area-directory,.home-blog-section,.blog-index,.area-page-content{padding:22px 16px;background:#fff;color:#292329}
+.home-seo-intro h1,.blog-index h1,.area-page-content h1{font-size:clamp(25px,5vw,36px);line-height:1.2;margin:0 0 12px;color:#21151a}
+.home-seo-intro p,.area-directory p,.home-blog-section>p,.blog-index>p,.area-description{font-size:15px;line-height:1.8;color:#5d5559;margin:0 0 12px}
+.area-directory{border-top:1px solid #eee;border-bottom:1px solid #eee}
+.area-directory h2,.home-blog-section h2,.blog-index h2,.area-page-content h2{font-size:21px;line-height:1.3;margin:0 0 10px;color:#292329}
+.area-directory-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.area-directory-links a{display:inline-flex;align-items:center;gap:6px;border:1px solid #eadde1;border-radius:20px;padding:8px 12px;color:#9d1642;font-size:13px;font-weight:700}
+.section-heading{font-size:21px;margin:8px 14px 2px;color:#292329}
+.showcase-caption{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 13px;border:1px solid #eee;background:#fff}
+.showcase-caption h3{margin:0;font-size:15px;color:#282126}
+.showcase-caption span{display:inline-flex;align-items:center;gap:4px;color:#756b70;font-size:12px}
+.home-blog-section{border-top:1px solid #eee}
+.home-section-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.home-section-heading h2{margin:0;font-size:20px}
+.home-section-heading>a,.blog-read-more{color:#a90032;font-size:13px;font-weight:800}
+.home-blog-list,.blog-index-list{display:grid;gap:12px;margin-top:14px}
+.home-blog-list article,.blog-index-list article{padding:13px 0;border-bottom:1px solid #eee}
+.home-blog-list article>a,.blog-index-list h2 a{color:#a90032;font-weight:800}
+.home-blog-list p,.blog-index-list p{color:#6c6267;font-size:14px;line-height:1.7;margin:6px 0}
+.blog-index nav,.area-breadcrumb{font-size:13px;color:#766b70;margin-bottom:18px}
+.blog-index nav a,.area-breadcrumb a{color:#a90032;font-weight:700}
+.area-breadcrumb{display:flex;gap:8px;align-items:center}
+.area-eyebrow{font-size:11px;letter-spacing:2px;color:#a90032;font-weight:900}
+.area-page-content h2{margin:28px 0 14px}
+.area-listing-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.area-listing-card{border:1px solid #eee;border-radius:8px;overflow:hidden;background:#fff}
+.area-listing-card img,.area-image-placeholder{width:100%;height:190px;object-fit:cover;display:grid;place-items:center;background:#57414a;color:#fff;font-size:48px;font-weight:900}
+.area-listing-card h3{font-size:17px;margin:12px 12px 5px;color:#272027}
+.area-listing-card p{display:flex;align-items:center;gap:5px;margin:0 12px 9px;color:#746970;font-size:13px}
+.area-listing-card span{display:block;margin:0 12px 14px;color:#a90032;font-size:13px;font-weight:800}
+.area-legal-note{margin:24px 0 12px;padding:13px;background:#fff8f9;border-left:3px solid #b90032;color:#6c5960;font-size:13px;line-height:1.7}
+.area-back-link{display:inline-block;margin:12px 0;color:#a90032;font-weight:800}
+@media(min-width:760px){.home-seo-intro,.area-directory,.home-blog-section,.blog-index,.area-page-content{padding:30px 24px}.area-page-content{max-width:1100px;margin:0 auto}.area-listing-card img,.area-image-placeholder{height:240px}}
