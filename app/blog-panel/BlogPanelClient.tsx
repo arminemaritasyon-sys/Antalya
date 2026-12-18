@@ -38,7 +38,7 @@ export default function BlogPanelClient(){
  const [backlinkResults,setBacklinkResults]=useState<{title:string;url:string;snippet:string}[]>([]);
  const [backlinkForm,setBacklinkForm]=useState({domain:"",page_url:"",contact:"",category:"",method:"editorial",anchor_text:"",link_type:"nofollow",status:"prospect",notes:""});
  const [showEditor,setShowEditor]=useState(false);
- const [hypestatDomains,setHypestatDomains]=useState("antalyaescort.cloud\\nantalyahatuns.xyz\\nelitemodelescort.com\\nturkey.escortface.com\\nturkey.escortnews.com");
+ const [hypestatDomains,setHypestatDomains]=useState("antalyaescort.cloud\nantalyahatuns.xyz\nelitemodelescort.com\nturkey.escortface.com\nturkey.escortnews.com");
  const [hypestatResults,setHypestatResults]=useState<any[]>([]);
  const [hypestatBusy,setHypestatBusy]=useState(false);
  const [hypestatMessage,setHypestatMessage]=useState("");
@@ -218,7 +218,7 @@ export default function BlogPanelClient(){
      <div style={{fontSize:10,letterSpacing:1.5,fontWeight:800,color:"#8b3149"}}>RAKİP VE BACKLINK İNCELEMESİ</div>
      <h2 style={{fontSize:20,margin:"5px 0 7px"}}>HypeStat alan adı analizi</h2>
      <p style={{fontSize:13,color:"#766b68",lineHeight:1.5,margin:"0 0 12px"}}>Kendi siteni ve rakiplerini alt alta yaz. Trafik tahminleri, sıralama ve HypeStat otorite/backlink özetleri tek ekranda karşılaştırılır. En fazla 8 alan adı.</p>
-     <textarea rows={6} value={hypestatDomains} onChange={e=>setHypestatDomains(e.target.value)} placeholder={"antalyaescort.cloud\\n rakip-site.com"} style={{...input,resize:"vertical"}}/>
+     <textarea rows={6} value={hypestatDomains} onChange={e=>setHypestatDomains(e.target.value)} placeholder={"antalyaescort.cloud\n rakip-site.com"} style={{...input,resize:"vertical"}}/>
      <button disabled={hypestatBusy||!lines(hypestatDomains).length} onClick={()=>void analyzeHypestat()} style={{...button,width:"100%",marginTop:9}}>{hypestatBusy?"Analiz ediliyor…":"📊 Rakipleri analiz et"}</button>
      {hypestatMessage&&<p role="status" style={{fontSize:12,color:"#7b263d",lineHeight:1.5,margin:"10px 0 0"}}>{hypestatMessage}</p>}
     </div>
