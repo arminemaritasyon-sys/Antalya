@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
+import { discoverBacklinkOpportunities } from "@/lib/backlink-discovery";
 export const runtime = "nodejs";
 function authorized(req: Request) {
   const expected=process.env.ADMIN_PASSWORD||"", supplied=req.headers.get("x-blog-panel-password")||"";
@@ -32,50 +33,11 @@ export async function GET(req:Request){
  catch{return NextResponse.json({error:"Backlink kayıtları alınamadı."},{status:503});}
 }
 
-async function discover(query:string){
- const queries=[
-  `Antalya ${query} blog konuk yazar tanıtım yazısı`,
-  `Antalya ${query} firma rehberi işletme rehberi`,
-  `Antalya ${query} haber sitesi iletişim`,
-  `Antalya turizm yaşam blogu iletişim`
- ];
- const found=new Map<string,{title:string,url:string,snippet:string}>();
- const excluded=/duckduckgo|google|bing\.|facebook|instagram|youtube|tiktok|linkedin|pinterest|x\.com/i;
- const add=(raw:string,titleRaw:string,snippetRaw:string)=>{
-  try{
-   const u=new URL(raw);
-   if(!["http:","https:"].includes(u.protocol)||excluded.test(u.hostname))return;
-   const title=titleRaw.replace(/<[^>]+>/g," ").replace(/&amp;/g,"&").replace(/&#x27;/g,"'").replace(/&quot;/g,'"').replace(/\s+/g," ").trim();
-   if(!title||found.has(u.hostname))return;
-   const snippet=snippetRaw.replace(/<[^>]+>/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/\s+/g," ").trim().slice(0,220);
-   found.set(u.hostname,{title,url:u.origin,snippet:snippet||"Arama sonucundan bulundu; yayın ve iletişim koşulları kontrol edilmeli."});
-  }catch{}
- };
- await Promise.all(queries.map(async q=>{
-  try{
-   const url="https://html.duckduckgo.com/html/?q="+encodeURIComponent(q);
-   const res=await fetch(url,{headers:{"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/122 Safari/537.36","Accept":"text/html,application/xhtml+xml"},signal:AbortSignal.timeout(12000)});
-   if(!res.ok)return;
-   const html=(await res.text()).slice(0,900000);
-   const re=/<a\b([^>]*)>([\s\S]*?)<\/a>/gi;let m:RegExpExecArray|null;
-   while((m=re.exec(html))&&found.size<24){
-    const attrs=m[1];if(!/class=["'][^"']*result__a/i.test(attrs))continue;
-    const href=attrs.match(/href=["']([^"']+)["']/i)?.[1];if(!href)continue;
-    let target=href;
-    try{const parsed=new URL(href,"https://html.duckduckgo.com");target=parsed.searchParams.get("uddg")||href;target=decodeURIComponent(target);}catch{}
-    const snippet="";
-    add(target,m[2],snippet);
-   }
-  }catch{}
- }));
- return [...found.values()].slice(0,15);
-}
-
 export async function POST(req:Request){
  if(!authorized(req))return NextResponse.json({error:"Yetkisiz."},{status:401});
  try{
   const b=await req.json();
-  if(b.action==="discover"){const results=await discover(clean(b.keywords,180)||"yerel yaşam");return NextResponse.json({ok:true,results,message:results.length?results.length+" olası yayıncı bulundu.":"Arama motoru sonuç döndürmedi; biraz sonra tekrar dene."},{headers:{"Cache-Control":"no-store"}});}
+  if(b.action==="discover"){const found=await discoverBacklinkOpportunities(clean(b.keywords,180)||"adult directory escort directory Antalya");return NextResponse.json({ok:true,results:found.results,saved:found.saved,message:found.results.length?found.results.length+" olası kaynak bulundu; "+found.saved+" yeni fırsat listeye kaydedildi.":"Arama motoru sonuç döndürmedi; biraz sonra tekrar dene."},{headers:{"Cache-Control":"no-store"}});}
   const domain=clean(b.domain,180),page=clean(b.page_url,1000);
   if(!domain)return NextResponse.json({error:"Site adı veya alan adı gerekli."},{status:400});
   if(page)validUrl(page);
