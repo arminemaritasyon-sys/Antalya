@@ -60,6 +60,9 @@ function attrs(tag: string) {
   const re = /([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(tag))) out[m[1].toLowerCase()] = m[2] ?? m[3] ?? m[4] ?? "";
+  for (const key of ["required","disabled","multiple","checked"]) {
+    if (new RegExp("\\b" + key + "\\b", "i").test(tag)) out[key] = "";
+  }
   return out;
 }
 
