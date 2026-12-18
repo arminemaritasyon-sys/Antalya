@@ -116,8 +116,8 @@ export async function POST(request: NextRequest) {
         const title = readField("ARTICLE_TITLE", topic);
         const seoTitle = readField("SEO_TITLE", title).slice(0, 65);
         const metaDescription = readField("META_DESCRIPTION", topic + " hakkında kapsamlı bilgiler ve pratik öneriler.").slice(0, 170);
-        const related = readField("RELATED_KEYWORDS", topic).split(/[,;\n]+/).map(x => x.trim()).filter(Boolean);
-        const keywords = Array.from(new Map([topic, ...related].map(x => [x.toLocaleLowerCase("tr"), x])).values()).slice(0, 15);
+        const related = readField("RELATED_KEYWORDS", topic).split(/[,;\n]+/).map((x: string) => x.trim()).filter(Boolean);
+        const keywords = Array.from(new Map([topic, ...related].map((x: string) => [x.toLocaleLowerCase("tr"), x] as [string, string])).values()).slice(0, 15);
         const markdown = finalText.replace(/^ARTICLE_TITLE:.*\n?/im, "").replace(/^SEO_TITLE:.*\n?/im, "").replace(/^META_DESCRIPTION:.*\n?/im, "").replace(/^RELATED_KEYWORDS:.*\n?/im, "").replace(/^ARTICLE:\s*/im, "").trim();
         if (markdown.length < 700) throw new Error("SEO düzenlemesinden sonra makale içeriği eksik kaldı; yayınlanmadı.");
         send(controller, { type: "step", step: 4, status: "done", message: "SEO başlığı, açıklama, ilişkili kelimeler ve içerik kontrol edildi." });
