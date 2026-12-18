@@ -27,7 +27,7 @@ export default function HomeClient({ listings, blogs = [], children }: { listing
     </header>
     {menuOpen && <><button className="menu-scrim" aria-label="Menüyü kapat" onClick={() => setMenuOpen(false)} /><nav className="mobile-menu"><a href="#ilanlar" onClick={() => setMenuOpen(false)}>İlanları görüntüle</a><a href="#bolgeler" onClick={() => setMenuOpen(false)}>Bölgeler</a><Link href="/blog" onClick={() => setMenuOpen(false)}>Blog ve rehber</Link><a href="#iletisim" onClick={() => setMenuOpen(false)}>İletişim</a></nav></>}
     {searchOpen && <div className="quick-search"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="İsim veya bölge ara..."/><button onClick={()=>{setQuery("");setSearchOpen(false);}}>Kapat</button></div>}
-    <a className="royal-banner" href="#iletisim" aria-label="İlan vermek için tıklayın"><span>♛</span><strong>İLAN VERMEK İÇİN TIKLAYIN</strong><span>♛</span></a>
+    <a className="royal-banner" href="/ilan-ekle" aria-label="İlan eklemek için tıklayın"><span>♛</span><strong>İLAN VERMEK İÇİN TIKLAYIN</strong><span>♛</span></a>
     <section className="listing-feed" id="ilanlar" aria-label="Antalya ilanları">
       {filtered.map(item => <article className="showcase" key={item.slug}>
         <Link href={"/"+item.slug} className="showcase-link" aria-label={item.name+" profilini görüntüle"}>
