@@ -10,9 +10,11 @@ function slugify(value:string){
  return value.toLocaleLowerCase("tr-TR").replace(/ı/g,"i").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,65)||"ilan";
 }
 export async function POST(request:Request){
+ let stage="başlangıç";
  try{
   if(!process.env.DATABASE_URL)throw new Error("Veritabanı bağlantısı bulunamadı.");
   if(!process.env.BLOB_READ_WRITE_TOKEN)throw new Error("Fotoğraf depolama ayarı bulunamadı.");
+  stage="form verileri";
   const form=await request.formData();
   const name=clean(form.get("name"),80),area=clean(form.get("area"),60);
   const age=Number(form.get("age")),height=Number(form.get("height")),weight=Number(form.get("weight")),description=clean(form.get("description"),2500),phone=clean(form.get("phone"),25),availability=clean(form.get("availability"),80),listingType=clean(form.get("listingType"),40);
@@ -21,13 +23,16 @@ export async function POST(request:Request){
   if(files.length<5)return NextResponse.json({error:"İlan için en az 5 fotoğraf eklemelisin."},{status:400});
   if(files.length>8)return NextResponse.json({error:"En fazla 8 fotoğraf ekleyebilirsin."},{status:400});
   if(files.some(f=>!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>8*1024*1024))return NextResponse.json({error:"Fotoğraflar JPG, PNG veya WEBP olmalı ve 8 MB'ı geçmemeli."},{status:400});
+  stage="fotoğraf depolama";
   const images:string[]=[];
   for(const file of files){
    const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
    const saved=await put("listings/"+randomUUID()+"."+ext,file,{access:"public",addRandomSuffix:false});
    images.push(saved.url);
   }
+  stage="veritabanı bağlantısı";
   const sql=neon(process.env.DATABASE_URL);
+  stage="ilan tablosu";
   await sql`CREATE TABLE IF NOT EXISTS listings (
    id BIGSERIAL PRIMARY KEY, slug TEXT UNIQUE NOT NULL, name TEXT NOT NULL, area TEXT NOT NULL,
    age INTEGER NOT NULL CHECK (age >= 18), description TEXT NOT NULL DEFAULT '',
@@ -39,12 +44,13 @@ export async function POST(request:Request){
   await sql`ALTER TABLE listings ADD COLUMN IF NOT EXISTS weight INTEGER NOT NULL DEFAULT 0`;
   await sql`ALTER TABLE listings ADD COLUMN IF NOT EXISTS availability TEXT NOT NULL DEFAULT 'Ev · Otel · Rezidans'`;
   await sql`ALTER TABLE listings ADD COLUMN IF NOT EXISTS listing_type TEXT NOT NULL DEFAULT 'Bireysel'`;
+  stage="ilanı kaydetme";
   let slug=slugify(name)+"-"+Date.now().toString(36);
   await sql`INSERT INTO listings(slug,name,area,age,description,images,cover_image,published,contact_phone,height,weight,availability,listing_type)
    VALUES(${slug},${name},${area},${age},${description},${JSON.stringify(images)}::jsonb,${images[0]||""},TRUE,${phone},${height},${weight},${availability},${listingType})`;
   return NextResponse.json({ok:true,slug});
  }catch(error){
-  console.error("public listing publish error",error);
-  return NextResponse.json({error:error instanceof Error?error.message:"İlan yayınlanamadı."},{status:503});
+  console.error("public listing publish error at",stage,error);
+  return NextResponse.json({error:"İlan yayınlanamadı ("+stage+"): "+(error instanceof Error?error.message:"Bilinmeyen hata")},{status:503});
  }
 }
