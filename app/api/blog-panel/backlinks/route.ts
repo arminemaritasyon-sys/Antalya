@@ -37,7 +37,7 @@ async function discover(query:string){
  const found=new Map<string,{title:string,url:string,snippet:string}>();
  await Promise.all(queries.map(async q=>{try{
   const res=await fetch("https://html.duckduckgo.com/html/?q="+encodeURIComponent(q),{headers:{"User-Agent":"Mozilla/5.0 (compatible; AntalyaLinkResearch/1.0)"},signal:AbortSignal.timeout(10000)});
-  if(!res.ok)return;const html=(await res.text()).slice(0,900000);const re=/<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\\s\\S]*?)<\\/a>/gi;let m:RegExpExecArray|null;
+  if(!res.ok)return;const html=(await res.text()).slice(0,900000);const re=/<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;let m:RegExpExecArray|null;
   while((m=re.exec(html))&&found.size<20){let href=m[1];try{const p=new URL(href,"https://html.duckduckgo.com");href=p.searchParams.get("uddg")||href;href=decodeURIComponent(href);}catch{}
    try{const u=new URL(href);if(!["http:","https:"].includes(u.protocol)||/duckduckgo|google|facebook|instagram|youtube|tiktok|linkedin|pinterest|x\\.com/i.test(u.hostname))continue;
     const title=m[2].replace(/<[^>]+>/g," ").replace(/&amp;/g,"&").replace(/&#x27;/g,"'").replace(/&quot;/g,'"').trim();if(!title||found.has(u.hostname))continue;
