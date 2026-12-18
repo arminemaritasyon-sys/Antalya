@@ -76,6 +76,8 @@ export default function BlogPanelClient(){
    const topics=lines(keywords);
    if(!topics.length){setStatus("Önce en az bir anahtar kelime yaz.");return;}
    const competitorUrls=lines(competitors);
+   const previousArticles=posts.filter(p=>p.status==="published").slice(0,10).map(p=>({title:p.title,keywords:p.keywords||[],excerpt:p.excerpt||p.content?.slice(0,500)||""}));
+   const batchHistory=previousArticles;
    setInstantBusy(true);setStatus("Toplu yayın hazırlanıyor…");
    let published=0;
    try{
