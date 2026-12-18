@@ -118,7 +118,7 @@ export async function scanBacklinkTargets() {
       await sql`UPDATE backlink_auto_targets SET status=${r.status},detail=${r.detail},last_checked=NOW() WHERE id=${t.id}`;
       await log(sql,t.name,r.status,r.detail);
     } catch(e) {
-      const detail=e instanceof Error?e.message:"Tarama hatası";
+      const detail=String(e).slice(0,800)||"Tarama hatası";
       await sql`UPDATE backlink_auto_targets SET status='error',detail=${detail.slice(0,800)},last_checked=NOW() WHERE id=${t.id}`;
       await log(sql,t.name,"error",detail);
     }
