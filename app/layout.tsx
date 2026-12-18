@@ -18,7 +18,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="tr">
       <head>
-        <link rel="amphtml" href="/amp" />
         <script
           src="https://analytics.ahrefs.com/analytics.js"
           data-key="5BRfZfrFkk8C1mzPzdf9vg"
