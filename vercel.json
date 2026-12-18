@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/blog-automation",
       "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/cron/backlink-automation",
+      "schedule": "0 5 * * *"
     }
   ]
 }
