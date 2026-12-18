@@ -30,7 +30,7 @@ export default function BlogPanelClient(){
  const [savingPost,setSavingPost]=useState(false);
  const [editing,setEditing]=useState<number|null>(null);
  const [postMessage,setPostMessage]=useState("");
- const [tab,setTab]=useState<"settings"|"posts"|"backlinks">("settings");
+ const [tab,setTab]=useState<"settings"|"posts"|"backlinks"|"hypestat">("settings");
  const [backlinks,setBacklinks]=useState<Backlink[]>([]);
  const [backlinkBusy,setBacklinkBusy]=useState(false);
  const [backlinkMessage,setBacklinkMessage]=useState("");
@@ -38,6 +38,10 @@ export default function BlogPanelClient(){
  const [backlinkResults,setBacklinkResults]=useState<{title:string;url:string;snippet:string}[]>([]);
  const [backlinkForm,setBacklinkForm]=useState({domain:"",page_url:"",contact:"",category:"",method:"editorial",anchor_text:"",link_type:"nofollow",status:"prospect",notes:""});
  const [showEditor,setShowEditor]=useState(false);
+ const [hypestatDomains,setHypestatDomains]=useState("antalyaescort.cloud\\nantalyahatuns.xyz\\nelitemodelescort.com\\nturkey.escortface.com\\nturkey.escortnews.com");
+ const [hypestatResults,setHypestatResults]=useState<any[]>([]);
+ const [hypestatBusy,setHypestatBusy]=useState(false);
+ const [hypestatMessage,setHypestatMessage]=useState("");
 
  async function api(path:string, init:RequestInit={}) {
    return fetch(path,{...init,headers:{...(init.headers||{}),"x-blog-panel-password":password},cache:"no-store"});
@@ -141,6 +145,17 @@ export default function BlogPanelClient(){
  async function addBacklink(e:React.FormEvent){e.preventDefault();setBacklinkBusy(true);setBacklinkMessage("");try{const r=await api("/api/blog-panel/backlinks",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(backlinkForm)});const d=await r.json();if(!r.ok)throw new Error(d.error||"Kayıt eklenemedi.");setBacklinks(v=>[d.item,...v]);setBacklinkForm({domain:"",page_url:"",contact:"",category:"",method:"editorial",anchor_text:"",link_type:"nofollow",status:"prospect",notes:""});setBacklinkMessage("Fırsat kaydedildi.");}catch(e){setBacklinkMessage(e instanceof Error?e.message:"Kayıt eklenemedi.");}finally{setBacklinkBusy(false);}}
  async function checkBacklink(item:Backlink){setBacklinkBusy(true);setBacklinkMessage(item.domain+" kontrol ediliyor…");try{const r=await api("/api/blog-panel/backlinks",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:item.id})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Kontrol edilemedi.");setBacklinks(v=>v.map(x=>x.id===item.id?d.item:x));setBacklinkMessage(d.detail);}catch(e){setBacklinkMessage(e instanceof Error?e.message:"Kontrol başarısız.");}finally{setBacklinkBusy(false);}}
  async function deleteBacklink(item:Backlink){if(!window.confirm(item.domain+" kaydı silinsin mi?"))return;const r=await api("/api/blog-panel/backlinks",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:item.id})});const d=await r.json();if(!r.ok){setBacklinkMessage(d.error||"Silinemedi.");return;}setBacklinks(v=>v.filter(x=>x.id!==item.id));}
+ async function analyzeHypestat(){
+   setHypestatBusy(true);setHypestatMessage("HypeStat verileri alınıyor…");setHypestatResults([]);
+   try{
+     const r=await api("/api/blog-panel/hypestat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({domains:lines(hypestatDomains).slice(0,8)})});
+     const d=await r.json();if(!r.ok)throw new Error(d.error||"HypeStat analizi başarısız.");
+     setHypestatResults(d.results||[]);
+     const ok=(d.results||[]).filter((x:any)=>x.status==="ok").length;
+     setHypestatMessage(ok+" alan adı için analiz verisi alındı. Yeni analiz kuyruğa alınan veya verisi bulunmayan siteler ayrıca işaretlendi.");
+   }catch(e){setHypestatMessage(e instanceof Error?e.message:"HypeStat bağlantısı başarısız.");}
+   finally{setHypestatBusy(false);}
+ }
  async function refreshPosts(){setLoadingPosts(true);try{const r=await api("/api/blog-panel/posts");const d=await r.json();if(!r.ok)throw new Error(d.error||"Bloglar alınamadı.");setPosts(d);}catch(e){setPostMessage(e instanceof Error?e.message:"Liste alınamadı.");}finally{setLoadingPosts(false);}}
  function editPost(post:Post){
    setEditing(post.id);setGenerated({title:post.title,seoTitle:post.seo_title||post.title,metaDescription:post.seo_description,keywords:post.keywords||[],excerpt:post.excerpt,markdown:post.content,sources:[]});setTopic((post.keywords||[])[0]||"");setShowEditor(true);setTab("posts");window.scrollTo({top:0,behavior:"smooth"});
@@ -171,6 +186,7 @@ export default function BlogPanelClient(){
     <button onClick={()=>setTab("settings")} style={{...button,background:tab==="settings"?"#7b263d":"#fff",color:tab==="settings"?"#fff":"#6b5558"}}>Yayın ayarları</button>
     <button onClick={()=>{setTab("posts");void refreshPosts();}} style={{...button,background:tab==="posts"?"#7b263d":"#fff",color:tab==="posts"?"#fff":"#6b5558"}}>Bloglarım · {posts.length}</button>
     <button onClick={()=>{setTab("backlinks");void refreshBacklinks();}} style={{...button,background:tab==="backlinks"?"#7b263d":"#fff",color:tab==="backlinks"?"#fff":"#6b5558"}}>Backlink yönetimi</button>
+    <button onClick={()=>setTab("hypestat")} style={{...button,background:tab==="hypestat"?"#7b263d":"#fff",color:tab==="hypestat"?"#fff":"#6b5558"}}>HypeStat analizi</button>
     <button onClick={()=>void refresh()} style={{...button,marginLeft:"auto",background:"#fff",color:"#6b5558"}}>Yenile</button>
    </nav>
    {tab==="settings"?<section style={{...card,display:"grid",gap:14}}>
@@ -197,6 +213,28 @@ export default function BlogPanelClient(){
      </div>}
      {loadingPosts?<div style={card}>Bloglar yükleniyor…</div>:posts.map(post=><article key={post.id} style={{...card,display:"flex",gap:12,alignItems:"center"}}><div style={{flex:1,minWidth:0}}><strong style={{display:"block",fontSize:14,lineHeight:1.4}}>{post.title}</strong><span style={{fontSize:11,color:post.status==="published"?"#26764a":"#987d46"}}>{post.status==="published"?"YAYINDA":"TASLAK"} · {new Date(post.created_at).toLocaleDateString("tr-TR")}</span></div><button onClick={()=>editPost(post)} style={{...button,padding:"9px 11px",fontSize:12}}>Düzenle</button><button onClick={()=>void deletePost(post)} style={{...button,padding:"9px 11px",fontSize:12,background:"#fff",color:"#a42f43",border:"1px solid #ead3d7"}}>Sil</button></article>)}
      {!loadingPosts&&!posts.length&&<div style={card}>Henüz blog yazısı yok.</div>}
+   </section>:tab==="hypestat"?<section style={{display:"grid",gap:12}}>
+    <div style={card}>
+     <div style={{fontSize:10,letterSpacing:1.5,fontWeight:800,color:"#8b3149"}}>RAKİP VE BACKLINK İNCELEMESİ</div>
+     <h2 style={{fontSize:20,margin:"5px 0 7px"}}>HypeStat alan adı analizi</h2>
+     <p style={{fontSize:13,color:"#766b68",lineHeight:1.5,margin:"0 0 12px"}}>Kendi siteni ve rakiplerini alt alta yaz. Trafik tahminleri, sıralama ve HypeStat otorite/backlink özetleri tek ekranda karşılaştırılır. En fazla 8 alan adı.</p>
+     <textarea rows={6} value={hypestatDomains} onChange={e=>setHypestatDomains(e.target.value)} placeholder={"antalyaescort.cloud\\n rakip-site.com"} style={{...input,resize:"vertical"}}/>
+     <button disabled={hypestatBusy||!lines(hypestatDomains).length} onClick={()=>void analyzeHypestat()} style={{...button,width:"100%",marginTop:9}}>{hypestatBusy?"Analiz ediliyor…":"📊 Rakipleri analiz et"}</button>
+     {hypestatMessage&&<p role="status" style={{fontSize:12,color:"#7b263d",lineHeight:1.5,margin:"10px 0 0"}}>{hypestatMessage}</p>}
+    </div>
+    {hypestatResults.map((item:any)=>item.status==="ok"?<article key={item.domain} style={{...card,display:"grid",gap:9}}>
+     <div style={{display:"flex",justifyContent:"space-between",alignItems:"start",gap:8}}><div style={{minWidth:0}}><strong style={{fontSize:16,overflowWrap:"anywhere"}}>{item.domain}</strong><div style={{fontSize:12,color:"#766b68",marginTop:3}}>{item.title||"Site başlığı bulunamadı"}</div></div><span style={{fontSize:10,fontWeight:800,color:"#26764a",background:"#edf7f0",padding:"5px 8px",borderRadius:20}}>ANALİZ EDİLDİ</span></div>
+     <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
+      <div style={{background:"#f7f3f1",borderRadius:9,padding:11}}><div style={{fontSize:10,color:"#817471"}}>AYLIK ZİYARET (TAHMİN)</div><strong style={{fontSize:19}}>{item.monthlyVisits==null?"Veri yok":Number(item.monthlyVisits).toLocaleString("tr-TR")}</strong></div>
+      <div style={{background:"#f7f3f1",borderRadius:9,padding:11}}><div style={{fontSize:10,color:"#817471"}}>HYPESTAT OTORİTE</div><strong style={{fontSize:19}}>{item.authorityScore==null?"Veri yok":item.authorityScore+"/100"}</strong></div>
+      <div style={{background:"#f7f3f1",borderRadius:9,padding:11}}><div style={{fontSize:10,color:"#817471"}}>GLOBAL SIRALAMA</div><strong style={{fontSize:17}}>{item.globalRank==null?"Veri yok":Number(item.globalRank).toLocaleString("tr-TR")}</strong></div>
+      <div style={{background:"#f7f3f1",borderRadius:9,padding:11}}><div style={{fontSize:10,color:"#817471"}}>ÜLKE SIRALAMASI</div><strong style={{fontSize:17}}>{item.countryRank==null?"Veri yok":Number(item.countryRank).toLocaleString("tr-TR")}</strong></div>
+     </div>
+     <div style={{fontSize:11,color:"#827774"}}>Veri tarihi: {item.updated?new Date(item.updated).toLocaleDateString("tr-TR"):"Belirtilmemiş"} · Trafik kaynağı: {item.trafficSource==="google_analytics"?"Doğrulanmış Google Analytics":"Tahmin"}</div>
+     {item.backlinks&&<details style={{borderTop:"1px solid #eee8e4",paddingTop:8}}><summary style={{fontSize:13,fontWeight:700,cursor:"pointer"}}>Backlink ve yönlendiren domain verileri</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",fontSize:11,color:"#514648",background:"#f8f5f3",padding:10,borderRadius:8,marginTop:8}}>{JSON.stringify(item.backlinks,null,2)}</pre></details>}
+     <a href={item.profileUrl} target="_blank" rel="noreferrer" style={{fontSize:12,color:"#7b263d"}}>HypeStat raporunu aç ↗</a>
+    </article>:<article key={item.domain} style={{...card,display:"grid",gap:5}}><strong>{item.domain}</strong><span style={{fontSize:12,color:item.status==="pending"?"#987d46":"#a42f43"}}>{item.status==="pending"?"Analiz kuyruğuna alındı":"Analiz alınamadı"} · {item.error}</span></article>)}
+    <p style={{fontSize:11,color:"#8a7e7a",lineHeight:1.5,margin:"0 3px"}}>HypeStat trafik verileri tahmindir; kesin ziyaretçi sayısı değildir. Backlink verileri HypeStat bağlantı grafiğine dayanır, tüm bağlantı URL'lerini veya Google Search Console verisini temsil etmez. Ücretsiz hesap limitleri uygulanır.</p>
    </section>:<section style={{display:"grid",gap:12}}>
     <div style={card}><h2 style={{margin:"0 0 6px",fontSize:20}}>Otomatik backlink bulucu</h2><p style={{fontSize:13,color:"#766b68",lineHeight:1.5,margin:"0 0 12px"}}>SEO Agent'in fırsat bulma ve doğrulama yaklaşımından uyarlanmıştır. Bilgisayar kurulumu gerekmez; aramayı sunucu yapar.</p><input value={backlinkSearch} onChange={e=>setBacklinkSearch(e.target.value)} placeholder="Örn. Antalya turizm, yerel haber, yaşam" style={input}/><button disabled={backlinkBusy} onClick={()=>void discoverBacklinks()} style={{...button,width:"100%",marginTop:9}}>{backlinkBusy?"İlgili siteler aranıyor…":"🔎 Backlink fırsatlarını otomatik bul"}</button>{backlinkMessage&&<p role="status" style={{fontSize:12,color:"#7b263d",margin:"10px 0 0"}}>{backlinkMessage}</p>}</div>
     {backlinkResults.map(item=><article key={item.url} style={{...card,display:"grid",gap:7}}><strong style={{fontSize:14}}>{item.title}</strong><a href={item.url} target="_blank" rel="noreferrer" style={{fontSize:12,color:"#7b263d",overflowWrap:"anywhere"}}>{item.url}</a><p style={{fontSize:12,color:"#766b68",margin:0}}>{item.snippet}</p><button disabled={backlinkBusy} onClick={()=>void saveDiscovered(item)} style={{...button,width:"100%"}}>Fırsatı kaydet</button></article>)}
