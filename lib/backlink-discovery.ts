@@ -8,23 +8,39 @@ function decodeHtml(value: string) {
 
 function parseResults(html: string, query: string): Opportunity[] {
   const found = new Map<string, Opportunity>();
-  const excluded = /duckduckgo|google\.|bing\.|facebook|instagram|youtube|tiktok|linkedin|pinterest|x\.com|reddit\.com|wikipedia\.org/i;
-  const re = /<div[^>]*class=["'][^"']*result[^"']*["'][^>]*>[\s\S]*?<a[^>]*class=["'][^"']*result__a[^"']*["'][^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>[\s\S]*?(?:<a[^>]*class=["'][^"']*result__snippet[^"']*["'][^>]*>([\s\S]*?)<\/a>|<div[^>]*class=["'][^"']*result__snippet[^"']*["'][^>]*>([\s\S]*?)<\/div>)?/gi;
-  let match: RegExpExecArray | null;
-  while ((match = re.exec(html)) && found.size < 30) {
+  const excluded = /duckduckgo|google\\.|bing\\.|facebook|instagram|youtube|tiktok|linkedin|pinterest|x\\.com|reddit\\.com|wikipedia\\.org/i;
+  // Search result anchors are parsed independently; provider markup often changes its wrapper divs.
+  const anchors = html.match(/<a\\b[^>]*class=["'][^"']*result__a[^"']*["'][^>]*>[\\s\\S]*?<\\/a>/gi) || [];
+  for (const anchor of anchors) {
     try {
-      let href = decodeHtml(match[1]);
+      const hrefMatch = anchor.match(/href=["']([^"']+)["']/i);
+      if (!hrefMatch) continue;
+      let href = decodeHtml(hrefMatch[1]);
       const wrapped = new URL(href, "https://html.duckduckgo.com");
       href = wrapped.searchParams.get("uddg") || href;
       const url = new URL(decodeURIComponent(href));
-      const domain = url.hostname.toLowerCase().replace(/^www\./, "");
-      if (!["http:", "https:"].includes(url.protocol) || excluded.test(domain) || domain.includes("duck.co")) continue;
+      const domain = url.hostname.toLowerCase().replace(/^www\\./, "");
+      if (!["http:", "https:"].includes(url.protocol) || excluded.test(domain)) continue;
       if (domain === "antalyaescort.cloud" || domain.endsWith(".antalyaescort.cloud")) continue;
-      const title = decodeHtml(match[2].replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
-      const snippet = decodeHtml((match[3] || match[4] || "").replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim().slice(0, 260);
+      const title = decodeHtml(anchor.replace(/<[^>]*>/g, " ")).replace(/\\s+/g, " ").trim();
       if (!title || found.has(domain)) continue;
-      found.set(domain, { title, url: url.toString(), snippet: snippet || "Arama sonucunda bulundu; başvuru ve yayın koşulları kontrol edilmeli.", domain, query });
+      const snippet = "";
+      found.set(domain, { title, url: url.toString(), snippet: "Arama sonucunda bulundu; yayın ve başvuru koşulları henüz doğrulanmadı.", domain, query });
     } catch {}
+  }
+  // Fallback for Bing RSS, whose result structure is more stable than HTML wrappers.
+  if (!found.size) {
+    const items = html.match(/<item>[\\s\\S]*?<\\/item>/gi) || [];
+    for (const item of items) {
+      try {
+        const title = decodeHtml((item.match(/<title><!\\[CDATA\\[([\\s\\S]*?)\\]\\]><\\/title>/i)?.[1] || item.match(/<title>([\\s\\S]*?)<\\/title>/i)?.[1] || "").replace(/<[^>]*>/g, "")).trim();
+        const href = decodeHtml((item.match(/<link>([\\s\\S]*?)<\\/link>/i)?.[1] || "").trim());
+        const url = new URL(href);
+        const domain = url.hostname.toLowerCase().replace(/^www\\./, "");
+        if (!title || excluded.test(domain) || domain === "antalyaescort.cloud" || found.has(domain)) continue;
+        found.set(domain, { title, url: url.toString(), snippet: "Bing arama sonucunda bulundu; yayın ve başvuru koşulları henüz doğrulanmadı.", domain, query });
+      } catch {}
+    }
   }
   return [...found.values()];
 }
@@ -56,12 +72,15 @@ export async function discoverBacklinkOpportunities(input = "adult directory esc
     ];
   const batches = await Promise.all(q.map(async query => {
     try {
-      const response = await fetch("https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query), {
-        headers: { "User-Agent": "Mozilla/5.0 (compatible; AntalyaBacklinkFinder/1.0)", "Accept": "text/html" },
-        signal: AbortSignal.timeout(12000)
-      });
-      if (!response.ok) return [];
-      return parseResults((await response.text()).slice(0, 700000), query);
+      const headers = { "User-Agent": "Mozilla/5.0 (compatible; AntalyaBacklinkFinder/1.0)", "Accept": "text/html,application/rss+xml,application/xml" };
+      const ddg = await fetch("https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query), { headers, signal: AbortSignal.timeout(12000) });
+      if (ddg.ok) {
+        const parsed = parseResults((await ddg.text()).slice(0, 700000), query);
+        if (parsed.length) return parsed;
+      }
+      const bing = await fetch("https://www.bing.com/search?format=rss&q=" + encodeURIComponent(query), { headers, signal: AbortSignal.timeout(12000) });
+      if (!bing.ok) return [];
+      return parseResults((await bing.text()).slice(0, 700000), query);
     } catch { return []; }
   }));
   const unique = new Map<string, Opportunity>();
