@@ -118,7 +118,7 @@ export async function PUT(request: Request) {
         WHEN keywords IS DISTINCT FROM ${keywordJson}::jsonb OR keyword_index >= jsonb_array_length(${keywordJson}::jsonb) THEN 0
         ELSE keyword_index
       END,
-      next_run_at=CASE WHEN ${enabled} THEN NOW()+(${interval}*INTERVAL '1 minute') ELSE NULL END,
+      next_run_at=CASE WHEN ${enabled} THEN NOW() ELSE NULL END,
       locked_until=NULL,
       last_status=CASE WHEN ${enabled} THEN 'queued' ELSE 'paused' END,
       last_message=CASE WHEN ${enabled} THEN 'Otomasyon açık. İlk yazı seçilen dakika aralığından sonra hazırlanacak.' ELSE 'Ayarlar kaydedildi. Otomasyon durduruldu.' END,
