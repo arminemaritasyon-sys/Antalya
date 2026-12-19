@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getPublicListing, getPublicListings } from "@/lib/listings";
 import { ArrowLeft, MapPin, ShieldCheck, UserRound } from "lucide-react";
 import ListingGallery from "./ListingGallery";
+import { locationSlug } from "@/lib/locations";
 
 export const dynamic = "force-dynamic";
 const siteUrl = "https://www.antalyaescort.cloud";
@@ -14,7 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!item) return { title: "İlan bulunamadı | Antalya Vitrin", robots: { index: false, follow: false } };
 
   const area = item.area.replace(/^Antalya\s+/i, "").trim() || "Merkez";
-  const title = (item.seoTitle?.trim() || `${item.name} | Antalya ${area} Profil Bilgileri`).slice(0, 65);
+  const title = (item.seoTitle?.trim() || `${item.name} | ${city} ${area} Profil Bilgileri`).slice(0, 65);
   const fallbackDescription = `${item.name} profili: Antalya ${area} konum bilgisi, yayınlanan fotoğraflar ve ilan açıklamasını inceleyin.`;
   const plainDescription = (item.description || "").replace(/[^\p{L}\p{N}\s.,!?-]/gu, " ").replace(/\s+/g, " ").trim();
   const description = (item.seoDescription?.trim() || (plainDescription.length >= 35 ? plainDescription : fallbackDescription)).replace(/\s+/g, " ").slice(0, 160);
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title,
     description,
-    keywords: [item.name, `Antalya ${area}`, `${item.area} profil`, "Antalya profil ilanları"],
+    keywords: [item.name, `${city} ${area}`, `${item.area} profil`, "Antalya profil ilanları"],
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
     alternates: { canonical: `${siteUrl}/${encodeURIComponent(item.slug)}` },
     openGraph: { title, description, type: "profile", locale: "tr_TR", url: `${siteUrl}/${encodeURIComponent(item.slug)}`, images: image ? [{ url: image, alt: `${item.name} Antalya ${item.area} profil fotoğrafı` }] : undefined },
@@ -76,7 +77,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Ana Sayfa", item: siteUrl },
         { "@type": "ListItem", position: 2, name: "Antalya", item: siteUrl },
-        { "@type": "ListItem", position: 3, name: item.area, item: `${siteUrl}/bolge/${encodeURIComponent(item.area.toLocaleLowerCase("tr-TR").replace(/ı/g, "i").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""))}` },
+        { "@type": "ListItem", position: 3, name: item.area, item: `${siteUrl}/bolge/${locationSlug(city)}/${locationSlug(area)}` },
         { "@type": "ListItem", position: 4, name: item.name, item: canonical }
       ]
     },
@@ -95,7 +96,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
 
       <div className="detail-container">
         <nav className="detail-breadcrumb" aria-label="Sayfa yolu">
-          <Link href="/">Ana sayfa</Link><span>/</span><Link href={`/bolge/${encodeURIComponent(item.area.toLocaleLowerCase("tr-TR").replace(/ı/g, "i").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""))}`}>{item.area}</Link><span>/</span><strong>{item.name}</strong>
+          <Link href="/">Ana sayfa</Link><span>/</span><Link href={`/bolge/${locationSlug(city)}`}>{city}</Link><span>/</span><Link href={`/bolge/${locationSlug(city)}/${locationSlug(area)}`}>{area}</Link><span>/</span><strong>{item.name}</strong>
         </nav>
 
         <article className="detail-card">
