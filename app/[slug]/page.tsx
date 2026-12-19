@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   const area = item.area.replace(/^Antalya\s+/i, "").trim() || "Merkez";
   const title = (item.seoTitle?.trim() || `${item.name} | ${city} ${area} Profil Bilgileri`).slice(0, 65);
-  const fallbackDescription = `${item.name} profili: Antalya ${area} konum bilgisi, yayınlanan fotoğraflar ve ilan açıklamasını inceleyin.`;
+  const fallbackDescription = `${item.name} profili: ${city} ${area} konum bilgisi, yayınlanan fotoğraflar ve ilan açıklamasını inceleyin.`;
   const plainDescription = (item.description || "").replace(/[^\p{L}\p{N}\s.,!?-]/gu, " ").replace(/\s+/g, " ").trim();
   const description = (item.seoDescription?.trim() || (plainDescription.length >= 35 ? plainDescription : fallbackDescription)).replace(/\s+/g, " ").slice(0, 160);
   const image = item.coverImage || item.images?.[0];
@@ -76,8 +76,8 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
       "@id": `${canonical}#breadcrumb`,
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Ana Sayfa", item: siteUrl },
-        { "@type": "ListItem", position: 2, name: "Antalya", item: siteUrl },
-        { "@type": "ListItem", position: 3, name: item.area, item: `${siteUrl}/bolge/${locationSlug(city)}/${locationSlug(area)}` },
+        { "@type": "ListItem", position: 2, name: city, item: `${siteUrl}/bolge/${locationSlug(city)}` },
+        { "@type": "ListItem", position: 3, name: area, item: `${siteUrl}/bolge/${locationSlug(city)}/${locationSlug(area)}` },
         { "@type": "ListItem", position: 4, name: item.name, item: canonical }
       ]
     },
