@@ -134,8 +134,8 @@ export async function GET(request: Request) {
     const done = next >= words.length;
     const postUrl = "https://www.antalyaescort.cloud/blog/" + saved[0].slug;
     await sql.query(
-      "UPDATE blog_automation_settings SET keyword_index=$1,enabled=$2,locked_until=NULL,last_run_at=NOW(),next_run_at=CASE WHEN $2 THEN NULL ELSE NOW()+(interval_minutes*INTERVAL '1 minute') END,last_status=$3,last_message=$4,last_keyword=$5,last_post_url=$6 WHERE id=1",
-      [next, !done, done ? "completed" : "success", done ? "Listedeki tüm kelimeler yayınlandı." : "Blog yayınlandı; sıradaki kelime zamanını bekliyor.", keyword, postUrl]
+      "UPDATE blog_automation_settings SET keyword_index=CASE WHEN $2 THEN 0 ELSE $1 END,enabled=TRUE,locked_until=NULL,last_run_at=NOW(),next_run_at=NOW()+(interval_minutes*INTERVAL '1 minute'),last_status=$3,last_message=$4,last_keyword=$5,last_post_url=$6 WHERE id=1",
+      [next, done, done ? "cycled" : "success", done ? "Konu havuzu tamamlandı; otomatik yayın yeni döngüye geçti." : "Blog yayınlandı; sıradaki makale günlük takvimde.", keyword, postUrl]
     );
     console.info("[blog-automation] Blog başarıyla yayınlandı:", keyword, postUrl);
     return NextResponse.json({ ok: true, keyword, url: postUrl, completed: done });
