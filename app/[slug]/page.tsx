@@ -14,7 +14,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const item = await getPublicListing(slug);
   if (!item) return { title: "İlan bulunamadı | Antalya Vitrin", robots: { index: false, follow: false } };
 
-  const area = item.area.replace(/^Antalya\s+/i, "").trim() || "Merkez";
+  const city = item.city || "Antalya";
+  const area = item.district || item.area.replace(/^Antalya\s+/i, "").trim() || "Merkez";
   const title = (item.seoTitle?.trim() || `${item.name} | ${city} ${area} Profil Bilgileri`).slice(0, 65);
   const fallbackDescription = `${item.name} profili: ${city} ${area} konum bilgisi, yayınlanan fotoğraflar ve ilan açıklamasını inceleyin.`;
   const plainDescription = (item.description || "").replace(/[^\p{L}\p{N}\s.,!?-]/gu, " ").replace(/\s+/g, " ").trim();
@@ -41,7 +42,8 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
   const [item, allListings] = await Promise.all([getPublicListing(slug), getPublicListings()]);
   if (!item) notFound();
 
-  const area = item.area.replace(/^Antalya\s+/i, "").trim() || "Merkez";
+  const city = item.city || "Antalya";
+  const area = item.district || item.area.replace(/^Antalya\s+/i, "").trim() || "Merkez";
   const cleanDescription = (item.description || "").replace(/[^\p{L}\p{N}\s.,!?-]/gu, " ").replace(/\s+/g, " ").trim();
   const profileDescription = cleanDescription.length >= 35 ? cleanDescription : "";
   const seoText = `${item.name} profili Antalya ${area} konumuyla Antalya Vitrin üzerinde yayınlanmaktadır. Bu sayfada ilana ait yayınlanmış fotoğrafları, yaş bilgisini ve açıklamayı bir arada inceleyebilirsiniz. ${profileDescription ? profileDescription + " " : ""}Sayfada sunulan bilgiler ilan sahibi tarafından paylaşılan içeriklerle sınırlıdır; belirtilmeyen özellikler hakkında varsayım yapılmaz. Antalya genelindeki diğer ilanları da inceleyebilir, yayınlanan fotoğraflar ve açıklama üzerinden profil bilgilerini değerlendirebilirsiniz. İlan detayları güncellenebileceğinden iletişim kurmadan önce sayfadaki güncel bilgileri kontrol edin. Antalya ${area} konumlu bu profil sayfası, ilan açıklamasına ve yayınlanan görsellere tek noktadan erişim sağlar.`;
