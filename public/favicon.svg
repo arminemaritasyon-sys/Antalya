@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<defs>
+ <linearGradient id="lip" x1="0" y1="0" x2="0.2" y2="1"><stop stop-color="#ff5555"/><stop offset=".42" stop-color="#d90016"/><stop offset="1" stop-color="#8f0010"/></linearGradient>
+ <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+</defs>
+<circle cx="32" cy="32" r="30" fill="#fff" stroke="#d71920" stroke-width="2"/>
+<path d="M7 31 Q17 23 25 24 Q31 24 32 27 Q36 23 42 24 Q51 24 57 31 Q51 37 43 40 Q36 43 32 40 Q27 43 20 40 Q12 37 7 31Z" fill="#5b0009"/>
+<path d="M7 31 Q17 22 25 23 Q30 23 32 28 Q36 23 42 23 Q51 22 57 31 Q50 34 43 34 Q36 34 32 32 Q27 34 20 34 Q13 34 7 31Z" fill="url(#lip)"/>
+<path d="M13 31 Q21 27 27 28 Q31 28 32 30 Q35 28 40 28 Q47 27 52 31 Q45 33 39 32 Q34 32 32 31 Q28 32 22 32 Q17 32 13 31Z" fill="#fff7f4"/>
+<path d="M16 35 Q24 33 32 35 Q40 33 49 35 Q44 44 32 46 Q20 44 16 35Z" fill="url(#lip)"/>
+<path d="M19 37 Q26 35 32 37 Q39 35 45 37 Q40 41 32 42 Q24 41 19 37Z" fill="#a90016" opacity=".8"/>
+<path d="M14 29 Q21 25 27 26" fill="none" stroke="url(#shine)" stroke-width="2" stroke-linecap="round"/>
+<path d="M37 26 Q44 24 49 28" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M22 39 Q28 43 34 42" fill="none" stroke="#ff9a9a" stroke-width="1.2" stroke-linecap="round" opacity=".8"/>
+</svg>
