@@ -47,7 +47,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
   const cleanDescription = (item.description || "").replace(/[^\p{L}\p{N}\s.,!?-]/gu, " ").replace(/\s+/g, " ").trim();
   const profileDescription = cleanDescription.length >= 35 ? cleanDescription : "";
   const seoText = `${item.name} profili ${city} ${area} konumuyla Antalya Vitrin üzerinde yayınlanmaktadır. Bu sayfada ilana ait yayınlanmış fotoğrafları, yaş bilgisini ve açıklamayı bir arada inceleyebilirsiniz. ${profileDescription ? profileDescription + " " : ""}Sayfada sunulan bilgiler ilan sahibi tarafından paylaşılan içeriklerle sınırlıdır; belirtilmeyen özellikler hakkında varsayım yapılmaz. ${city} genelindeki diğer ilanları da inceleyebilir, yayınlanan fotoğraflar ve açıklama üzerinden profil bilgilerini değerlendirebilirsiniz. İlan detayları güncellenebileceğinden iletişim kurmadan önce sayfadaki güncel bilgileri kontrol edin. ${city} ${area} konumlu bu profil sayfası, ilan açıklamasına ve yayınlanan görsellere tek noktadan erişim sağlar.`;
-  const related = allListings.filter((entry) => entry.slug !== item.slug && entry.area.toLocaleLowerCase("tr-TR") === item.area.toLocaleLowerCase("tr-TR")).concat(allListings.filter((entry) => entry.slug !== item.slug && entry.area.toLocaleLowerCase("tr-TR") !== item.area.toLocaleLowerCase("tr-TR"))).slice(0, 4);
+  const related = allListings.filter((entry) => entry.slug !== item.slug && (entry.city || "Antalya") === city && (entry.district || entry.area).toLocaleLowerCase("tr-TR") === area.toLocaleLowerCase("tr-TR")).concat(allListings.filter((entry) => entry.slug !== item.slug && (entry.city || "Antalya") === city && (entry.district || entry.area).toLocaleLowerCase("tr-TR") !== area.toLocaleLowerCase("tr-TR"))).slice(0, 4);
   const digits = (item.contactPhone || "").replace(/\D/g, "");
   const whatsappNumber = digits.startsWith("90") ? digits : digits.startsWith("0") ? "9" + digits : digits.length === 10 ? "90" + digits : digits;
   const whatsappMessage = encodeURIComponent("Merhaba Antalya vitrin sitesinden yazıyorum bilgi alabilir miyim");
@@ -109,9 +109,9 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
 
           <section className="profile-heading">
             <div className="profile-heading-main">
-              <div className="profile-location"><MapPin size={17} /> ANTALYA / {area.toLocaleUpperCase("tr-TR")}</div>
+              <div className="profile-location"><MapPin size={17} /> {city.toLocaleUpperCase("tr-TR")} / {area.toLocaleUpperCase("tr-TR")}</div>
               <h1>{item.name}</h1>
-              <p><MapPin size={17} /> {area}, Antalya <span>•</span> <UserRound size={17} /> {item.age} yaş</p>
+              <p><MapPin size={17} /> {area}, {city} <span>•</span> <UserRound size={17} /> {item.age} yaş</p>
             </div>
             <div className="profile-age-box"><strong>{item.age}</strong><span>YAŞ</span></div>
           </section>
@@ -128,9 +128,9 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
           </section>
 
           {related.length > 0 && <section className="profile-local-seo" aria-labelledby="related-listings-title">
-            <h2 id="related-listings-title">Antalya {item.area} bölgesindeki diğer ilanlar</h2>
+            <h2 id="related-listings-title">{city} {area} bölgesindeki diğer ilanlar</h2>
             <ul className="profile-related-links">
-              {related.map(entry => <li key={entry.slug}><Link href={`/${encodeURIComponent(entry.slug)}`}>{entry.name} - {entry.area} profil bilgileri</Link></li>)}
+              {related.map(entry => <li key={entry.slug}><Link href={`/${encodeURIComponent(entry.slug)}`}>{entry.name} - {entry.district || entry.area}, {entry.city || "Antalya"} profil bilgileri</Link></li>)}
             </ul>
           </section>}
 
