@@ -27,9 +27,13 @@ export async function GET(request: Request) {
     const words: string[] = Array.isArray(cfg.keywords) ? cfg.keywords : [];
     const index = Number(cfg.keyword_index || 0);
     const intensity = Math.max(0, Math.min(100, Number(cfg.content_intensity ?? 55)));
-    if (!words.length || index >= words.length) {
-      await sql.query("UPDATE blog_automation_settings SET enabled=FALSE,locked_until=NULL,next_run_at=NULL,last_status='completed',last_message='Tüm anahtar kelimeler tamamlandı.' WHERE id=1");
-      return NextResponse.json({ ok: true, message: "Tamamlandı" });
+    if (!words.length) {
+      await sql.query("UPDATE blog_automation_settings SET enabled=FALSE,locked_until=NULL,next_run_at=NULL,last_status='completed',last_message='Otomatik konu havuzu bulunamadı.' WHERE id=1");
+      return NextResponse.json({ ok: true, message: "Konu havuzu bulunamadı" });
+    }
+    if (index >= words.length) {
+      await sql.query("UPDATE blog_automation_settings SET keyword_index=0,enabled=TRUE,locked_until=NULL,next_run_at=NOW()+(interval_minutes*INTERVAL '1 minute'),last_status='cycled',last_message='Konu havuzu tamamlandı; tekrar sıralandı. Önceki makaleler benzerlik kontrolünde dikkate alınacak.' WHERE id=1");
+      return NextResponse.json({ ok: true, message: "Konu havuzu yenilendi; günlük yayın sürüyor." });
     }
 
     const keyword = words[index];
