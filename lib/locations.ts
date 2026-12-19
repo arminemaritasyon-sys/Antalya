@@ -4,7 +4,7 @@ export const TURKEY_CITIES = [
 
 export function locationSlug(value: string) {
   return value.toLocaleLowerCase("tr-TR").replace(/ı/g,"i").normalize("NFD")
-    .replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+    .replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 }
 
 export function normalizeCity(value?: string) {
@@ -13,7 +13,7 @@ export function normalizeCity(value?: string) {
 }
 
 export function normalizeDistrict(value?: string) {
-  return (value || "").trim().replace(/^Antalya\\s+/i,"").replace(/\\s+/g," ");
+  return (value || "").trim().replace(/^Antalya\s+/i,"").replace(/\s+/g," ");
 }
 
 export const MIN_LISTINGS_FOR_LOCATION_INDEX = 3;
