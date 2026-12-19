@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MapPin } from "lucide-react";
 import { getPublicListings } from "@/lib/listings";
-import { locationSlug, MIN_LISTINGS_FOR_LOCATION_INDEX, TURKEY_CITIES } from "@/lib/locations";
+import { locationSlug, MIN_LISTINGS_FOR_LOCATION_INDEX } from "@/lib/locations";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
