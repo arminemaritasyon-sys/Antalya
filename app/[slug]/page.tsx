@@ -38,14 +38,18 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
   const [item, allListings] = await Promise.all([getPublicListing(slug), getPublicListings()]);
   if (!item) notFound();
 
-  const related = allListings.filter((entry) => entry.slug !== item.slug && entry.area.toLocaleLowerCase("tr-TR") === item.area.toLocaleLowerCase("tr-TR")).slice(0, 4);
+  const area = item.area.replace(/^Antalya\\s+/i, "").trim() || "Merkez";
+  const cleanDescription = (item.description || "").replace(/[^\\p{L}\\p{N}\\s.,!?-]/gu, " ").replace(/\\s+/g, " ").trim();
+  const profileDescription = cleanDescription.length >= 35 ? cleanDescription : "";
+  const seoText = `${item.name} profili Antalya ${area} konumuyla Antalya Vitrin üzerinde yayınlanmaktadır. Bu sayfada ilana ait yayınlanmış fotoğrafları, yaş bilgisini ve açıklamayı bir arada inceleyebilirsiniz. ${profileDescription ? profileDescription + " " : ""}Sayfada sunulan bilgiler ilan sahibi tarafından paylaşılan içeriklerle sınırlıdır; belirtilmeyen özellikler hakkında varsayım yapılmaz. Antalya genelindeki diğer ilanları da inceleyebilir, yayınlanan fotoğraflar ve açıklama üzerinden profil bilgilerini değerlendirebilirsiniz. İlan detayları güncellenebileceğinden iletişim kurmadan önce sayfadaki güncel bilgileri kontrol edin. Antalya ${area} konumlu bu profil sayfası, ilan açıklamasına ve yayınlanan görsellere tek noktadan erişim sağlar.`;
+  const related = allListings.filter((entry) => entry.slug !== item.slug && entry.area.toLocaleLowerCase("tr-TR") === item.area.toLocaleLowerCase("tr-TR")).concat(allListings.filter((entry) => entry.slug !== item.slug && entry.area.toLocaleLowerCase("tr-TR") !== item.area.toLocaleLowerCase("tr-TR"))).slice(0, 4);
   const digits = (item.contactPhone || "").replace(/\\D/g, "");
   const whatsappNumber = digits.startsWith("90") ? digits : digits.startsWith("0") ? "9" + digits : digits.length === 10 ? "90" + digits : digits;
   const whatsappMessage = encodeURIComponent("Merhaba Antalya vitrin sitesinden yazıyorum bilgi alabilir miyim");
   const whatsappUrl = whatsappNumber.length >= 12 ? `https://wa.me/${whatsappNumber}?text=${whatsappMessage}` : `https://wa.me/?text=${whatsappMessage}`;
 
   const canonical = `${siteUrl}/${encodeURIComponent(item.slug)}`;
-  const description = item.seoDescription?.trim() || item.description?.trim() || `${item.name} profiline ait Antalya ${item.area} konum, fotoğraf ve ilan bilgileri.`;
+  const description = item.seoDescription?.trim() || profileDescription || seoText.slice(0, 300);
   const images = (item.images?.length ? item.images : item.coverImage ? [item.coverImage] : []).map((url, index) => ({
     "@type": "ImageObject",
     contentUrl: url,
@@ -100,22 +104,22 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
 
           <section className="profile-heading">
             <div className="profile-heading-main">
-              <div className="profile-location"><MapPin size={17} /> ANTALYA / {item.area.toLocaleUpperCase("tr-TR")}</div>
+              <div className="profile-location"><MapPin size={17} /> ANTALYA / {area.toLocaleUpperCase("tr-TR")}</div>
               <h1>{item.name}</h1>
-              <p><MapPin size={17} /> {item.area}, Antalya <span>•</span> <UserRound size={17} /> {item.age} yaş</p>
+              <p><MapPin size={17} /> {area}, Antalya <span>•</span> <UserRound size={17} /> {item.age} yaş</p>
             </div>
             <div className="profile-age-box"><strong>{item.age}</strong><span>YAŞ</span></div>
           </section>
 
           <section className="profile-details">
             <h2>{item.name} profil bilgileri</h2>
-            <p className="profile-description">{item.description || `${item.name}, Antalya ${item.area} bölgesinde listelenen profil.`}</p>
+            <p className="profile-description">{profileDescription || `${item.name} profili için ilan sahibi tarafından kısa bir açıklama eklenmemiştir. Yayınlanan fotoğrafları ve ilan bilgilerini inceleyebilirsiniz.`}</p>
             {item.tags.length > 0 && <div className="profile-tags">{item.tags.map(tag => <span key={tag}>{tag}</span>)}</div>}
           </section>
 
           <section className="profile-local-seo">
-            <h2>Antalya {item.area} profil ve ilan bilgileri</h2>
-            <p>{item.name} profili, Antalya {item.area} konumuyla listelenmektedir. Bu sayfada profilin yayınlanan fotoğrafları, yaş bilgisi, açıklaması ve ilan detayları bir arada sunulur. {item.description ? `Profil açıklaması: ${item.description.slice(0, 260)}` : `Antalya ${item.area} için yayınlanan diğer profil sayfalarını da inceleyebilirsiniz.`}</p>
+            <h2>Antalya {area} profil ve ilan bilgileri</h2>
+            <p>{seoText}</p>
           </section>
 
           {related.length > 0 && <section className="profile-local-seo" aria-labelledby="related-listings-title">
