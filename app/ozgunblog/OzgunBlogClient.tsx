@@ -151,13 +151,14 @@ export default function OzgunBlogClient() {
         }
 
         setProgress((index + 1) + "/" + topics.length + " · Makale kaydediliyor ve yayına alınıyor…");
+        const articleContent = generated.markdown + "\n\n## İlgili sayfalar\n[Antalya ana sayfası](/) · [Diğer rehber yazıları](/blog)";
         const save = await api("/api/blog-panel/posts", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             title: generated.title,
             excerpt: generated.excerpt || generated.markdown.replace(/^#+.*$/gm, "").slice(0, 320),
-            content: generated.markdown,
+            content: articleContent,
             seo_title: generated.seoTitle || generated.title,
             seo_description: generated.metaDescription || "",
             keywords: Array.isArray(generated.keywords) ? generated.keywords : [topic],
