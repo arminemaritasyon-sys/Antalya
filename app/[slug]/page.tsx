@@ -1,39 +1,85 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getPublicListing } from "@/lib/listings";
-import { ArrowLeft, MapPin, Phone, ShieldCheck, UserRound } from "lucide-react";
+import { getPublicListing, getPublicListings } from "@/lib/listings";
+import { ArrowLeft, MapPin, ShieldCheck, UserRound } from "lucide-react";
 import ListingGallery from "./ListingGallery";
 
 export const dynamic = "force-dynamic";
+const siteUrl = "https://www.antalyaescort.cloud";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const item = await getPublicListing(slug);
   if (!item) return { title: "İlan bulunamadı | Antalya Vitrin", robots: { index: false, follow: false } };
-  const title = item.seoTitle || `${item.name} - Antalya ${item.area} Profil İlanı`;
-  const description = item.seoDescription || item.description.slice(0, 160) || `${item.area}, Antalya bölgesindeki ${item.name} profil ilanı. Fotoğrafları ve profil detaylarını inceleyin.`;
+
+  const title = (item.seoTitle?.trim() || `${item.name} | Antalya ${item.area} Profil Bilgileri`).slice(0, 65);
+  const fallbackDescription = `${item.name} profiline ait Antalya ${item.area} konum, fotoğraf ve ilan bilgilerini inceleyin. Sayfadaki profil açıklaması ve görseller ilan detaylarını gösterir.`;
+  const description = (item.seoDescription?.trim() || item.description?.trim() || fallbackDescription).replace(/\\s+/g, " ").slice(0, 160);
+  const image = item.coverImage || item.images?.[0];
+
   return {
-    title, description,
+    title,
+    description,
+    keywords: [item.name, `Antalya ${item.area}`, `${item.area} profil`, "Antalya profil ilanları"],
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
-    alternates: { canonical: `https://www.antalyaescort.cloud/${item.slug}` },
-    openGraph: { title, description, type: "profile", images: item.coverImage ? [item.coverImage] : item.images?.[0] ? [item.images[0]] : undefined }
+    alternates: { canonical: `${siteUrl}/${encodeURIComponent(item.slug)}` },
+    openGraph: { title, description, type: "profile", locale: "tr_TR", url: `${siteUrl}/${encodeURIComponent(item.slug)}`, images: image ? [{ url: image, alt: `${item.name} Antalya ${item.area} profil fotoğrafı` }] : undefined },
+    twitter: { card: "summary_large_image", title, description, images: image ? [image] : undefined }
   };
+}
+
+function jsonLd(data: unknown) {
+  return { __html: JSON.stringify(data).replace(/</g, "\\u003c") };
 }
 
 export default async function ProfilePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const item = await getPublicListing(slug);
+  const [item, allListings] = await Promise.all([getPublicListing(slug), getPublicListings()]);
   if (!item) notFound();
 
-  const digits = (item.contactPhone || "").replace(/\D/g, "");
+  const related = allListings.filter((entry) => entry.slug !== item.slug && entry.area.toLocaleLowerCase("tr-TR") === item.area.toLocaleLowerCase("tr-TR")).slice(0, 4);
+  const digits = (item.contactPhone || "").replace(/\\D/g, "");
   const whatsappNumber = digits.startsWith("90") ? digits : digits.startsWith("0") ? "9" + digits : digits.length === 10 ? "90" + digits : digits;
   const whatsappMessage = encodeURIComponent("Merhaba Antalya vitrin sitesinden yazıyorum bilgi alabilir miyim");
   const whatsappUrl = whatsappNumber.length >= 12 ? `https://wa.me/${whatsappNumber}?text=${whatsappMessage}` : `https://wa.me/?text=${whatsappMessage}`;
-  const phone = item.contactPhone?.replace(/[^+0-9]/g, "");
+
+  const canonical = `${siteUrl}/${encodeURIComponent(item.slug)}`;
+  const description = item.seoDescription?.trim() || item.description?.trim() || `${item.name} profiline ait Antalya ${item.area} konum, fotoğraf ve ilan bilgileri.`;
+  const images = (item.images?.length ? item.images : item.coverImage ? [item.coverImage] : []).map((url, index) => ({
+    "@type": "ImageObject",
+    contentUrl: url,
+    name: `${item.name} - Antalya ${item.area} profil fotoğrafı ${index + 1}`,
+    caption: `${item.name} profil galerisi, Antalya ${item.area}`
+  }));
+  const structuredData = [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      name: item.seoTitle?.trim() || `${item.name} | Antalya ${item.area} Profil Bilgileri`,
+      description,
+      url: canonical,
+      inLanguage: "tr-TR",
+      primaryImageOfPage: images[0] || undefined,
+      breadcrumb: { "@id": `${canonical}#breadcrumb` }
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "@id": `${canonical}#breadcrumb`,
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Ana Sayfa", item: siteUrl },
+        { "@type": "ListItem", position: 2, name: "Antalya", item: siteUrl },
+        { "@type": "ListItem", position: 3, name: item.area, item: `${siteUrl}/bolge/${encodeURIComponent(item.area.toLocaleLowerCase("tr-TR").replace(/ı/g, "i").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""))}` },
+        { "@type": "ListItem", position: 4, name: item.name, item: canonical }
+      ]
+    },
+    ...images.map((image) => ({ "@context": "https://schema.org", ...image }))
+  ];
 
   return (
     <main className="detail-page detail-rework">
+      {structuredData.map((data, index) => <script key={index} type="application/ld+json" dangerouslySetInnerHTML={jsonLd(data)} />)}
       <header className="detail-header">
         <div className="detail-header-inner">
           <Link href="/" className="detail-brand"><span className="detail-brand-mark">AV</span><span className="detail-brand-name">ANTALYA <b>VİTRİN</b></span></Link>
@@ -43,12 +89,12 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
 
       <div className="detail-container">
         <nav className="detail-breadcrumb" aria-label="Sayfa yolu">
-          <Link href="/">Ana sayfa</Link><span>/</span><Link href={`/?area=${encodeURIComponent(item.area)}`}>{item.area}</Link><span>/</span><strong>{item.name}</strong>
+          <Link href="/">Ana sayfa</Link><span>/</span><Link href={`/bolge/${encodeURIComponent(item.area.toLocaleLowerCase("tr-TR").replace(/ı/g, "i").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""))}`}>{item.area}</Link><span>/</span><strong>{item.name}</strong>
         </nav>
 
         <article className="detail-card">
           <section className="profile-hero" aria-label={item.name + " fotoğrafları"}>
-            <ListingGallery images={item.images || []} name={item.name} initials={item.initials} />
+            <ListingGallery images={item.images || (item.coverImage ? [item.coverImage] : [])} name={item.name} area={item.area} initials={item.initials} />
             <div className="profile-hero-count">{item.images?.length ? `${item.images.length} fotoğraf` : "Profil fotoğrafı"}</div>
           </section>
 
@@ -62,15 +108,22 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
           </section>
 
           <section className="profile-details">
-            <h2>Profil hakkında</h2>
-            <p className="profile-description">{item.description || `${item.area}, Antalya bölgesinde yayınlanan ${item.name} profiline ait bilgiler.`}</p>
+            <h2>{item.name} profil bilgileri</h2>
+            <p className="profile-description">{item.description || `${item.name}, Antalya ${item.area} bölgesinde listelenen profil.`}</p>
             {item.tags.length > 0 && <div className="profile-tags">{item.tags.map(tag => <span key={tag}>{tag}</span>)}</div>}
           </section>
 
           <section className="profile-local-seo">
-            <h2>Antalya {item.area} Profil Bilgileri</h2>
-            <p>{item.name} profili, Antalya'nın {item.area} bölgesi için yayınlanan ilanlar arasında yer alır. Bu sayfada profil fotoğraflarını, yaş bilgisini ve ilan açıklamasını inceleyebilirsiniz. Profil bilgileri ve iletişim seçenekleri ilan sahibi tarafından sağlanan bilgilere dayanır.</p>
+            <h2>Antalya {item.area} profil ve ilan bilgileri</h2>
+            <p>{item.name} profili, Antalya {item.area} konumuyla listelenmektedir. Bu sayfada profilin yayınlanan fotoğrafları, yaş bilgisi, açıklaması ve ilan detayları bir arada sunulur. {item.description ? `Profil açıklaması: ${item.description.slice(0, 260)}` : `Antalya ${item.area} için yayınlanan diğer profil sayfalarını da inceleyebilirsiniz.`}</p>
           </section>
+
+          {related.length > 0 && <section className="profile-local-seo" aria-labelledby="related-listings-title">
+            <h2 id="related-listings-title">Antalya {item.area} bölgesindeki diğer ilanlar</h2>
+            <ul className="profile-related-links">
+              {related.map(entry => <li key={entry.slug}><Link href={`/${encodeURIComponent(entry.slug)}`}>{entry.name} - {entry.area} profil bilgileri</Link></li>)}
+            </ul>
+          </section>}
 
           <aside className="profile-notice">
             <ShieldCheck size={20} />
