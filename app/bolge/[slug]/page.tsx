@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MapPin } from "lucide-react";
 import { getPublicListings } from "@/lib/listings";
-import { locationSlug, MIN_LISTINGS_FOR_LOCATION_INDEX } from "@/lib/locations";
+import { locationSlug, MIN_LISTINGS_FOR_LOCATION_INDEX, TURKEY_CITIES } from "@/lib/locations";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ slug: string }> };
@@ -18,7 +19,7 @@ async function getCity(slug: string) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const result = await getCity(slug);
-  if (!result) return { title: "Şehir sayfası bulunamadı", robots: { index: false, follow: false } };
+  if (!result) return { title: "Konum sayfası bulunamadı", robots: { index: false, follow: false } };
   const title = `${result.city} Profil ve İlan Rehberi`;
   const description = `${result.city} genelinde yayınlanmış ${result.items.length} ilanı ve aktif ilçe sayfalarını inceleyin. Bölge bilgilerini ve ilan açıklamalarını doğrudan ilgili ilan sayfalarında kontrol edin.`;
   return { title, description, alternates: { canonical: `${siteUrl}/bolge/${slug}` }, robots: { index: true, follow: true }, openGraph: { type: "website", title, description, url: `${siteUrl}/bolge/${slug}` } };
@@ -27,7 +28,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CityPage({ params }: Props) {
   const { slug } = await params;
   const result = await getCity(slug);
-  if (!result) notFound();
+  if (!result) {
+    const all = await getPublicListings();
+    const legacy = all.filter(item => locationSlug(item.district || item.area || "") === slug);
+    if (legacy.length >= MIN_LISTINGS_FOR_LOCATION_INDEX) redirect(`/bolge/${locationSlug(legacy[0].city || "Antalya")}/${slug}`);
+    notFound();
+  }
   const { items, city } = result;
   const districts = new Map<string, typeof items>();
   for (const item of items) {
