@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { upload } from "@vercel/blob/client";
 import { ArrowLeft, ImagePlus, X } from "lucide-react";
+import { TURKEY_CITIES } from "@/lib/locations";
 
 export default function IlanEklePage(){
  const [files,setFiles]=useState<File[]>([]);
@@ -44,10 +45,11 @@ export default function IlanEklePage(){
    <form onSubmit={submit} style={{background:"#fff",border:"1px solid #eee5e9",borderRadius:18,padding:"clamp(18px,4vw,28px)",display:"grid",gap:17,boxShadow:"0 12px 36px #31102010"}}>
     <div style={{paddingBottom:5,borderBottom:"1px solid #f0e8ec"}}><span style={{fontSize:11,fontWeight:800,letterSpacing:1.4,color:"#b27b27"}}>ANTALYA VİTRİN · 18+</span><h1 style={{margin:"6px 0 0",fontSize:28,color:"#8d1743"}}>İlanını oluştur</h1><p style={{margin:"7px 0 14px",fontSize:14,color:"#777",lineHeight:1.5}}>Profil bilgilerini eksiksiz gir, fotoğraflarını ekle ve ilanını yayınla.</p><div style={{display:"flex",gap:7,flexWrap:"wrap"}}>{["Profil bilgileri","Fotoğraflar","Yayın onayı"].map((s,i)=><span key={s} style={{fontSize:11,fontWeight:700,color:"#8d1743",background:"#fbf1f5",borderRadius:20,padding:"7px 10px"}}>{i+1}. {s}</span>)}</div></div>
     <label style={label}>İsim / İlan başlığı<input name="name" required maxLength={80} placeholder="İlan başlığı" style={field}/></label>
-    <div style={{display:"grid",gridTemplateColumns:"1fr 110px",gap:10}}>
-     <label style={label}>Bölge<input name="area" required maxLength={60} placeholder="Örn. Muratpaşa" style={field}/></label>
-     <label style={label}>Yaş<input name="age" required type="number" min="18" max="99" placeholder="18+" style={field}/></label>
+    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+     <label style={label}>Şehir<select name="city" defaultValue="Antalya" required style={field}>{TURKEY_CITIES.map(city=><option key={city} value={city}>{city}</option>)}</select></label>
+     <label style={label}>İlçe / Bölge<input name="district" required maxLength={60} placeholder="Örn. Muratpaşa" style={field}/></label>
     </div>
+    <label style={label}>Yaş<input name="age" required type="number" min="18" max="99" placeholder="18+" style={field}/></label>
     <label style={label}>Profil açıklaması<textarea name="description" required maxLength={2500} rows={5} placeholder="Kendini, tercih ettiğin iletişim şeklini ve profilinle ilgili doğru bilgileri anlat..." style={{...field,resize:"vertical",minHeight:130,lineHeight:1.5}}/><small style={{fontWeight:400,color:"#888"}}>Özgün ve doğru bilgiler kullan. Açıklama ilan detay sayfanda gösterilir.</small></label>
     <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}><label style={label}>Boy (cm)<input name="height" required type="number" min="130" max="220" placeholder="166" style={field}/></label><label style={label}>Kilo (kg)<input name="weight" required type="number" min="35" max="200" placeholder="54" style={field}/></label></div>
     <label style={label}>Konum tercihi<select name="availability" style={field}><option>Ev · Otel · Rezidans</option><option>Ev</option><option>Otel</option><option>Rezidans</option></select></label>
