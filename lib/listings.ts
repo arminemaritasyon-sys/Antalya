@@ -1,5 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import type { Listing } from "@/app/data";
+import { normalizeCity, normalizeDistrict } from "@/lib/locations";
 
 function sqlClient(){if(!process.env.DATABASE_URL) throw new Error("DATABASE_URL_MISSING");return neon(process.env.DATABASE_URL);}
 async function ensureTable(){
@@ -19,21 +20,29 @@ async function ensureTable(){
  await sql`ALTER TABLE listings ADD COLUMN IF NOT EXISTS listing_type TEXT NOT NULL DEFAULT 'Bireysel'`;
  await sql`ALTER TABLE listings ADD COLUMN IF NOT EXISTS seo_title TEXT NOT NULL DEFAULT ''`;
  await sql`ALTER TABLE listings ADD COLUMN IF NOT EXISTS seo_description TEXT NOT NULL DEFAULT ''`;
+ await sql`ALTER TABLE listings ADD COLUMN IF NOT EXISTS city TEXT NOT NULL DEFAULT 'Antalya'`;
+ await sql`ALTER TABLE listings ADD COLUMN IF NOT EXISTS district TEXT NOT NULL DEFAULT ''`;
+ await sql`UPDATE listings SET district = area WHERE district = ''`;
  return sql;
 }
-function toListing(row:any):Listing{return{
- slug:String(row.slug),name:String(row.name),area:String(row.area),age:Number(row.age),
- description:String(row.description||""),coverImage:String(row.cover_image||""),initials:String(row.name).slice(0,2).toLocaleUpperCase("tr"),
- tags:[String(row.area)],images:Array.isArray(row.images)?row.images:[],
- contactPhone:String(row.contact_phone||""),height:Number(row.height||0),weight:Number(row.weight||0),availability:String(row.availability||"Ev · Otel · Rezidans"),listingType:String(row.listing_type||"Bireysel"),seoTitle:String(row.seo_title||""),seoDescription:String(row.seo_description||"")
-};}
+function toListing(row:any):Listing{
+ const city = normalizeCity(row.city || "Antalya");
+ const district = normalizeDistrict(row.district || row.area || "");
+ return {
+  slug:String(row.slug),name:String(row.name),area:district,city,district,age:Number(row.age),
+  description:String(row.description||""),coverImage:String(row.cover_image||""),initials:String(row.name).slice(0,2).toLocaleUpperCase("tr"),
+  tags:[district],images:Array.isArray(row.images)?row.images:[],
+  contactPhone:String(row.contact_phone||""),height:Number(row.height||0),weight:Number(row.weight||0),availability:String(row.availability||"Ev · Otel · Rezidans"),listingType:String(row.listing_type||"Bireysel"),seoTitle:String(row.seo_title||""),seoDescription:String(row.seo_description||"")
+ };
+}
+const columns = "slug,name,area,city,district,age,description,images,cover_image,contact_phone,height,weight,availability,listing_type,seo_title,seo_description";
 export async function getPublicListings():Promise<Listing[]>{
  const sql=await ensureTable();
- const rows=await sql`SELECT slug,name,area,age,description,images,cover_image,contact_phone,height,weight,availability,listing_type,seo_title,seo_description FROM listings WHERE published=TRUE ORDER BY created_at DESC`;
+ const rows=await sql`SELECT slug,name,area,city,district,age,description,images,cover_image,contact_phone,height,weight,availability,listing_type,seo_title,seo_description FROM listings WHERE published=TRUE ORDER BY created_at DESC`;
  return rows.map(toListing);
 }
 export async function getPublicListing(slug:string):Promise<Listing|null>{
  const sql=await ensureTable();
- const rows=await sql`SELECT slug,name,area,age,description,images,cover_image,contact_phone,height,weight,availability,listing_type,seo_title,seo_description FROM listings WHERE published=TRUE AND slug=${slug} LIMIT 1`;
+ const rows=await sql`SELECT slug,name,area,city,district,age,description,images,cover_image,contact_phone,height,weight,availability,listing_type,seo_title,seo_description FROM listings WHERE published=TRUE AND slug=${slug} LIMIT 1`;
  return rows.length?toListing(rows[0]):null;
 }
