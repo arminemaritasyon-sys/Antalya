@@ -46,7 +46,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
   const area = item.district || item.area.replace(/^Antalya\s+/i, "").trim() || "Merkez";
   const cleanDescription = (item.description || "").replace(/[^\p{L}\p{N}\s.,!?-]/gu, " ").replace(/\s+/g, " ").trim();
   const profileDescription = cleanDescription.length >= 35 ? cleanDescription : "";
-  const seoText = `${item.name} profili Antalya ${area} konumuyla Antalya Vitrin üzerinde yayınlanmaktadır. Bu sayfada ilana ait yayınlanmış fotoğrafları, yaş bilgisini ve açıklamayı bir arada inceleyebilirsiniz. ${profileDescription ? profileDescription + " " : ""}Sayfada sunulan bilgiler ilan sahibi tarafından paylaşılan içeriklerle sınırlıdır; belirtilmeyen özellikler hakkında varsayım yapılmaz. Antalya genelindeki diğer ilanları da inceleyebilir, yayınlanan fotoğraflar ve açıklama üzerinden profil bilgilerini değerlendirebilirsiniz. İlan detayları güncellenebileceğinden iletişim kurmadan önce sayfadaki güncel bilgileri kontrol edin. Antalya ${area} konumlu bu profil sayfası, ilan açıklamasına ve yayınlanan görsellere tek noktadan erişim sağlar.`;
+  const seoText = `${item.name} profili ${city} ${area} konumuyla Antalya Vitrin üzerinde yayınlanmaktadır. Bu sayfada ilana ait yayınlanmış fotoğrafları, yaş bilgisini ve açıklamayı bir arada inceleyebilirsiniz. ${profileDescription ? profileDescription + " " : ""}Sayfada sunulan bilgiler ilan sahibi tarafından paylaşılan içeriklerle sınırlıdır; belirtilmeyen özellikler hakkında varsayım yapılmaz. ${city} genelindeki diğer ilanları da inceleyebilir, yayınlanan fotoğraflar ve açıklama üzerinden profil bilgilerini değerlendirebilirsiniz. İlan detayları güncellenebileceğinden iletişim kurmadan önce sayfadaki güncel bilgileri kontrol edin. ${city} ${area} konumlu bu profil sayfası, ilan açıklamasına ve yayınlanan görsellere tek noktadan erişim sağlar.`;
   const related = allListings.filter((entry) => entry.slug !== item.slug && entry.area.toLocaleLowerCase("tr-TR") === item.area.toLocaleLowerCase("tr-TR")).concat(allListings.filter((entry) => entry.slug !== item.slug && entry.area.toLocaleLowerCase("tr-TR") !== item.area.toLocaleLowerCase("tr-TR"))).slice(0, 4);
   const digits = (item.contactPhone || "").replace(/\D/g, "");
   const whatsappNumber = digits.startsWith("90") ? digits : digits.startsWith("0") ? "9" + digits : digits.length === 10 ? "90" + digits : digits;
@@ -58,14 +58,14 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
   const images = (item.images?.length ? item.images : item.coverImage ? [item.coverImage] : []).map((url, index) => ({
     "@type": "ImageObject",
     contentUrl: url,
-    name: `${item.name} - Antalya ${area} profil fotoğrafı ${index + 1}`,
-    caption: `${item.name} profil galerisi, Antalya ${area}`
+    name: `${item.name} - ${city} ${area} profil fotoğrafı ${index + 1}`,
+    caption: `${item.name} profil galerisi, ${city} ${area}`
   }));
   const structuredData = [
     {
       "@context": "https://schema.org",
       "@type": "WebPage",
-      name: item.seoTitle?.trim() || `${item.name} | Antalya ${area} Profil Bilgileri`,
+      name: item.seoTitle?.trim() || `${item.name} | ${city} ${area} Profil Bilgileri`,
       description,
       url: canonical,
       inLanguage: "tr-TR",
