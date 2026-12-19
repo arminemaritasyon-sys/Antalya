@@ -16,4 +16,4 @@ export function normalizeDistrict(value?: string) {
   return (value || "").trim().replace(/^Antalya\s+/i,"").replace(/\s+/g," ");
 }
 
-export const MIN_LISTINGS_FOR_LOCATION_INDEX = 3;
+export const MIN_LISTINGS_FOR_LOCATION_INDEX = 5;
