@@ -28,7 +28,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
 
   const digits = (item.contactPhone || "").replace(/\D/g, "");
   const whatsappNumber = digits.startsWith("90") ? digits : digits.startsWith("0") ? "9" + digits : digits.length === 10 ? "90" + digits : digits;
-  const whatsappMessage = encodeURIComponent(`Merhaba, ${item.name} adlı ilan hakkında bilgi almak istiyorum.`);
+  const whatsappMessage = encodeURIComponent("Merhaba Antalya vitrin sitesinden yazıyorum bilgi alabilir miyim");
   const whatsappUrl = whatsappNumber.length >= 12 ? `https://wa.me/${whatsappNumber}?text=${whatsappMessage}` : `https://wa.me/?text=${whatsappMessage}`;
   const phone = item.contactPhone?.replace(/[^+0-9]/g, "");
 
