@@ -49,12 +49,12 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
   const topicTags = (item.tags || []).filter(Boolean).slice(0, 8);
   const localKeyword = `${city} ${area} escort`;
   const seed = Array.from(item.slug).reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  const openings = [
-    `${localKeyword} arayanlar için ${item.name} profilini yakından keşfedin. Antalya'nın canlı atmosferinde hazırlanan bu profil sayfasında fotoğraf galerisi ve paylaşılan tanıtım bilgileri bir arada sunuluyor.`,
-    `${area} escort ilanlarını incelerken ${item.name} profilini de listenize ekleyin. ${city} çevresindeki seçenekleri keşfederken fotoğraflara göz atın, profilin havasını ve sunumunu kendiniz değerlendirin.`,
-    `${item.name}, ${city} ${area} escort profil sayfasında fotoğrafları ve tanıtım alanıyla yer alıyor. Antalya escort arayışınızda farklı profilleri karşılaştırabilir, size hitap eden sunumu keşfedebilirsiniz.`
+  const greetings = [
+    `Merhaba, ben ${item.name}. ${area} Escort olarak ${city} bölgesinde profilimi ziyaret edenlerle tanışmaktan mutluluk duyuyorum.`,
+    `Merhaba, ben ${item.name}. ${city} ${area} Escort profiline hoş geldiniz; kendimi ve fotoğraflarımı burada sizlere tanıtıyorum.`,
+    `Selam, ben ${item.name}. ${area} Escort arayışında profilime denk geldiyseniz, ${city} içindeki tanıtım sayfamda beni daha yakından tanıyabilirsiniz.`
   ];
-  const seoText = `${openings[seed % openings.length]} ${profileDescription ? profileDescription + " " : `Paylaşılan tanıtım yazısı henüz eklenmemiş olsa da profil fotoğraflarını inceleyerek ${item.name} sayfasını keşfedebilirsiniz. `}${item.age ? `${item.age} yaş bilgisi profil kartında belirtilmiştir. ` : ""}${topicTags.length ? `Profilde öne çıkarılan başlıklar: ${topicTags.join(", ")}. ` : ""}${city} escort ve Antalya escort bayan aramalarında konum, fotoğraf sunumu ve profil açıklaması birlikte değerlendirilir. Kendinize uygun profili seçerken karşılıklı saygı, açık rıza, gizlilik ve güvenli iletişim ilkelerini ön planda tutun.`;
+  const seoText = `${greetings[seed % greetings.length]} ${profileDescription ? profileDescription + " " : "Kendimi samimi, özenli ve hoş bir sohbetten keyif alan biri olarak tanıtmak isterim. "}Antalya Escort ve ${localKeyword} aramalarında karşıma çıkan ziyaretçilere sıcak bir merhaba demek, güzel bir sohbetin ve karşılıklı uyumun ilk adımını oluşturabilir. Fotoğraflarıma göz atarken profilimin enerjisini keşfedebilir, iletişim kurmadan önce merak ettiğiniz konuları saygı ve nezaket çerçevesinde konuşabilirsiniz. ${item.age ? `${item.age} yaşındayım. ` : ""}${topicTags.length ? `Profilimde öne çıkan başlıklar: ${topicTags.join(", ")}. ` : ""}Benim için güzel bir tanışmanın temelinde karşılıklı ilgi, güven, gizlilik ve açık rıza bulunur. ${city} ${area} çevresinde beni arayanlara kendimi en doğal halimle tanıtmak ve keyifli bir iletişim kurmak isterim.`;
   const related = allListings.filter((entry) => entry.slug !== item.slug && (entry.city || "Antalya") === city && (entry.district || entry.area).toLocaleLowerCase("tr-TR") === area.toLocaleLowerCase("tr-TR")).concat(allListings.filter((entry) => entry.slug !== item.slug && (entry.city || "Antalya") === city && (entry.district || entry.area).toLocaleLowerCase("tr-TR") !== area.toLocaleLowerCase("tr-TR"))).slice(0, 4);
   const digits = (item.contactPhone || "").replace(/\D/g, "");
   const whatsappNumber = digits.startsWith("90") ? digits : digits.startsWith("0") ? "9" + digits : digits.length === 10 ? "90" + digits : digits;
