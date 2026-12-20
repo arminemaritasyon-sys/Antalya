@@ -47,6 +47,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
   const area = item.district || item.area.replace(/^Antalya\s+/i, "").trim() || "Merkez";
   const cleanDescription = (item.description || "").replace(/[^\\p{L}\\p{N}\\s.,!?-]/gu, " ").replace(/\\s+/g, " ").trim();
   const profileDescription = cleanDescription.length >= 35 ? cleanDescription : "";
+  const profileDescription = (item.description || "").trim();
   const seoText = await getOrCreateListingSeoIntro(item);
   const related = allListings.filter((entry) => entry.slug !== item.slug && (entry.city || "Antalya") === city && (entry.district || entry.area).toLocaleLowerCase("tr-TR") === area.toLocaleLowerCase("tr-TR")).concat(allListings.filter((entry) => entry.slug !== item.slug && (entry.city || "Antalya") === city && (entry.district || entry.area).toLocaleLowerCase("tr-TR") !== area.toLocaleLowerCase("tr-TR"))).slice(0, 4);
   const digits = (item.contactPhone || "").replace(/\D/g, "");
