@@ -897,3 +897,19 @@ body,.portal{max-width:100%;overflow-x:clip}
 .blog-related a{display:flex;gap:10px;align-items:center;color:#333;text-decoration:none;font-size:14px;font-weight:700}
 .blog-related img{width:82px;height:68px;object-fit:cover;flex:none}
 @media(max-width:600px){.blog-detail-page{padding:24px 18px 38px}.blog-detail-title{font-size:30px}.blog-detail-cover{aspect-ratio:1/1;max-height:520px}.blog-detail-content p{font-size:17px;line-height:1.8}.blog-detail-excerpt{font-size:17px}.blog-related>div{grid-template-columns:1fr}}
+
+
+/* Article footer: social share, related cards and comments */
+.blog-detail-share{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:18px 14px;margin:26px 0 30px;border:1px solid #ddd}
+.blog-detail-share .share-pill{display:inline-flex;align-items:center;padding:10px 18px;border:1px solid #ddd;border-radius:28px;color:#555;text-decoration:none;font-weight:700}
+.blog-detail-share .share-circle{width:48px;height:48px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;text-decoration:none;font-size:23px;font-weight:800}
+.blog-detail-share .facebook{background:#32649a}.blog-detail-share .twitter{background:#4db9e8}.blog-detail-share .reddit{background:#f04b16}.blog-detail-share .google{background:#d83d31}.blog-detail-share .email{background:#444}
+.blog-related{padding-top:24px;margin-bottom:34px}
+.blog-related h2{font-size:22px;margin:0 0 22px;font-weight:750}
+.blog-related>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 38px}
+.blog-related a{display:flex;flex-direction:column;align-items:stretch;gap:0;min-width:0;border:1px solid #ddd;background:#f7f7f7;color:#171717;text-decoration:none;font-size:17px;font-weight:700;line-height:1.45}
+.blog-related img{width:100%;height:190px;object-fit:cover;background:#eee}
+.blog-related a span{padding:20px 16px;min-height:112px}
+.blog-comments{border:1px solid #ddd;padding:28px 24px;margin:28px 0 12px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:19px}
+.blog-comments span{font-size:14px;color:#888}
+@media(max-width:600px){.blog-detail-share{gap:8px;padding:16px 12px}.blog-detail-share .share-circle{width:44px;height:44px}.blog-related>div{gap:14px 18px}.blog-related img{height:150px}.blog-related a span{padding:16px 12px;font-size:15px;min-height:105px}.blog-comments{padding:22px 16px;font-size:17px}}
