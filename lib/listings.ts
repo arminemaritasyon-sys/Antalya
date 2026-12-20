@@ -20,6 +20,7 @@ async function ensureTable(){
  await sql`ALTER TABLE listings ADD COLUMN IF NOT EXISTS listing_type TEXT NOT NULL DEFAULT 'Bireysel'`;
  await sql`ALTER TABLE listings ADD COLUMN IF NOT EXISTS seo_title TEXT NOT NULL DEFAULT ''`;
  await sql`ALTER TABLE listings ADD COLUMN IF NOT EXISTS seo_description TEXT NOT NULL DEFAULT ''`;
+ await sql`ALTER TABLE listings ADD COLUMN IF NOT EXISTS seo_intro TEXT NOT NULL DEFAULT ''`;
  await sql`ALTER TABLE listings ADD COLUMN IF NOT EXISTS city TEXT NOT NULL DEFAULT 'Antalya'`;
  await sql`ALTER TABLE listings ADD COLUMN IF NOT EXISTS district TEXT NOT NULL DEFAULT ''`;
  await sql`UPDATE listings SET district = area WHERE district = ''`;
@@ -32,13 +33,13 @@ function toListing(row:any):Listing{
   slug:String(row.slug),name:String(row.name),area:district,city,district,age:Number(row.age),
   description:String(row.description||""),coverImage:String(row.cover_image||""),initials:String(row.name).slice(0,2).toLocaleUpperCase("tr"),
   tags:[district],images:Array.isArray(row.images)?row.images:[],
-  contactPhone:String(row.contact_phone||""),height:Number(row.height||0),weight:Number(row.weight||0),availability:String(row.availability||"Ev · Otel · Rezidans"),listingType:String(row.listing_type||"Bireysel"),seoTitle:String(row.seo_title||""),seoDescription:String(row.seo_description||"")
+  contactPhone:String(row.contact_phone||""),height:Number(row.height||0),weight:Number(row.weight||0),availability:String(row.availability||"Ev · Otel · Rezidans"),listingType:String(row.listing_type||"Bireysel"),seoTitle:String(row.seo_title||""),seoDescription:String(row.seo_description||""),seoIntro:String(row.seo_intro||"")
  };
 }
-const columns = "slug,name,area,city,district,age,description,images,cover_image,contact_phone,height,weight,availability,listing_type,seo_title,seo_description";
+const columns = "slug,name,area,city,district,age,description,images,cover_image,contact_phone,height,weight,availability,listing_type,seo_title,seo_description,seo_intro";
 export async function getPublicListings():Promise<Listing[]>{
  const sql=await ensureTable();
- const rows=await sql`SELECT slug,name,area,city,district,age,description,images,cover_image,contact_phone,height,weight,availability,listing_type,seo_title,seo_description FROM listings WHERE published=TRUE ORDER BY created_at DESC`;
+ const rows=await sql`SELECT slug,name,area,city,district,age,description,images,cover_image,contact_phone,height,weight,availability,listing_type,seo_title,seo_description,seo_intro FROM listings WHERE published=TRUE ORDER BY created_at DESC`;
  return rows.map(toListing);
 }
 export async function getPublicListing(slug:string):Promise<Listing|null>{
