@@ -4,6 +4,7 @@ import { getPublishedBlog, getPublishedBlogs } from "@/lib/blogs";
 import { getPublicListings } from "@/lib/listings";
 import HomeClient from "../../HomeClient";
 import { notFound } from "next/navigation";
+import { getIndexedLocationPaths } from "@/lib/locations";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -33,12 +34,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-function inlineContent(line: string, keyPrefix: string) {
+function inlineContent(line: string, keyPrefix: string, allowedInternalPaths: Set<string>) {
   const tokenPattern = /(\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*|_[^_]+_|\[[^\]]+\]\(\/[^)]*\))/g;
   return line.split(tokenPattern).filter(Boolean).map((part, index) => {
     const key = keyPrefix + index;
     const link = part.match(/^\[([^\]]+)\]\((\/[^)]*)\)$/);
-    if (link) return <Link key={key} href={link[2]}>{link[1]}</Link>;
+    if (link && allowedInternalPaths.has(link[2])) return <Link key={key} href={link[2]}>{link[1]}</Link>;
+    if (link) return <span key={key}>{link[1]}</span>;
     if ((part.startsWith("**") && part.endsWith("**")) || (part.startsWith("__") && part.endsWith("__"))) {
       return <strong key={key}>{part.slice(2, -2)}</strong>;
     }
@@ -49,7 +51,7 @@ function inlineContent(line: string, keyPrefix: string) {
   });
 }
 
-function articleContent(content: string) {
+function articleContent(content: string, allowedInternalPaths: Set<string>) {
   return content.split(/\r?\n/).map((line, index) => {
     const trimmed = line.trim();
     if (!trimmed) return null;
@@ -68,7 +70,7 @@ function articleContent(content: string) {
         : 0;
     const headingText = explicitHeading?.[2] || markdownHeading?.[2];
     if (headingLevel === 2 && headingText) {
-      return <h2 key={index} style={{ fontSize: 26, lineHeight: 1.3, margin: "34px 0 14px" }}>{inlineContent(headingText, "h" + index)}</h2>;
+      return <h2 key={index} style={{ fontSize: 26, lineHeight: 1.3, margin: "34px 0 14px" }}>{inlineContent(headingText, "h" + index, allowedInternalPaths)}</h2>;
     }
     if (headingLevel === 3 && headingText) {
       return <h3 key={index} style={{ fontSize: 21, lineHeight: 1.35, margin: "26px 0 12px" }}>{inlineContent(headingText, "h" + index)}</h3>;
@@ -79,7 +81,7 @@ function articleContent(content: string) {
     if (/^\d+\.\s+/.test(trimmed)) {
       return <ol key={index} style={{ paddingLeft: 24, margin: "0 0 16px" }}><li style={{ fontSize: 17, lineHeight: 1.8 }}>{inlineContent(trimmed.replace(/^\d+\.\s+/, ""), "o" + index)}</li></ol>;
     }
-    return <p key={index} style={{ fontSize: 17, lineHeight: 1.9, whiteSpace: "pre-wrap", margin: "0 0 20px" }}>{inlineContent(trimmed, "p" + index)}</p>;
+    return <p key={index} style={{ fontSize: 17, lineHeight: 1.9, whiteSpace: "pre-wrap", margin: "0 0 20px" }}>{inlineContent(trimmed, "p" + index, allowedInternalPaths)}</p>;
   });
 }
 
@@ -102,6 +104,11 @@ export default async function BlogDetail({ params }: Props) {
     keywords: post.keywords.join(", ")
   };
   const [listings, allPosts] = await Promise.all([getPublicListings(), getPublishedBlogs()]);
+  const allowedInternalPaths = new Set<string>([
+    "/", "/blog", ...getIndexedLocationPaths(listings),
+    ...listings.map(item => "/" + encodeURIComponent(item.slug)),
+    ...allPosts.map(item => "/blog/" + item.slug)
+  ]);
   const relatedPosts = allPosts.filter((item) => item.slug !== post.slug).slice(0, 6);
   const publishedDate = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", year: "numeric" }).format(new Date(post.created_at));
   return (
@@ -114,7 +121,7 @@ export default async function BlogDetail({ params }: Props) {
             {post.cover_image && <img className="blog-detail-cover" src={post.cover_image} alt={post.title} fetchPriority="high" />}
             <div className="blog-detail-meta">By <strong>Admin</strong> on {publishedDate}</div>
             {post.excerpt && <p className="blog-detail-excerpt">{post.excerpt}</p>}
-            <div className="blog-detail-content">{articleContent(post.content)}</div>
+            <div className="blog-detail-content">{articleContent(post.content, allowedInternalPaths)}</div>
             {post.keywords.length > 0 && <div className="blog-detail-tags">{post.keywords.join(" · ")}</div>}
             <div className="blog-detail-share"><strong>Share</strong><a className="share-pill" href={"https://wa.me/?text=" + encodeURIComponent(post.title + " " + articleUrl)} target="_blank" rel="noopener noreferrer">● Share</a><a className="share-circle facebook" aria-label="Facebook'ta paylaş" href={"https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(articleUrl)} target="_blank" rel="noopener noreferrer">f</a><a className="share-circle twitter" aria-label="X'te paylaş" href={"https://twitter.com/intent/tweet?url=" + encodeURIComponent(articleUrl) + "&text=" + encodeURIComponent(post.title)} target="_blank" rel="noopener noreferrer">𝕏</a><a className="share-circle reddit" aria-label="Reddit'te paylaş" href={"https://www.reddit.com/submit?url=" + encodeURIComponent(articleUrl) + "&title=" + encodeURIComponent(post.title)} target="_blank" rel="noopener noreferrer">r</a><a className="share-circle google" aria-label="Google paylaşım bağlantısı" href={"mailto:?subject=" + encodeURIComponent(post.title) + "&body=" + encodeURIComponent(articleUrl)}>G</a><a className="share-circle email" aria-label="E-posta ile paylaş" href={"mailto:?subject=" + encodeURIComponent(post.title) + "&body=" + encodeURIComponent(articleUrl)}>✉</a></div>
           </article>
