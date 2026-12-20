@@ -13,7 +13,7 @@ const siteUrl = "https://www.antalyaescort.cloud";
 async function getCity(slug: string) {
   const all = await getPublicListings();
   const items = all.filter(item => locationSlug(item.city || "Antalya") === slug);
-  return items.length >= MIN_LISTINGS_FOR_LOCATION_INDEX ? { items, city: items[0].city || "Antalya" } : null;
+  return items.length ? { items, city: items[0].city || "Antalya", indexable: items.length >= MIN_LISTINGS_FOR_LOCATION_INDEX } : null;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!result) return { title: "Konum sayfası bulunamadı", robots: { index: false, follow: false } };
   const title = `${result.city} Profil ve İlan Rehberi`;
   const description = `${result.city} genelinde yayınlanmış ${result.items.length} ilanı ve aktif ilçe sayfalarını inceleyin. Bölge bilgilerini ve ilan açıklamalarını doğrudan ilgili ilan sayfalarında kontrol edin.`;
-  return { title, description, alternates: { canonical: `${siteUrl}/bolge/${slug}` }, robots: { index: true, follow: true }, openGraph: { type: "website", title, description, url: `${siteUrl}/bolge/${slug}` } };
+  return { title, description, alternates: { canonical: `${siteUrl}/bolge/${slug}` }, robots: { index: result.indexable, follow: true }, openGraph: { type: "website", title, description, url: `${siteUrl}/bolge/${slug}` } };
 }
 
 export default async function CityPage({ params }: Props) {
@@ -31,10 +31,10 @@ export default async function CityPage({ params }: Props) {
   if (!result) {
     const all = await getPublicListings();
     const legacy = all.filter(item => locationSlug(item.district || item.area || "") === slug);
-    if (legacy.length >= MIN_LISTINGS_FOR_LOCATION_INDEX) redirect(`/bolge/${locationSlug(legacy[0].city || "Antalya")}/${slug}`);
+    if (legacy.length > 0) redirect(`/bolge/${locationSlug(legacy[0].city || "Antalya")}/${slug}`);
     notFound();
   }
-  const { items, city } = result;
+  const { items, city, indexable } = result;
   const districts = new Map<string, typeof items>();
   for (const item of items) {
     const district = (item.district || item.area || "").trim();
@@ -49,7 +49,7 @@ export default async function CityPage({ params }: Props) {
     <header className="site-header"><Link href="/" className="site-title">Antalya Vitrin</Link></header>
     <section className="area-page-content">
       <nav className="area-breadcrumb" aria-label="Sayfa yolu"><Link href="/">Ana sayfa</Link><span>/</span><strong>{city}</strong></nav>
-      <p className="area-eyebrow">ŞEHİR REHBERİ</p><h1>{title}</h1>
+      <p className="area-eyebrow">ŞEHİR REHBERİ</p><h1>{title}</h1>{!indexable && <meta name="robots" content="noindex,follow"/>}
       <p className="area-description">{description} Yalnızca yayınlanmış ilanlar gösterilir. İlanlardaki bilgileri ve güncelliği doğrudan ilan sayfasından kontrol edin.</p>
       {districts.size>0 && <><h2>{city} ilçeleri</h2><ul className="profile-related-links">{Array.from(districts.entries()).filter(([,rows])=>rows.length>=MIN_LISTINGS_FOR_LOCATION_INDEX).map(([district])=><li key={district}><Link href={`/bolge/${slug}/${locationSlug(district)}`}>{city} {district} ilanları</Link></li>)}</ul></>}
       <h2>{city} genelindeki yayınlanmış ilanlar</h2>
