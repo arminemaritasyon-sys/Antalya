@@ -46,7 +46,15 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
   const area = item.district || item.area.replace(/^Antalya\s+/i, "").trim() || "Merkez";
   const cleanDescription = (item.description || "").replace(/[^\p{L}\p{N}\s.,!?-]/gu, " ").replace(/\s+/g, " ").trim();
   const profileDescription = cleanDescription.length >= 35 ? cleanDescription : "";
-  const seoText = `${item.name} profili ${city} ${area} konumuyla Antalya Vitrin üzerinde yayınlanmaktadır. Bu sayfada ilana ait yayınlanmış fotoğrafları, yaş bilgisini ve açıklamayı bir arada inceleyebilirsiniz. ${profileDescription ? profileDescription + " " : ""}Sayfada sunulan bilgiler ilan sahibi tarafından paylaşılan içeriklerle sınırlıdır; belirtilmeyen özellikler hakkında varsayım yapılmaz. ${city} genelindeki diğer ilanları da inceleyebilir, yayınlanan fotoğraflar ve açıklama üzerinden profil bilgilerini değerlendirebilirsiniz. İlan detayları güncellenebileceğinden iletişim kurmadan önce sayfadaki güncel bilgileri kontrol edin. ${city} ${area} konumlu bu profil sayfası, ilan açıklamasına ve yayınlanan görsellere tek noktadan erişim sağlar.`;
+  const topicTags = (item.tags || []).filter(Boolean).slice(0, 8);
+  const topicText = topicTags.length ? topicTags.join(", ") : "profil açıklaması ve fotoğraf galerisi";
+  const seed = Array.from(item.slug).reduce((sum, char) => sum + char.charCodeAt(0), 0);
+  const intros = [
+    `${item.name} profili, ${city} ${area} bölgesi için yayınlanan ilanlar arasında yer alır. Bu sayfada profilin mevcut açıklamasını, yaş bilgisini ve fotoğraf galerisini bir arada inceleyebilirsiniz.`,
+    `${city} ${area} profil aramalarında ${item.name} ilanı; konum bilgisi, profil açıklaması ve yayınlanmış fotoğrafları tek sayfada sunar. İlanın güncel bilgilerini aşağıdan kontrol edebilirsiniz.`,
+    `${item.name} için hazırlanan bu ilan detayında ${city} ${area} konumu ve ilan sahibinin paylaştığı profil bilgileri bulunur. Fotoğrafları, etiketleri ve açıklamayı birlikte değerlendirebilirsiniz.`
+  ];
+  const seoText = `${intros[seed % intros.length]} ${profileDescription ? profileDescription + " " : ""}${item.age ? `Profilde ${item.age} yaş bilgisi yer alır. ` : ""}${item.images?.length ? `Fotoğraf galerisinde ${item.images.length} görsel yayınlanmıştır. ` : ""}${topicTags.length ? `İlan etiketleri: ${topicText}. ` : ""}Bu sayfadaki bilgiler ilan sahibi tarafından sağlanan mevcut içeriklerle sınırlıdır; belirtilmeyen özellikler hakkında varsayım yapılmaz. ${city} genelindeki diğer ilanları da inceleyerek konum ve yayınlanan profil bilgilerini karşılaştırabilirsiniz. İletişim kurmadan önce açıklamanın ve görsellerin güncel olduğunu kontrol edin.`;
   const related = allListings.filter((entry) => entry.slug !== item.slug && (entry.city || "Antalya") === city && (entry.district || entry.area).toLocaleLowerCase("tr-TR") === area.toLocaleLowerCase("tr-TR")).concat(allListings.filter((entry) => entry.slug !== item.slug && (entry.city || "Antalya") === city && (entry.district || entry.area).toLocaleLowerCase("tr-TR") !== area.toLocaleLowerCase("tr-TR"))).slice(0, 4);
   const digits = (item.contactPhone || "").replace(/\D/g, "");
   const whatsappNumber = digits.startsWith("90") ? digits : digits.startsWith("0") ? "9" + digits : digits.length === 10 ? "90" + digits : digits;
@@ -123,8 +131,16 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
           </section>
 
           <section className="profile-local-seo">
-            <h2>Antalya {area} profil ve ilan bilgileri</h2>
+            <h2>{city} {area} profil ve ilan bilgileri</h2>
             <p>{seoText}</p>
+          </section>
+          <section className="profile-local-seo">
+            <h2>{item.name} ilanında yer alan profil ayrıntıları</h2>
+            <p>{item.name} profiline ait bu sayfada {item.age ? `${item.age} yaş bilgisi, ` : ""}{item.images?.length ? `${item.images.length} fotoğraflık galeri, ` : ""}{area}, {city} konumu ve ilan sahibinin paylaştığı açıklama bulunur. {profileDescription ? "Profil açıklaması yukarıdaki bilgilerle birlikte değerlendirilmelidir." : "Ayrıntılı profil açıklaması henüz paylaşılmamıştır."} {topicTags.length ? `İlan etiketleri ${topicText} başlıklarını içerir.` : "Bu ilan için ayrıca etiket bilgisi paylaşılmamıştır."}</p>
+          </section>
+          <section className="profile-local-seo">
+            <h2>{city} {area} profil ve ilanlarını değerlendirme</h2>
+            <p>{city} {area} bölgesindeki profilleri incelerken ilan açıklamasının güncelliğini, yayınlanan fotoğrafları ve sayfada açıkça belirtilen bilgileri birlikte kontrol edin. {item.name} profil sayfası, bu ilana ait mevcut bilgileri tek yerde toplar. Yalnızca yetişkinlere ait, yasalara uygun ve açık rızayla paylaşılmış içerikler yayınlanmalıdır.</p>
           </section>
 
           {related.length > 0 && <section className="profile-local-seo" aria-labelledby="related-listings-title">
