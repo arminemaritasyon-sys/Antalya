@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { timingSafeEqual } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 
 export const runtime = "nodejs";
@@ -31,11 +32,9 @@ async function inspect(url: string) {
   }
 }
 
-export async function GET(request: Request) {
+async function runAudit() {
   const secret = process.env.CRON_SECRET || "";
-  if (!secret || request.headers.get("authorization") !== "Bearer " + secret) {
-    return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
-  }
+  if (!secret) return NextResponse.json({ error: "CRON_SECRET tanımlı değil." }, { status: 503 });
   if (!process.env.DATABASE_URL) return NextResponse.json({ error: "Veritabanı bağlantısı eksik." }, { status: 503 });
   const sql = neon(process.env.DATABASE_URL);
   try {
@@ -64,4 +63,23 @@ export async function GET(request: Request) {
     console.error("[seo-audit]", error);
     return NextResponse.json({ error: error instanceof Error ? error.message : "SEO kontrolü başarısız." }, { status: 500 });
   }
+}
+
+function secureMatch(expected: string, supplied: string) {
+  if (!expected || !supplied) return false;
+  const a = Buffer.from(expected), b = Buffer.from(supplied);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+export async function POST(request: Request) {
+  if (!secureMatch(process.env.ADMIN_PASSWORD || "", request.headers.get("x-blog-panel-password") || "")) {
+    return NextResponse.json({ error: "Panel şifresi hatalı." }, { status: 401 });
+  }
+  return runAudit();
+}
+
+export async function GET(request: Request) {
+  const secret = process.env.CRON_SECRET || "";
+  const supplied = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+  if (!secureMatch(secret, supplied)) return NextResponse.json({ error: "Cron doğrulaması başarısız." }, { status: 401 });
+  return runAudit();
 }
