@@ -73,13 +73,13 @@ function articleContent(content: string, allowedInternalPaths: Set<string>) {
       return <h2 key={index} style={{ fontSize: 26, lineHeight: 1.3, margin: "34px 0 14px" }}>{inlineContent(headingText, "h" + index, allowedInternalPaths)}</h2>;
     }
     if (headingLevel === 3 && headingText) {
-      return <h3 key={index} style={{ fontSize: 21, lineHeight: 1.35, margin: "26px 0 12px" }}>{inlineContent(headingText, "h" + index)}</h3>;
+      return <h3 key={index} style={{ fontSize: 21, lineHeight: 1.35, margin: "26px 0 12px" }}>{inlineContent(headingText, "h" + index, allowedInternalPaths)}</h3>;
     }
     if (/^[-*]\s+/.test(trimmed)) {
-      return <ul key={index} style={{ paddingLeft: 24, margin: "0 0 16px" }}><li style={{ fontSize: 17, lineHeight: 1.8 }}>{inlineContent(trimmed.replace(/^[-*]\s+/, ""), "l" + index)}</li></ul>;
+      return <ul key={index} style={{ paddingLeft: 24, margin: "0 0 16px" }}><li style={{ fontSize: 17, lineHeight: 1.8 }}>{inlineContent(trimmed.replace(/^[-*]\s+/, ""), "l" + index, allowedInternalPaths)}</li></ul>;
     }
     if (/^\d+\.\s+/.test(trimmed)) {
-      return <ol key={index} style={{ paddingLeft: 24, margin: "0 0 16px" }}><li style={{ fontSize: 17, lineHeight: 1.8 }}>{inlineContent(trimmed.replace(/^\d+\.\s+/, ""), "o" + index)}</li></ol>;
+      return <ol key={index} style={{ paddingLeft: 24, margin: "0 0 16px" }}><li style={{ fontSize: 17, lineHeight: 1.8 }}>{inlineContent(trimmed.replace(/^\d+\.\s+/, ""), "o" + index, allowedInternalPaths)}</li></ol>;
     }
     return <p key={index} style={{ fontSize: 17, lineHeight: 1.9, whiteSpace: "pre-wrap", margin: "0 0 20px" }}>{inlineContent(trimmed, "p" + index, allowedInternalPaths)}</p>;
   });
