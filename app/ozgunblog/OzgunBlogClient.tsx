@@ -167,7 +167,7 @@ export default function OzgunBlogClient() {
       const currentResponse = await api("/api/blog-panel/automation", {}, password);
       const current = await currentResponse.json();
       if (!currentResponse.ok) throw new Error(current.error || "Otomasyon ayarları alınamadı.");
-      const topics = [keyword, ...(current.keywords || []).filter((item) => item.toLocaleLowerCase("tr") !== keyword.toLocaleLowerCase("tr"))].slice(0, 100);
+      const topics = [keyword, ...(current.keywords || []).filter((item: string) => item.toLocaleLowerCase("tr") !== keyword.toLocaleLowerCase("tr"))].slice(0, 100);
       const response = await api("/api/blog-panel/automation", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
