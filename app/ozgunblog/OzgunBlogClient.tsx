@@ -22,6 +22,7 @@ type Automation = {
   last_message: string;
   last_keyword: string;
   last_post_url: string;
+  last_manual_at: string | null;
 };
 
 const AUTO_TOPICS = [
@@ -88,6 +89,8 @@ export default function OzgunBlogClient() {
   const [message, setMessage] = useState("");
   const [manualKeyword, setManualKeyword] = useState("");
   const [manualBusy, setManualBusy] = useState(false);
+  const [manualAvailableAt, setManualAvailableAt] = useState<number | null>(null);
+  const [clock, setClock] = useState(Date.now());
 
   async function api(path: string, init: RequestInit = {}, secret = password) {
     return fetch(path, {
@@ -131,6 +134,7 @@ export default function OzgunBlogClient() {
       setAutomation(settings);
       setMessage(settings.last_message || "Otomatik yayın sistemi çalışır durumda. Yeni içerikler günlük olarak sıraya alınır.");
     }
+    setManualAvailableAt(settings.last_manual_at ? new Date(settings.last_manual_at).getTime() + 10 * 60 * 1000 : null);
     setPosts(articles);
   }
 
@@ -142,6 +146,11 @@ export default function OzgunBlogClient() {
         sessionStorage.removeItem("antalya_blog_panel_session");
       });
     }
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), 1000);
+    return () => window.clearInterval(timer);
   }, []);
 
   async function login(event: React.FormEvent) {
@@ -171,6 +180,7 @@ export default function OzgunBlogClient() {
         body: JSON.stringify({ keyword }),
       });
       const result = await response.json();
+      if (result.nextAvailableAt) setManualAvailableAt(new Date(result.nextAvailableAt).getTime());
       if (!response.ok || !result.ok) throw new Error(result.error || "Makale oluşturulamadı.");
       setManualKeyword("");
       setMessage("Makale hemen oluşturuldu ve yayınlandı: " + result.url);
@@ -207,6 +217,8 @@ export default function OzgunBlogClient() {
 
   const published = posts.filter(post => post.status === "published");
   const completed = automation ? Math.min(automation.keyword_index, AUTO_TOPICS.length) : 0;
+  const manualWait = manualAvailableAt ? Math.max(0, Math.ceil((manualAvailableAt - clock) / 1000)) : 0;
+  const manualWaitLabel = manualWait > 0 ? `${Math.floor(manualWait / 60)} dk ${manualWait % 60} sn` : "";
 
   return (
     <main style={{ minHeight: "100vh", background: "#f4f0ed", color: "#282321", padding: "18px 12px 50px", fontFamily: "Arial,sans-serif" }}>
@@ -251,9 +263,10 @@ export default function OzgunBlogClient() {
 
         <section style={{ background: "#fff", border: "1px solid #eee8e4", borderRadius: 14, padding: 18, display: "grid", gap: 11 }}>
           <h2 style={{ fontSize: 18, margin: 0 }}>Manuel makale oluştur</h2>
-          <p style={{ color: "#777", fontSize: 13, lineHeight: 1.55, margin: 0 }}>Kendi anahtar kelimeni veya makale konunu yaz. Makale bekletilmeden hemen oluşturulur.</p>
+          <p style={{ color: "#777", fontSize: 13, lineHeight: 1.55, margin: 0 }}>Kendi anahtar kelimeni veya makale konunu yaz. Manuel makale isteği 10 dakikada bir yapılabilir; bu sınır AI servisinin yoğunluk nedeniyle hata vermesini önlemeye yardımcı olur.</p>
           <input value={manualKeyword} onChange={(event) => setManualKeyword(event.target.value)} maxLength={120} placeholder="Örn. Antalya escort otel buluşmalarında mahremiyet" style={input} />
-          <button disabled={manualBusy || manualKeyword.trim().length < 2} onClick={() => void createManual()} style={{ ...button, opacity: manualBusy || manualKeyword.trim().length < 2 ? .55 : 1 }}>{manualBusy ? "Makale oluşturuluyor…" : "Hemen makale oluştur"}</button>
+          <button disabled={manualBusy || manualKeyword.trim().length < 2 || manualWait > 0} onClick={() => void createManual()} style={{ ...button, opacity: manualBusy || manualKeyword.trim().length < 2 || manualWait > 0 ? .55 : 1 }}>{manualBusy ? "Makale oluşturuluyor…" : manualWait > 0 ? `Tekrar oluştur: ${manualWaitLabel} sonra` : "Hemen makale oluştur"}</button>
+          <div aria-live="polite" style={{ color: manualWait > 0 ? "#9a5a24" : "#26764a", fontSize: 12, fontWeight: 700 }}>{manualWait > 0 ? `Sonraki manuel makale hakkın ${manualWaitLabel} sonra açılacak.` : "Manuel makale oluşturma hakkın kullanılabilir."}</div>
           <p style={{ color: "#8a7d79", fontSize: 11, lineHeight: 1.5, margin: 0 }}>Manuel istek doğrudan içerik üretimini başlatır; günlük otomatik yayın takviminden bağımsız çalışır. İçerikler yetişkinlere yönelik olabilir ancak grafik cinsel eylem tasviri içermez.</p>
         </section>
 
