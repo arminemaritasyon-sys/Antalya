@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/blog-automation",
       "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/cron/seo-audit",
+      "schedule": "*/30 * * * *"
     }
   ]
 }
