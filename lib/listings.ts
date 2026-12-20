@@ -44,6 +44,6 @@ export async function getPublicListings():Promise<Listing[]>{
 }
 export async function getPublicListing(slug:string):Promise<Listing|null>{
  const sql=await ensureTable();
- const rows=await sql`SELECT slug,name,area,city,district,age,description,images,cover_image,contact_phone,height,weight,availability,listing_type,seo_title,seo_description FROM listings WHERE published=TRUE AND slug=${slug} LIMIT 1`;
+ const rows=await sql`SELECT slug,name,area,city,district,age,description,images,cover_image,contact_phone,height,weight,availability,listing_type,seo_title,seo_description,seo_intro FROM listings WHERE published=TRUE AND slug=${slug} LIMIT 1`;
  return rows.length?toListing(rows[0]):null;
 }
