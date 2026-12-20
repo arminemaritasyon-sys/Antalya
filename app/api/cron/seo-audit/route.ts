@@ -79,7 +79,7 @@ export async function POST(request: Request) {
 
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET || "";
-  const supplied = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+  const supplied = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!secureMatch(secret, supplied)) return NextResponse.json({ error: "Cron doğrulaması başarısız." }, { status: 401 });
   return runAudit();
 }
