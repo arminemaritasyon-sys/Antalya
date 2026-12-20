@@ -3,9 +3,9 @@ import Link from "next/link";
 import Image from "next/image";
 import { useMemo, useState } from "react";
 import { Listing } from "./data";
-import { Menu, Search, X, MapPin } from "lucide-react";
+import { Menu, Search, X, MapPin, ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
 
-type HomeBlog = { slug: string; title: string; excerpt: string };
+type HomeBlog = { slug: string; title: string; excerpt: string; cover_image?: string };
 function areaSlug(value: string) {
   return value.toLocaleLowerCase("tr-TR").replace(/ı/g,"i").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 }
@@ -13,7 +13,7 @@ function areaSlug(value: string) {
 export default function HomeClient({ listings, blogs = [], children }: { listings: Listing[]; blogs?: HomeBlog[]; children?: React.ReactNode }) {
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);\n  const [blogPage, setBlogPage] = useState(1);\n  const BLOGS_PER_PAGE = 10;\n  const blogPageCount = Math.max(1, Math.ceil(blogs.length / BLOGS_PER_PAGE));\n  const visibleBlogs = blogs.slice((blogPage - 1) * BLOGS_PER_PAGE, blogPage * BLOGS_PER_PAGE);
   const areas = useMemo(() => {
     const grouped = new Map<string, { area: string; count: number }>();
     for (const item of listings) {
@@ -71,7 +71,7 @@ export default function HomeClient({ listings, blogs = [], children }: { listing
       <p>Yayınlanmış ilan bulunan bölgeleri seçerek ilgili kayıtları görüntüleyin.</p>
       <div className="area-directory-links">{areas.map(([slug, area]) => <Link key={slug} href={"/bolge/"+slug}><MapPin size={14}/>{area}</Link>)}</div>
     </nav>}
-    {blogs.length > 0 && <section aria-label="Yayınlanan blog yazıları" style={{ padding: "22px 14px", background: "#fff", borderTop: "1px solid #e6e6e6" }}><h2 style={{ margin: "0 0 12px", fontSize: 19, color: "#222" }}>Antalya Rehberi ve Blog Yazıları</h2><div style={{ display: "grid", gap: 10 }}>{blogs.map(blog => <article key={blog.slug} style={{ borderBottom: "1px solid #eee", paddingBottom: 10 }}><Link href={"/blog/" + blog.slug} style={{ color: "#a90032", fontWeight: 800, fontSize: 16, textDecoration: "none" }}>{blog.title}</Link>{blog.excerpt && <p style={{ margin: "5px 0 0", color: "#666", fontSize: 13, lineHeight: 1.55 }}>{blog.excerpt}</p>}</article>)}</div></section>}
+    {blogs.length > 0 && <section className="home-blog-section" aria-label="Yayınlanan blog yazıları"><h2>Antalya Rehberi ve Blog Yazıları</h2><div className="home-blog-list">{visibleBlogs.map(blog => <article className="home-blog-item" key={blog.slug}><div className="home-blog-copy"><h3><Link href={"/blog/" + blog.slug}>{blog.title}</Link></h3><p>{(blog.excerpt || "Antalya ve çevresindeki yetişkinlere yönelik rehber, profil değerlendirme, gizlilik ve güvenli iletişim konularında bilgilendirici içerik.").slice(0, 230)}{(blog.excerpt || "").length > 230 ? "…" : ""}</p><Link className="home-blog-readmore" href={"/blog/" + blog.slug}>Read more <ArrowRight size={15}/></Link></div>{blog.cover_image && <Link className="home-blog-image" href={"/blog/" + blog.slug} aria-label={blog.title}><Image src={blog.cover_image} alt={blog.title} width={420} height={320} sizes="(max-width: 600px) 42vw, 220px" loading="lazy" quality={65}/></Link>}</article>)}</div>{blogPageCount > 1 && <nav className="home-blog-pagination" aria-label="Blog sayfaları"><button type="button" disabled={blogPage===1} onClick={()=>setBlogPage(p=>Math.max(1,p-1))}><ChevronLeft size={16}/> Previous</button><span>Page {blogPage} of {blogPageCount}</span><button type="button" disabled={blogPage===blogPageCount} onClick={()=>setBlogPage(p=>Math.min(blogPageCount,p+1))}>Next <ChevronRight size={16}/></button></nav>}</section>}
     {children}
     <section className="notice" id="iletisim"><strong>İlan ve yayın bilgileri</strong><p>Yalnızca 18 yaşını doldurmuş kişilerin, kendi açık rızalarıyla sağladığı içerikler yayınlanabilir. Fotoğraf, iletişim ve profil bilgileri yayın öncesinde doğrulanmalıdır.</p><a href="mailto:iletisim@antalyaescort.cloud">İlan başvurusu için iletişim</a></section>
     <footer className="portal-footer"><strong>ANTALYA VİTRİN</strong><span>© 2026 · Tüm hakları saklıdır · 18+</span><a href="/amp">AMP sürümü</a></footer>
