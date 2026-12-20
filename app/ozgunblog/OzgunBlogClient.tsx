@@ -112,7 +112,7 @@ export default function OzgunBlogClient() {
 
     const needsSetup = !settings.enabled ||
       !(settings.keywords || []).length ||
-      Number(settings.interval_minutes) !== 1440;
+      Number(settings.interval_minutes) !== 144;
 
     if (needsSetup) {
       const startResponse = await api("/api/blog-panel/automation", {
@@ -120,7 +120,7 @@ export default function OzgunBlogClient() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           enabled: true,
-          interval_minutes: 1440,
+          interval_minutes: 144,
           competitor_urls: [],
           keywords: AUTO_TOPICS,
           content_intensity: 35,
@@ -132,7 +132,7 @@ export default function OzgunBlogClient() {
       setMessage("Otomatik yayın sistemi etkinleştirildi. Bundan sonra günlük içerik üretimi sunucuda devam eder.");
     } else {
       setAutomation(settings);
-      setMessage(settings.last_message || "Otomatik yayın sistemi çalışır durumda. Yeni içerikler günlük olarak sıraya alınır.");
+      setMessage(settings.last_message || "Otomatik yayın sistemi çalışır durumda. Günde 10 makale, yaklaşık 2 saat 24 dakikalık aralıklarla planlanır.");
     }
     setManualAvailableAt(settings.last_manual_at ? new Date(settings.last_manual_at).getTime() + 10 * 60 * 1000 : null);
     setPosts(articles);
@@ -252,7 +252,7 @@ export default function OzgunBlogClient() {
             <div style={{ height: "100%", width: (completed / AUTO_TOPICS.length * 100) + "%", background: "#7b263d", transition: "width .25s" }} />
           </div>
           <div style={{ fontSize: 12, color: "#716568", lineHeight: 1.6 }}>
-            <div>Yayın aralığı: 24 saatte 1 makale</div>
+            <div>Yayın hedefi: Günde 10 makale · yaklaşık 2 sa 24 dk arayla</div>
             <div>Son çalışma: {automation?.last_run_at ? new Date(automation.last_run_at).toLocaleString("tr-TR") : "Henüz çalışmadı"}</div>
             <div>Son konu: {automation?.last_keyword || "İlk yayın bekleniyor"}</div>
             <div>Sonraki yayın: {automation?.next_run_at ? new Date(automation.next_run_at).toLocaleString("tr-TR") : "Zamanlanıyor"}</div>
@@ -263,10 +263,10 @@ export default function OzgunBlogClient() {
 
         <section style={{ background: "#fff", border: "1px solid #eee8e4", borderRadius: 14, padding: 18, display: "grid", gap: 11 }}>
           <h2 style={{ fontSize: 18, margin: 0 }}>Manuel makale oluştur</h2>
-          <p style={{ color: "#777", fontSize: 13, lineHeight: 1.55, margin: 0 }}>Kendi anahtar kelimeni veya makale konunu yaz. Manuel makale isteği 10 dakikada bir yapılabilir; bu sınır AI servisinin yoğunluk nedeniyle hata vermesini önlemeye yardımcı olur.</p>
+          <p style={{ color: "#777", fontSize: 13, lineHeight: 1.55, margin: 0 }}>Kendi anahtar kelimeni veya makale konunu yaz. Her manuel makaleden sonra 10 dakika bekleme süresi vardır. Sayaç, yeni manuel makale oluşturabileceğin zamanı gösterir.</p>
           <input value={manualKeyword} onChange={(event) => setManualKeyword(event.target.value)} maxLength={120} placeholder="Örn. Antalya escort otel buluşmalarında mahremiyet" style={input} />
           <button disabled={manualBusy || manualKeyword.trim().length < 2 || manualWait > 0} onClick={() => void createManual()} style={{ ...button, opacity: manualBusy || manualKeyword.trim().length < 2 || manualWait > 0 ? .55 : 1 }}>{manualBusy ? "Makale oluşturuluyor…" : manualWait > 0 ? `Tekrar oluştur: ${manualWaitLabel} sonra` : "Hemen makale oluştur"}</button>
-          <div aria-live="polite" style={{ color: manualWait > 0 ? "#9a5a24" : "#26764a", fontSize: 12, fontWeight: 700 }}>{manualWait > 0 ? `Sonraki manuel makale hakkın ${manualWaitLabel} sonra açılacak.` : "Manuel makale oluşturma hakkın kullanılabilir."}</div>
+          <div aria-live="polite" style={{ color: manualWait > 0 ? "#9a5a24" : "#26764a", fontSize: 12, fontWeight: 700 }}>{manualWait > 0 ? `Sonraki manuel makaleyi ${manualWaitLabel} sonra oluşturabilirsin.` : "Manuel makale oluşturma hakkın şu anda açık."}</div>
           <p style={{ color: "#8a7d79", fontSize: 11, lineHeight: 1.5, margin: 0 }}>Manuel istek doğrudan içerik üretimini başlatır; günlük otomatik yayın takviminden bağımsız çalışır. İçerikler yetişkinlere yönelik olabilir ancak grafik cinsel eylem tasviri içermez.</p>
         </section>
 
