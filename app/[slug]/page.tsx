@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const city = item.city || "Antalya";
   const area = item.district || item.area.replace(/^Antalya\s+/i, "").trim() || "Merkez";
   const title = (item.seoTitle?.trim() || `${item.name} | ${city} ${area} Profil Bilgileri`).slice(0, 65);
-  const fallbackDescription = `${item.name} profili: ${city} ${area} konum bilgisi, yayınlanan fotoğraflar ve ilan açıklamasını inceleyin.`;
+  const fallbackDescription = `${city} ${area} escort ilanları arasında ${item.name} profilini keşfedin. Fotoğrafları ve profil sunumunu inceleyerek Antalya escort seçeneklerine göz atın.`;
   const plainDescription = (item.description || "").replace(/[^\p{L}\p{N}\s.,!?-]/gu, " ").replace(/\s+/g, " ").trim();
   const description = (item.seoDescription?.trim() || (plainDescription.length >= 35 ? plainDescription : fallbackDescription)).replace(/\s+/g, " ").slice(0, 160);
   const image = item.coverImage || item.images?.[0];
@@ -47,14 +47,14 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
   const cleanDescription = (item.description || "").replace(/[^\p{L}\p{N}\s.,!?-]/gu, " ").replace(/\s+/g, " ").trim();
   const profileDescription = cleanDescription.length >= 35 ? cleanDescription : "";
   const topicTags = (item.tags || []).filter(Boolean).slice(0, 8);
-  const topicText = topicTags.length ? topicTags.join(", ") : "profil açıklaması ve fotoğraf galerisi";
+  const localKeyword = `${city} ${area} escort`;
   const seed = Array.from(item.slug).reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  const intros = [
-    `${item.name} profili, ${city} ${area} bölgesi için yayınlanan ilanlar arasında yer alır. Bu sayfada profilin mevcut açıklamasını, yaş bilgisini ve fotoğraf galerisini bir arada inceleyebilirsiniz.`,
-    `${city} ${area} profil aramalarında ${item.name} ilanı; konum bilgisi, profil açıklaması ve yayınlanmış fotoğrafları tek sayfada sunar. İlanın güncel bilgilerini aşağıdan kontrol edebilirsiniz.`,
-    `${item.name} için hazırlanan bu ilan detayında ${city} ${area} konumu ve ilan sahibinin paylaştığı profil bilgileri bulunur. Fotoğrafları, etiketleri ve açıklamayı birlikte değerlendirebilirsiniz.`
+  const openings = [
+    `${localKeyword} arayanlar için ${item.name} profilini yakından keşfedin. Antalya'nın canlı atmosferinde hazırlanan bu profil sayfasında fotoğraf galerisi ve paylaşılan tanıtım bilgileri bir arada sunuluyor.`,
+    `${area} escort ilanlarını incelerken ${item.name} profilini de listenize ekleyin. ${city} çevresindeki seçenekleri keşfederken fotoğraflara göz atın, profilin havasını ve sunumunu kendiniz değerlendirin.`,
+    `${item.name}, ${city} ${area} escort profil sayfasında fotoğrafları ve tanıtım alanıyla yer alıyor. Antalya escort arayışınızda farklı profilleri karşılaştırabilir, size hitap eden sunumu keşfedebilirsiniz.`
   ];
-  const seoText = `${intros[seed % intros.length]} ${profileDescription ? profileDescription + " " : ""}${item.age ? `Profilde ${item.age} yaş bilgisi yer alır. ` : ""}${item.images?.length ? `Fotoğraf galerisinde ${item.images.length} görsel yayınlanmıştır. ` : ""}${topicTags.length ? `İlan etiketleri: ${topicText}. ` : ""}Bu sayfadaki bilgiler ilan sahibi tarafından sağlanan mevcut içeriklerle sınırlıdır; belirtilmeyen özellikler hakkında varsayım yapılmaz. ${city} genelindeki diğer ilanları da inceleyerek konum ve yayınlanan profil bilgilerini karşılaştırabilirsiniz. İletişim kurmadan önce açıklamanın ve görsellerin güncel olduğunu kontrol edin.`;
+  const seoText = `${openings[seed % openings.length]} ${profileDescription ? profileDescription + " " : `Paylaşılan tanıtım yazısı henüz eklenmemiş olsa da profil fotoğraflarını inceleyerek ${item.name} sayfasını keşfedebilirsiniz. `}${item.age ? `${item.age} yaş bilgisi profil kartında belirtilmiştir. ` : ""}${topicTags.length ? `Profilde öne çıkarılan başlıklar: ${topicTags.join(", ")}. ` : ""}${city} escort ve Antalya escort bayan aramalarında konum, fotoğraf sunumu ve profil açıklaması birlikte değerlendirilir. Kendinize uygun profili seçerken karşılıklı saygı, açık rıza, gizlilik ve güvenli iletişim ilkelerini ön planda tutun.`;
   const related = allListings.filter((entry) => entry.slug !== item.slug && (entry.city || "Antalya") === city && (entry.district || entry.area).toLocaleLowerCase("tr-TR") === area.toLocaleLowerCase("tr-TR")).concat(allListings.filter((entry) => entry.slug !== item.slug && (entry.city || "Antalya") === city && (entry.district || entry.area).toLocaleLowerCase("tr-TR") !== area.toLocaleLowerCase("tr-TR"))).slice(0, 4);
   const digits = (item.contactPhone || "").replace(/\D/g, "");
   const whatsappNumber = digits.startsWith("90") ? digits : digits.startsWith("0") ? "9" + digits : digits.length === 10 ? "90" + digits : digits;
@@ -62,7 +62,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
   const whatsappUrl = whatsappNumber.length >= 12 ? `https://wa.me/${whatsappNumber}?text=${whatsappMessage}` : `https://wa.me/?text=${whatsappMessage}`;
 
   const canonical = `${siteUrl}/${encodeURIComponent(item.slug)}`;
-  const description = item.seoDescription?.trim() || profileDescription || seoText.slice(0, 300);
+  const description = (item.seoDescription?.trim() || seoText).replace(/\\s+/g, " ").slice(0, 160);
   const images = (item.images?.length ? item.images : item.coverImage ? [item.coverImage] : []).map((url, index) => ({
     "@type": "ImageObject",
     contentUrl: url,
@@ -131,16 +131,8 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
           </section>
 
           <section className="profile-local-seo">
-            <h2>{city} {area} profil ve ilan bilgileri</h2>
+            <h2>{city} {area} Escort | {item.name} profil tanıtımı</h2>
             <p>{seoText}</p>
-          </section>
-          <section className="profile-local-seo">
-            <h2>{item.name} ilanında yer alan profil ayrıntıları</h2>
-            <p>{item.name} profiline ait bu sayfada {item.age ? `${item.age} yaş bilgisi, ` : ""}{item.images?.length ? `${item.images.length} fotoğraflık galeri, ` : ""}{area}, {city} konumu ve ilan sahibinin paylaştığı açıklama bulunur. {profileDescription ? "Profil açıklaması yukarıdaki bilgilerle birlikte değerlendirilmelidir." : "Ayrıntılı profil açıklaması henüz paylaşılmamıştır."} {topicTags.length ? `İlan etiketleri ${topicText} başlıklarını içerir.` : "Bu ilan için ayrıca etiket bilgisi paylaşılmamıştır."}</p>
-          </section>
-          <section className="profile-local-seo">
-            <h2>{city} {area} profil ve ilanlarını değerlendirme</h2>
-            <p>{city} {area} bölgesindeki profilleri incelerken ilan açıklamasının güncelliğini, yayınlanan fotoğrafları ve sayfada açıkça belirtilen bilgileri birlikte kontrol edin. {item.name} profil sayfası, bu ilana ait mevcut bilgileri tek yerde toplar. Yalnızca yetişkinlere ait, yasalara uygun ve açık rızayla paylaşılmış içerikler yayınlanmalıdır.</p>
           </section>
 
           {related.length > 0 && <section className="profile-local-seo" aria-labelledby="related-listings-title">
