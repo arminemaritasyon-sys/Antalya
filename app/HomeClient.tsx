@@ -3,13 +3,10 @@ import Link from "next/link";
 import Image from "next/image";
 import { useMemo, useState } from "react";
 import { Listing } from "./data";
+import { getIndexedLocationPaths, locationSlug } from "@/lib/locations";
 import { Menu, Search, X, MapPin, ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
 
 type HomeBlog = { slug: string; title: string; excerpt: string; cover_image?: string };
-function areaSlug(value: string) {
-  return value.toLocaleLowerCase("tr-TR").replace(/ı/g,"i").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
-}
-
 export default function HomeClient({ listings, blogs = [], children }: { listings: Listing[]; blogs?: HomeBlog[]; children?: React.ReactNode }) {
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -19,17 +16,17 @@ export default function HomeClient({ listings, blogs = [], children }: { listing
   const blogPageCount = Math.max(1, Math.ceil(blogs.length / BLOGS_PER_PAGE));
   const visibleBlogs = blogs.slice((blogPage - 1) * BLOGS_PER_PAGE, blogPage * BLOGS_PER_PAGE);
   const areas = useMemo(() => {
-    const grouped = new Map<string, { area: string; count: number }>();
+    const validPaths = getIndexedLocationPaths(listings);
+    const grouped = new Map<string, { href: string; label: string }>();
     for (const item of listings) {
-      const slug = areaSlug(item.area);
-      const current = grouped.get(slug);
-      if (current) current.count += 1;
-      else grouped.set(slug, { area: item.area, count: 1 });
+      const city = item.city || "Antalya";
+      const district = item.district || item.area;
+      if (!district) continue;
+      const href = "/bolge/" + locationSlug(city) + "/" + locationSlug(district);
+      if (!validPaths.has(href)) continue;
+      grouped.set(href, { href, label: district + ", " + city });
     }
-    return Array.from(grouped.entries())
-      .filter(([, value]) => value.count >= 2)
-      .map(([slug, value]) => [slug, value.area] as [string, string])
-      .sort((a, b) => a[1].localeCompare(b[1], "tr"));
+    return Array.from(grouped.values()).sort((a, b) => a.label.localeCompare(b.label, "tr"));
   }, [listings]);
   const filtered = useMemo(() => listings.filter((item) => {
     const q = query.toLocaleLowerCase("tr");
@@ -73,7 +70,7 @@ export default function HomeClient({ listings, blogs = [], children }: { listing
     {areas.length > 0 && <nav className="area-directory" id="bolgeler" aria-label="Antalya bölge kategorileri">
       <h2>Antalya bölge kategorileri</h2>
       <p>Yayınlanmış ilan bulunan bölgeleri seçerek ilgili kayıtları görüntüleyin.</p>
-      <div className="area-directory-links">{areas.map(([slug, area]) => <Link key={slug} href={"/bolge/"+slug}><MapPin size={14}/>{area}</Link>)}</div>
+      <div className="area-directory-links">{areas.map(({ href, label }) => <Link key={href} href={href}><MapPin size={14}/>{label}</Link>)}</div>
     </nav>}
     {blogs.length > 0 && <section className="home-blog-section" aria-label="Yayınlanan blog yazıları"><h2>Antalya Rehberi ve Blog Yazıları</h2><div className="home-blog-list">{visibleBlogs.map(blog => <article className="home-blog-item" key={blog.slug}><div className="home-blog-copy"><h3><Link href={"/blog/" + blog.slug}>{blog.title}</Link></h3><p>{(blog.excerpt || "Antalya ve çevresindeki yetişkinlere yönelik rehber, profil değerlendirme, gizlilik ve güvenli iletişim konularında bilgilendirici içerik.").slice(0, 230)}{(blog.excerpt || "").length > 230 ? "…" : ""}</p><Link className="home-blog-readmore" href={"/blog/" + blog.slug}>{blog.title} yazısını oku <ArrowRight size={15}/></Link></div>{blog.cover_image && <Link className="home-blog-image" href={"/blog/" + blog.slug} aria-label={blog.title}><Image src={blog.cover_image} alt={blog.title} width={420} height={320} sizes="(max-width: 600px) 42vw, 220px" loading="lazy" quality={65}/></Link>}</article>)}</div>{blogPageCount > 1 && <nav className="home-blog-pagination" aria-label="Blog sayfaları"><button type="button" disabled={blogPage===1} onClick={()=>setBlogPage(p=>Math.max(1,p-1))}><ChevronLeft size={16}/> Previous</button><span>Page {blogPage} of {blogPageCount}</span><button type="button" disabled={blogPage===blogPageCount} onClick={()=>setBlogPage(p=>Math.min(blogPageCount,p+1))}>Next <ChevronRight size={16}/></button></nav>}</section>}
     {children}
