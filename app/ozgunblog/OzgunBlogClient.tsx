@@ -86,6 +86,8 @@ export default function OzgunBlogClient() {
   const [automation, setAutomation] = useState<Automation | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
   const [message, setMessage] = useState("");
+  const [manualKeyword, setManualKeyword] = useState("");
+  const [manualBusy, setManualBusy] = useState(false);
 
   async function api(path: string, init: RequestInit = {}, secret = password) {
     return fetch(path, {
@@ -106,7 +108,7 @@ export default function OzgunBlogClient() {
     if (!postsResponse.ok) throw new Error(articles.error || "Blog listesi alınamadı.");
 
     const needsSetup = !settings.enabled ||
-      JSON.stringify(settings.keywords || []) !== JSON.stringify(AUTO_TOPICS) ||
+      !(settings.keywords || []).length ||
       Number(settings.interval_minutes) !== 1440;
 
     if (needsSetup) {
@@ -127,7 +129,7 @@ export default function OzgunBlogClient() {
       setMessage("Otomatik yayın sistemi etkinleştirildi. Bundan sonra günlük içerik üretimi sunucuda devam eder.");
     } else {
       setAutomation(settings);
-      setMessage("Otomatik yayın sistemi çalışır durumda. Yeni içerikler günlük olarak sıraya alınır.");
+      setMessage(settings.last_message || "Otomatik yayın sistemi çalışır durumda. Yeni içerikler günlük olarak sıraya alınır.");
     }
     setPosts(articles);
   }
@@ -154,6 +156,32 @@ export default function OzgunBlogClient() {
       setLoginError(error instanceof Error ? error.message : "Giriş yapılamadı.");
     } finally {
       setLoginBusy(false);
+    }
+  }
+
+  async function createManual() {
+    const keyword = manualKeyword.trim();
+    if (keyword.length < 2 || manualBusy) return;
+    setManualBusy(true);
+    try {
+      const currentResponse = await api("/api/blog-panel/automation", {}, password);
+      const current = await currentResponse.json();
+      if (!currentResponse.ok) throw new Error(current.error || "Otomasyon ayarları alınamadı.");
+      const topics = [keyword, ...(current.keywords || []).filter((item) => item.toLocaleLowerCase("tr") !== keyword.toLocaleLowerCase("tr"))].slice(0, 100);
+      const response = await api("/api/blog-panel/automation", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled: true, interval_minutes: Number(current.interval_minutes) || 1440, competitor_urls: current.competitor_urls || [], keywords: topics, content_intensity: current.content_intensity ?? 35 }),
+      }, password);
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Manuel makale sıraya alınamadı.");
+      setManualKeyword("");
+      setAutomation(result);
+      setMessage("“" + keyword + "” konusu öncelikli sıraya alındı. Sunucu cron işlemi makaleyi hazırlayacak.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Manuel istek başarısız.");
+    } finally {
+      setManualBusy(false);
     }
   }
 
@@ -198,7 +226,7 @@ export default function OzgunBlogClient() {
               <div style={{ fontSize: 10, letterSpacing: 1.5, fontWeight: 800, color: "#8b3149" }}>YAYIN DURUMU</div>
               <h2 style={{ fontSize: 20, margin: "5px 0" }}>Günlük otomatik yayın</h2>
             </div>
-            <span style={{ borderRadius: 20, padding: "7px 11px", background: automation?.enabled ? "#e8f5ec" : "#f9e9e9", color: automation?.enabled ? "#26764a" : "#a52b42", fontSize: 12, fontWeight: 800 }}>{automation?.enabled ? "AKTİF" : "KONTROL EDİLİYOR"}</span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 7, borderRadius: 20, padding: "7px 11px", background: automation?.enabled ? "#e8f5ec" : "#f9e9e9", color: automation?.enabled ? "#26764a" : "#a52b42", fontSize: 12, fontWeight: 800 }}><span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: "50%", background: automation?.enabled ? "#20a45a" : "#d43b45" }} />{automation?.enabled ? "AKTİF" : "PASİF"}</span>
           </div>
           <p style={{ color: "#716568", fontSize: 13, lineHeight: 1.6, margin: 0 }}>{message}</p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 9 }}>
@@ -222,6 +250,14 @@ export default function OzgunBlogClient() {
             {automation?.last_message && <div style={{ marginTop: 5 }}>Sistem notu: {automation.last_message}</div>}
           </div>
           <button onClick={() => void refresh()} style={{ ...button, background: "#fff", color: "#6b5558", border: "1px solid #e6deda" }}>Durumu yenile</button>
+        </section>
+
+        <section style={{ background: "#fff", border: "1px solid #eee8e4", borderRadius: 14, padding: 18, display: "grid", gap: 11 }}>
+          <h2 style={{ fontSize: 18, margin: 0 }}>Manuel makale oluştur</h2>
+          <p style={{ color: "#777", fontSize: 13, lineHeight: 1.55, margin: 0 }}>Kendi anahtar kelimeni veya makale konunu yaz. Konu otomatik yayın kuyruğunun önüne alınır.</p>
+          <input value={manualKeyword} onChange={(event) => setManualKeyword(event.target.value)} maxLength={120} placeholder="Örn. Antalya escort otel buluşmalarında mahremiyet" style={input} />
+          <button disabled={manualBusy || manualKeyword.trim().length < 2} onClick={() => void createManual()} style={{ ...button, opacity: manualBusy || manualKeyword.trim().length < 2 ? .55 : 1 }}>{manualBusy ? "Sıraya alınıyor…" : "Bu kelimeyle makale oluştur"}</button>
+          <p style={{ color: "#8a7d79", fontSize: 11, lineHeight: 1.5, margin: 0 }}>İstek öncelikli sıraya alınır ve sunucu cron işlemiyle hazırlanır. İçerikler yetişkinlere yönelik olabilir ancak grafik cinsel eylem tasviri içermez.</p>
         </section>
 
         <section style={{ background: "#fff", border: "1px solid #eee8e4", borderRadius: 14, padding: 18, display: "grid", gap: 9 }}>
