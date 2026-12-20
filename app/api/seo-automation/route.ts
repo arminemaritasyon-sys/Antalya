@@ -19,7 +19,7 @@ export async function GET(req: Request) {
     let blog = null;
     try { const rows = await sql`SELECT enabled,interval_minutes,next_run_at,last_run_at,last_status,last_message,last_post_url FROM blog_automation_settings WHERE id=1`; blog = rows[0] || null; }
     catch (error) { console.error('[seo-automation] Blog durumu okunamadı:', error); }
-    return NextResponse.json({ runs, blog: blog[0] || null }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ runs, blog }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("[seo-automation] Rapor okunamadı:", error);
     return NextResponse.json({ error: error instanceof Error ? error.message : "SEO raporu okunamadı." }, { status: 503 });
