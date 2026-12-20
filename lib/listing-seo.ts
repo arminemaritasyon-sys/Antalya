@@ -7,8 +7,10 @@ function clean(value: string) {
 
 export async function getOrCreateListingSeoIntro(item: Listing): Promise<string> {
   const expectedGreeting = `Merhaba, ben ${clean(item.name)}.`;
+  const alternateGreeting = `Selam, ben ${clean(item.name)}.`;
+  const isValidIntro = (value: string) => (value.startsWith(expectedGreeting) || value.startsWith(alternateGreeting)) && value.length >= 250;
   const cachedIntro = item.seoIntro?.trim() || "";
-  if (cachedIntro.startsWith(expectedGreeting) && cachedIntro.length >= 250) return cachedIntro;
+  if (isValidIntro(cachedIntro)) return cachedIntro;
   if (!process.env.DATABASE_URL) return fallbackIntro(item);
   const sql = neon(process.env.DATABASE_URL);
   await sql`ALTER TABLE listings ADD COLUMN IF NOT EXISTS seo_intro TEXT NOT NULL DEFAULT ''`;
@@ -43,12 +45,12 @@ export async function getOrCreateListingSeoIntro(item: Listing): Promise<string>
   } catch (error) {
     console.warn("[listing-seo] AI üretimi başarısız:", error instanceof Error ? error.message : "unknown");
   }
-  if (!generated || generated.length < 250 || !generated.startsWith(expectedGreeting)) generated = fallbackIntro(item);
+  if (!generated || generated.length < 250 || !isValidIntro(generated)) generated = fallbackIntro(item);
   const saved = await sql`UPDATE listings SET seo_intro=${generated} WHERE slug=${item.slug} AND (seo_intro IS NULL OR seo_intro='' OR seo_intro=${cachedIntro}) RETURNING seo_intro`;
   if (saved.length) return String(saved[0].seo_intro);
   const existing = await sql`SELECT seo_intro FROM listings WHERE slug=${item.slug} LIMIT 1`;
   const stored = String(existing[0]?.seo_intro || "");
-  return stored.startsWith(expectedGreeting) && stored.length >= 250 ? stored : generated;
+  return isValidIntro(stored) ? stored : generated;
 }
 
 function fallbackIntro(item: Listing): string {
