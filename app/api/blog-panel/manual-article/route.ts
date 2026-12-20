@@ -42,7 +42,14 @@ export async function POST(request: Request) {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`;
     await sql`ALTER TABLE blog_automation_settings ADD COLUMN IF NOT EXISTS content_intensity INTEGER NOT NULL DEFAULT 55`;
+    await sql`ALTER TABLE blog_automation_settings ADD COLUMN IF NOT EXISTS last_manual_at TIMESTAMPTZ`;
     await sql`INSERT INTO blog_automation_settings(id) VALUES(1) ON CONFLICT(id) DO NOTHING`;
+    const gate = await sql`UPDATE blog_automation_settings SET last_manual_at=NOW(), updated_at=NOW() WHERE id=1 AND (last_manual_at IS NULL OR last_manual_at <= NOW() - INTERVAL '10 minutes') RETURNING last_manual_at`;
+    if (!gate.length) {
+      const cooldown = await sql`SELECT GREATEST(0, CEIL(EXTRACT(EPOCH FROM (last_manual_at + INTERVAL '10 minutes' - NOW())))::int) AS retry_after_seconds, (last_manual_at + INTERVAL '10 minutes') AS next_available_at FROM blog_automation_settings WHERE id=1`;
+      const wait = Number(cooldown[0].retry_after_seconds || 0);
+      return NextResponse.json({ error: 'Yeni manuel makale için ' + Math.ceil(wait / 60) + ' dakika daha beklemelisin.', retryAfterSeconds: wait, nextAvailableAt: cooldown[0].next_available_at || null }, { status: 429 });
+    }
     const rows = await sql`SELECT * FROM blog_automation_settings WHERE id=1`;
     const current = rows[0] || {};
     const existing: string[] = Array.isArray(current.keywords) ? current.keywords : [];
