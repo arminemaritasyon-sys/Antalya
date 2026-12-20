@@ -17,3 +17,26 @@ export function normalizeDistrict(value?: string) {
 }
 
 export const MIN_LISTINGS_FOR_LOCATION_INDEX = 5;
+
+export type LocationListing = { city?: string; district?: string; area?: string };
+
+export function getIndexedLocationPaths(listings: LocationListing[]) {
+  const cityCounts = new Map<string, number>();
+  const districtCounts = new Map<string, number>();
+  for (const listing of listings) {
+    const citySlug = locationSlug(normalizeCity(listing.city));
+    cityCounts.set(citySlug, (cityCounts.get(citySlug) || 0) + 1);
+    const district = normalizeDistrict(listing.district || listing.area || "");
+    if (!district) continue;
+    const key = citySlug + "/" + locationSlug(district);
+    districtCounts.set(key, (districtCounts.get(key) || 0) + 1);
+  }
+  const paths = new Set<string>();
+  for (const [slug, count] of cityCounts) {
+    if (count >= MIN_LISTINGS_FOR_LOCATION_INDEX) paths.add("/bolge/" + slug);
+  }
+  for (const [path, count] of districtCounts) {
+    if (count >= MIN_LISTINGS_FOR_LOCATION_INDEX) paths.add("/bolge/" + path);
+  }
+  return paths;
+}
