@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getPublishedBlog } from "@/lib/blogs";
+import { getPublishedBlog, getPublishedBlogs } from "@/lib/blogs";
 import { getPublicListings } from "@/lib/listings";
 import HomeClient from "../../HomeClient";
 import { notFound } from "next/navigation";
@@ -101,20 +101,24 @@ export default async function BlogDetail({ params }: Props) {
     publisher: { "@type": "Organization", name: "Antalya Rehberi" },
     keywords: post.keywords.join(", ")
   };
-  const listings = await getPublicListings();
+  const [listings, allPosts] = await Promise.all([getPublicListings(), getPublishedBlogs()]);
+  const relatedPosts = allPosts.filter((item) => item.slug !== post.slug).slice(0, 6);
+  const publishedDate = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", year: "numeric" }).format(new Date(post.created_at));
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
       <HomeClient listings={listings}>
-        <section style={{ maxWidth: 900, margin: "0 auto", padding: "30px 18px 46px", color: "#242424", background: "#fff", width: "100%" }}>
-          <article>
-            <p style={{ fontSize: 12, letterSpacing: 2, color: "#8a6a45" }}>ANTALYA • YETİŞKİNLERE ÖZEL REHBER</p>
-            <h1 style={{ fontSize: "clamp(30px,6vw,48px)", lineHeight: 1.15, margin: "10px 0 16px" }}>{post.title}</h1>
-            {post.excerpt && <p style={{ fontSize: 18, lineHeight: 1.7, color: "#666" }}>{post.excerpt}</p>}
-            {post.cover_image && <img src={post.cover_image} alt={post.title} fetchPriority="high" style={{ width: "100%", aspectRatio: "16 / 9", objectFit: "cover", borderRadius: 10, margin: "18px 0" }} />}
-            <div style={{ height: 1, background: "#ddd", margin: "24px 0" }} />
-            <div>{articleContent(post.content)}</div>
+        <section className="blog-detail-page">
+          <article className="blog-detail-article">
+            <h1 className="blog-detail-title">{post.title}</h1>
+            {post.cover_image && <img className="blog-detail-cover" src={post.cover_image} alt={post.title} fetchPriority="high" />}
+            <div className="blog-detail-meta">By <strong>Admin</strong> on {publishedDate}</div>
+            {post.excerpt && <p className="blog-detail-excerpt">{post.excerpt}</p>}
+            <div className="blog-detail-content">{articleContent(post.content)}</div>
+            {post.keywords.length > 0 && <div className="blog-detail-tags">{post.keywords.join(" · ")}</div>}
+            <div className="blog-detail-share"><strong>Share</strong><a href={"https://wa.me/?text=" + encodeURIComponent(post.title + " " + articleUrl)} target="_blank" rel="noopener noreferrer">WhatsApp</a></div>
           </article>
+          {relatedPosts.length > 0 && <section className="blog-related"><h2>Related Posts</h2><div>{relatedPosts.map((item) => <Link href={"/blog/" + item.slug} key={item.slug}>{item.cover_image && <img src={item.cover_image} alt="" loading="lazy"/>}<span>{item.title}</span></Link>)}</div></section>}
         </section>
       </HomeClient>
     </>
