@@ -6,7 +6,7 @@ const siteUrl = "https://www.antalyaescort.cloud";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  icons: { icon: [{ url: "/favicon.svg", type: "image/svg+xml" }], shortcut: "/favicon.svg", apple: "/favicon.svg" },
+  icons: { icon: [{ url: "/favicon.ico", sizes: "any" }, { url: "/favicon-192.png", type: "image/png", sizes: "192x192" }], shortcut: "/favicon.ico", apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }] },
   title: { default: "Antalya Escort Bayan | Antalya Profil ve İlan Vitrini", template: "%s | Antalya" },
   description: "Antalya Lara, Konyaaltı ve Muratpaşa bölgelerindeki yetişkin profil ilanlarını keşfedin. Profil ve ilan bilgileri yayın öncesinde doğrulanır.",
   alternates: { canonical: "/" },
