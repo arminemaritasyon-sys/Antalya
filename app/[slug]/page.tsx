@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getPublicListing, getPublicListings } from "@/lib/listings";
 import { ArrowLeft, MapPin, ShieldCheck, UserRound } from "lucide-react";
 import ListingGallery from "./ListingGallery";
-import { locationSlug } from "@/lib/locations";
+import { getIndexedLocationPaths, locationSlug } from "@/lib/locations";
 import { getOrCreateListingSeoIntro } from "@/lib/listing-seo";
 
 export const dynamic = "force-dynamic";
@@ -55,6 +55,11 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
   const whatsappUrl = whatsappNumber.length >= 12 ? `https://wa.me/${whatsappNumber}?text=${whatsappMessage}` : `https://wa.me/?text=${whatsappMessage}`;
 
   const canonical = `${siteUrl}/${encodeURIComponent(item.slug)}`;
+  const locationPaths = getIndexedLocationPaths(allListings);
+  const cityPath = "/bolge/" + locationSlug(city);
+  const districtPath = cityPath + "/" + locationSlug(area);
+  const hasCityPage = locationPaths.has(cityPath);
+  const hasDistrictPage = locationPaths.has(districtPath);
   const description = (item.seoDescription?.trim() || seoText).replace(/\\s+/g, " ").slice(0, 160);
   const images = (item.images?.length ? item.images : item.coverImage ? [item.coverImage] : []).map((url, index) => ({
     "@type": "ImageObject",
@@ -79,9 +84,9 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
       "@id": `${canonical}#breadcrumb`,
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Ana Sayfa", item: siteUrl },
-        { "@type": "ListItem", position: 2, name: city, item: `${siteUrl}/bolge/${locationSlug(city)}` },
-        { "@type": "ListItem", position: 3, name: area, item: `${siteUrl}/bolge/${locationSlug(city)}/${locationSlug(area)}` },
-        { "@type": "ListItem", position: 4, name: item.name, item: canonical }
+        ...(hasCityPage ? [{ "@type": "ListItem", position: 2, name: city, item: siteUrl + cityPath }] : []),
+        ...(hasDistrictPage ? [{ "@type": "ListItem", position: hasCityPage ? 3 : 2, name: area, item: siteUrl + districtPath }] : []),
+        { "@type": "ListItem", position: 1 + Number(hasCityPage) + Number(hasDistrictPage) + 1, name: item.name, item: canonical }
       ]
     },
     ...images.map((image) => ({ "@context": "https://schema.org", ...image }))
@@ -99,7 +104,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
 
       <div className="detail-container">
         <nav className="detail-breadcrumb" aria-label="Sayfa yolu">
-          <Link href="/">Ana sayfa</Link><span>/</span><Link href={`/bolge/${locationSlug(city)}`}>{city}</Link><span>/</span><Link href={`/bolge/${locationSlug(city)}/${locationSlug(area)}`}>{area}</Link><span>/</span><strong>{item.name}</strong>
+          <Link href="/">Ana sayfa</Link>{hasCityPage && <><span>/</span><Link href={cityPath}>{city}</Link></>}{hasDistrictPage && <><span>/</span><Link href={districtPath}>{area}</Link></>}<span>/</span><strong>{item.name}</strong>
         </nav>
 
         <article className="detail-card">
