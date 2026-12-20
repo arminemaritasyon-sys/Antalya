@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import Script from "next/script";
+import { Roboto, Roboto_Condensed } from "next/font/google";
 import "./globals.css";
 
 const siteUrl = "https://www.antalyaescort.cloud";
+
+const roboto = Roboto({ variable: "--font-roboto", subsets: ["latin"], weight: ["400", "500", "700", "900"], display: "swap" });
+const robotoCondensed = Roboto_Condensed({ variable: "--font-roboto-condensed", subsets: ["latin"], weight: ["600", "700", "800", "900"], display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -32,7 +36,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           })(window,document,'script','dataLayer','GTM-T969XBZS');`}
         </Script>
       </head>
-      <body>
+      <body className={`${roboto.variable} ${robotoCondensed.variable}`}>
         <noscript>
           <iframe
             src="https://www.googletagmanager.com/ns.html?id=GTM-T969XBZS"
