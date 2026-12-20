@@ -13,7 +13,11 @@ function areaSlug(value: string) {
 export default function HomeClient({ listings, blogs = [], children }: { listings: Listing[]; blogs?: HomeBlog[]; children?: React.ReactNode }) {
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);\n  const [blogPage, setBlogPage] = useState(1);\n  const BLOGS_PER_PAGE = 10;\n  const blogPageCount = Math.max(1, Math.ceil(blogs.length / BLOGS_PER_PAGE));\n  const visibleBlogs = blogs.slice((blogPage - 1) * BLOGS_PER_PAGE, blogPage * BLOGS_PER_PAGE);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [blogPage, setBlogPage] = useState(1);
+  const BLOGS_PER_PAGE = 10;
+  const blogPageCount = Math.max(1, Math.ceil(blogs.length / BLOGS_PER_PAGE));
+  const visibleBlogs = blogs.slice((blogPage - 1) * BLOGS_PER_PAGE, blogPage * BLOGS_PER_PAGE);
   const areas = useMemo(() => {
     const grouped = new Map<string, { area: string; count: number }>();
     for (const item of listings) {
