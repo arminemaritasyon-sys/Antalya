@@ -163,23 +163,20 @@ export default function OzgunBlogClient() {
     const keyword = manualKeyword.trim();
     if (keyword.length < 2 || manualBusy) return;
     setManualBusy(true);
+    setMessage("“" + keyword + "” konusu için makale şimdi oluşturuluyor…");
     try {
-      const currentResponse = await api("/api/blog-panel/automation", {}, password);
-      const current = await currentResponse.json();
-      if (!currentResponse.ok) throw new Error(current.error || "Otomasyon ayarları alınamadı.");
-      const topics = [keyword, ...(current.keywords || []).filter((item: string) => item.toLocaleLowerCase("tr") !== keyword.toLocaleLowerCase("tr"))].slice(0, 100);
-      const response = await api("/api/blog-panel/automation", {
-        method: "PUT",
+      const response = await api("/api/blog-panel/manual-article", {
+        method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ enabled: true, interval_minutes: Number(current.interval_minutes) || 1440, competitor_urls: current.competitor_urls || [], keywords: topics, content_intensity: current.content_intensity ?? 35 }),
-      }, password);
+        body: JSON.stringify({ keyword }),
+      });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Manuel makale sıraya alınamadı.");
+      if (!response.ok || !result.ok) throw new Error(result.error || "Makale oluşturulamadı.");
       setManualKeyword("");
-      setAutomation(result);
-      setMessage("“" + keyword + "” konusu öncelikli sıraya alındı. Sunucu cron işlemi makaleyi hazırlayacak.");
+      setMessage("Makale hemen oluşturuldu ve yayınlandı: " + result.url);
+      await load();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Manuel istek başarısız.");
+      setMessage(error instanceof Error ? error.message : "Manuel makale oluşturulamadı.");
     } finally {
       setManualBusy(false);
     }
@@ -254,10 +251,10 @@ export default function OzgunBlogClient() {
 
         <section style={{ background: "#fff", border: "1px solid #eee8e4", borderRadius: 14, padding: 18, display: "grid", gap: 11 }}>
           <h2 style={{ fontSize: 18, margin: 0 }}>Manuel makale oluştur</h2>
-          <p style={{ color: "#777", fontSize: 13, lineHeight: 1.55, margin: 0 }}>Kendi anahtar kelimeni veya makale konunu yaz. Konu otomatik yayın kuyruğunun önüne alınır.</p>
+          <p style={{ color: "#777", fontSize: 13, lineHeight: 1.55, margin: 0 }}>Kendi anahtar kelimeni veya makale konunu yaz. Makale bekletilmeden hemen oluşturulur.</p>
           <input value={manualKeyword} onChange={(event) => setManualKeyword(event.target.value)} maxLength={120} placeholder="Örn. Antalya escort otel buluşmalarında mahremiyet" style={input} />
-          <button disabled={manualBusy || manualKeyword.trim().length < 2} onClick={() => void createManual()} style={{ ...button, opacity: manualBusy || manualKeyword.trim().length < 2 ? .55 : 1 }}>{manualBusy ? "Sıraya alınıyor…" : "Bu kelimeyle makale oluştur"}</button>
-          <p style={{ color: "#8a7d79", fontSize: 11, lineHeight: 1.5, margin: 0 }}>İstek öncelikli sıraya alınır ve sunucu cron işlemiyle hazırlanır. İçerikler yetişkinlere yönelik olabilir ancak grafik cinsel eylem tasviri içermez.</p>
+          <button disabled={manualBusy || manualKeyword.trim().length < 2} onClick={() => void createManual()} style={{ ...button, opacity: manualBusy || manualKeyword.trim().length < 2 ? .55 : 1 }}>{manualBusy ? "Makale oluşturuluyor…" : "Hemen makale oluştur"}</button>
+          <p style={{ color: "#8a7d79", fontSize: 11, lineHeight: 1.5, margin: 0 }}>Manuel istek doğrudan içerik üretimini başlatır; günlük otomatik yayın takviminden bağımsız çalışır. İçerikler yetişkinlere yönelik olabilir ancak grafik cinsel eylem tasviri içermez.</p>
         </section>
 
         <section style={{ background: "#fff", border: "1px solid #eee8e4", borderRadius: 14, padding: 18, display: "grid", gap: 9 }}>
