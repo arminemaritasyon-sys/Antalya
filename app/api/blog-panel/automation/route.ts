@@ -34,6 +34,7 @@ async function ensureSettings(sql: any) {
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`;
   await sql`ALTER TABLE blog_automation_settings ADD COLUMN IF NOT EXISTS content_intensity INTEGER NOT NULL DEFAULT 55`;
+  await sql`ALTER TABLE blog_automation_settings ADD COLUMN IF NOT EXISTS last_manual_at TIMESTAMPTZ`;
   await sql`INSERT INTO blog_automation_settings(id) VALUES(1) ON CONFLICT(id) DO NOTHING`;
 }
 function shape(row: any) {
@@ -49,7 +50,8 @@ function shape(row: any) {
     last_status: row.last_status || "idle",
     last_message: row.last_message || "",
     last_keyword: row.last_keyword || "",
-    last_post_url: row.last_post_url || ""
+    last_post_url: row.last_post_url || "",
+    last_manual_at: row.last_manual_at || null
   };
 }
 function parseUrls(value: unknown) {
