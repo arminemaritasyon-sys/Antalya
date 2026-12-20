@@ -877,3 +877,23 @@ body,.portal{max-width:100%;overflow-x:clip}
 .home-blog-pagination span{color:#555;font-weight:700}
 @media(max-width:420px){.home-blog-section{padding:18px 12px}.home-blog-item{grid-template-columns:minmax(0,1fr) minmax(105px,42%);gap:9px;padding:13px 0}.home-blog-copy h3{font-size:15px}.home-blog-copy p{font-size:13px;line-height:1.5;-webkit-line-clamp:8}.home-blog-image{height:190px}.home-blog-readmore{margin-top:8px;padding:5px 10px}}
 @media(min-width:760px){.home-blog-section{padding:26px 22px}.home-blog-item{grid-template-columns:minmax(0,1fr) 230px;gap:22px}.home-blog-image{height:170px}}
+
+
+/* Blog detail article layout */
+.blog-detail-page{width:100%;max-width:900px;margin:0 auto;padding:30px 18px 46px;background:#fff;color:#383838}
+.blog-detail-title{font-size:clamp(28px,6vw,44px);line-height:1.25;margin:8px 0 22px;font-weight:750}
+.blog-detail-cover{display:block;width:100%;max-height:520px;aspect-ratio:16/10;object-fit:cover;margin:0 0 24px}
+.blog-detail-meta{display:flex;align-items:center;gap:5px;padding:0 0 20px;margin:0 0 22px;border-bottom:1px solid #e5e5e5;color:#888;font-size:15px}
+.blog-detail-meta strong{color:#c9003b;font-weight:500}
+.blog-detail-excerpt{font-size:19px;line-height:1.75;color:#444;margin:0 0 22px}
+.blog-detail-content p{font-size:18px;line-height:1.85;margin:0 0 22px;color:#383838}
+.blog-detail-content h2{font-size:25px;line-height:1.35;margin:32px 0 14px}
+.blog-detail-tags{margin-top:28px;padding:16px 0;border-top:1px solid #e5e5e5;color:#c9003b;font-size:14px;overflow-wrap:anywhere}
+.blog-detail-share{display:flex;align-items:center;gap:14px;padding:12px 0 22px;border-bottom:1px solid #e5e5e5}
+.blog-detail-share a{color:#c9003b;text-decoration:none}
+.blog-related{padding-top:24px}
+.blog-related h2{font-size:22px;margin:0 0 14px}
+.blog-related>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.blog-related a{display:flex;gap:10px;align-items:center;color:#333;text-decoration:none;font-size:14px;font-weight:700}
+.blog-related img{width:82px;height:68px;object-fit:cover;flex:none}
+@media(max-width:600px){.blog-detail-page{padding:24px 18px 38px}.blog-detail-title{font-size:30px}.blog-detail-cover{aspect-ratio:1/1;max-height:520px}.blog-detail-content p{font-size:17px;line-height:1.8}.blog-detail-excerpt{font-size:17px}.blog-related>div{grid-template-columns:1fr}}
