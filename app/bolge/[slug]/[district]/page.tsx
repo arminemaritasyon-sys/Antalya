@@ -40,7 +40,7 @@ export default async function DistrictPage({ params }: Props) {
     <header className="site-header"><Link href="/" className="site-title">Antalya Vitrin</Link></header>
     <section className="area-page-content">
       <nav className="area-breadcrumb" aria-label="Sayfa yolu"><Link href="/">Ana sayfa</Link><span>/</span><Link href={`/bolge/${citySlug}`}>{city}</Link><span>/</span><strong>{district}</strong></nav>
-      <p className="area-eyebrow">İLÇE REHBERİ</p><h1>{title}</h1>{!indexable && <meta name="robots" content="noindex,follow"/>}
+      <p className="area-eyebrow">İLÇE REHBERİ</p><h1>{title}</h1>
       <p className="area-description">{description} Sayfadaki kayıtlar ilan sahiplerinin paylaştığı bilgilerden oluşur. Bilgilerin doğruluğunu ve güncelliğini ayrıca teyit edin.</p>
       <h2>{district} bölgesindeki yayınlanmış ilanlar</h2>
       <div className="area-listing-grid">{items.map(item=><article className="area-listing-card" key={item.slug}><Link href={"/"+encodeURIComponent(item.slug)}>{(item.coverImage||item.images?.[0])?<img src={item.coverImage||item.images![0]} alt={item.name+" profil görseli"} loading="lazy"/>:<div className="area-image-placeholder">{item.initials}</div>}<h3>{item.name}</h3><p><MapPin size={14}/>{district}, {city} · {item.age} yaş</p><span>Profil bilgilerini görüntüle</span></Link></article>)}</div>
