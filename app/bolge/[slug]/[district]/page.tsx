@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!result) return { title: "İlçe sayfası bulunamadı", robots: { index: false, follow: false } };
   const title = `${result.city} ${result.district} Profil ve İlan Rehberi`;
   const description = `${result.city} ${result.district} bölgesinde yayınlanmış ${result.items.length} ilanı inceleyin. Profil açıklamalarını ve güncel bilgileri ilan sayfalarında kontrol edin.`;
-  return { title, description, alternates: { canonical: `${siteUrl}/bolge/${slug}/${district}` }, robots: { index: result.indexable, follow: true }, openGraph: { type: "website", title, description, url: `${siteUrl}/bolge/${slug}/${district}` } };
+  return { title, description, alternates: { canonical: `${siteUrl}/bolge/${slug}/${district}` }, robots: { index: result.indexable, follow: true }, openGraph: { siteName: "Antalya Vitrin", type: "website", title, description, url: `${siteUrl}/bolge/${slug}/${district}` } };
 }
 
 export default async function DistrictPage({ params }: Props) {
