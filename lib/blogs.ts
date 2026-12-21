@@ -54,7 +54,7 @@ export async function getPublishedBlogs(): Promise<BlogPost[]> {
   const promise = (async () => {
     const sql = sqlClient();
     const rows = await sql`SELECT id,slug,title,excerpt,''::text AS content,''::text AS seo_title,''::text AS seo_description,'[]'::jsonb AS keywords,cover_image,status,created_at,updated_at
-      FROM blog_posts WHERE status='published' ORDER BY created_at DESC LIMIT 8`;
+      FROM blog_posts WHERE status='published' ORDER BY created_at DESC`;
     return rows.map((row: any) => ({
       ...row,
       id: Number(row.id),
