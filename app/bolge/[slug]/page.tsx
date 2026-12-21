@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!result) return { title: "Konum sayfası bulunamadı", robots: { index: false, follow: false } };
   const title = `${result.city} Profil ve İlan Rehberi`;
   const description = `${result.city} genelinde yayınlanmış ${result.items.length} ilanı ve aktif ilçe sayfalarını inceleyin. Bölge bilgilerini ve ilan açıklamalarını doğrudan ilgili ilan sayfalarında kontrol edin.`;
-  return { title, description, alternates: { canonical: `${siteUrl}/bolge/${slug}` }, robots: { index: result.indexable, follow: true }, openGraph: { type: "website", title, description, url: `${siteUrl}/bolge/${slug}` } };
+  return { title, description, alternates: { canonical: `${siteUrl}/bolge/${slug}` }, robots: { index: result.indexable, follow: true }, openGraph: { siteName: "Antalya Vitrin", type: "website", title, description, url: `${siteUrl}/bolge/${slug}` } };
 }
 
 export default async function CityPage({ params }: Props) {
