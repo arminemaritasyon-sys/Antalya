@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPublicListing, getRelatedListings, getWhatsAppClickCount } from "@/lib/listings";
-import WhatsAppContact from "./WhatsAppContact";
+import WhatsAppContact, { WhatsAppClickCount } from "./WhatsAppContact";
 import { ArrowLeft, MapPin, ShieldCheck, UserRound } from "lucide-react";
 import ListingGallery from "./ListingGallery";
 import { getIndexedLocationPaths, locationSlug } from "@/lib/locations";
@@ -115,7 +115,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
 
           <section className="profile-heading">
             <div className="profile-heading-main">
-              <div className="profile-location"><MapPin size={17} /> {city.toLocaleUpperCase("tr-TR")} / {area.toLocaleUpperCase("tr-TR")}</div>
+              <div className="profile-location"><span className="profile-location-label"><MapPin size={17} /> {city.toLocaleUpperCase("tr-TR")} / {area.toLocaleUpperCase("tr-TR")}</span><WhatsAppClickCount initialCount={whatsappClickCount} /></div>
               <h1>{item.name}</h1>
               <p><MapPin size={17} /> {area}, {city} <span>•</span> <UserRound size={17} /> {item.age} yaş</p>
             </div>
