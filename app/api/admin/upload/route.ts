@@ -25,8 +25,8 @@ export async function POST(req: Request) {
     if (files.length > 15) return NextResponse.json({ error: "Detay galerisine tek seferde en fazla 15 görsel yüklenebilir." }, { status: 400 });
 
     const { env } = getCloudflareContext();
-    const bucket = (env as unknown as { IMAGES?: ImageBucket }).IMAGES;
-    if (!bucket) return NextResponse.json({ error: "Cloudflare R2 IMAGES bağlantısı bulunamadı. Worker ayarlarında IMAGES adlı R2 bucket binding gerekli." }, { status: 503 });
+    const bucket = (env as unknown as { LISTING_IMAGES?: ImageBucket }).LISTING_IMAGES;
+    if (!bucket) return NextResponse.json({ error: "Cloudflare R2 LISTING_IMAGES bağlantısı bulunamadı. Worker ayarlarında LISTING_LISTING_IMAGES adlı R2 bucket binding gerekli." }, { status: 503 });
 
     const uploadOne = async (file: File) => {
       const ext = extension(file.type);
