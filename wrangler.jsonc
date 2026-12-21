@@ -3,7 +3,9 @@
   "name": "antalya",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-19",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
   "upload_source_maps": true,
   "assets": {
     "directory": ".open-next/assets",
@@ -11,5 +13,11 @@
   },
   "observability": {
     "enabled": true
-  }
+  },
+  "r2_buckets": [
+    {
+      "binding": "LISTING_IMAGES",
+      "bucket_name": "antalya-listing-images"
+    }
+  ]
 }
