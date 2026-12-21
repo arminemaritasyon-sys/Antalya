@@ -38,12 +38,12 @@ function toListing(row:any):Listing{
 }
 const columns = "slug,name,area,city,district,age,description,images,cover_image,contact_phone,height,weight,availability,listing_type,seo_title,seo_description,seo_intro";
 export async function getPublicListings():Promise<Listing[]>{
- const sql=await ensureTable();
+ const sql=sqlClient();
  const rows=await sql`SELECT slug,name,area,city,district,age,description,images,cover_image,contact_phone,height,weight,availability,listing_type,seo_title,seo_description,seo_intro FROM listings WHERE published=TRUE ORDER BY created_at DESC`;
  return rows.map(toListing);
 }
 export async function getPublicListing(slug:string):Promise<Listing|null>{
- const sql=await ensureTable();
+ const sql=sqlClient();
  const rows=await sql`SELECT slug,name,area,city,district,age,description,images,cover_image,contact_phone,height,weight,availability,listing_type,seo_title,seo_description,seo_intro FROM listings WHERE published=TRUE AND slug=${slug} LIMIT 1`;
  return rows.length?toListing(rows[0]):null;
 }
