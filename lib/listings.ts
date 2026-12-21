@@ -86,16 +86,26 @@ export async function getRelatedListings(slug:string):Promise<Listing[]>{
 }
 
 /** Aggregate WhatsApp CTA clicks per public listing. No phone number or message is stored. */
-async function ensureContactEventsTable() {
- const sql = sqlClient();
- await sql`CREATE TABLE IF NOT EXISTS listing_contact_events (
-  id BIGSERIAL PRIMARY KEY,
-  listing_slug TEXT NOT NULL,
-  event_type TEXT NOT NULL CHECK (event_type IN ('whatsapp_click')),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
- )`;
- await sql`CREATE INDEX IF NOT EXISTS listing_contact_events_slug_created_idx ON listing_contact_events (listing_slug, created_at DESC)`;
- return sql;
+let contactEventsTablePromise: Promise<ReturnType<typeof sqlClient>> | undefined;
+
+function ensureContactEventsTable(): Promise<ReturnType<typeof sqlClient>> {
+ if (!contactEventsTablePromise) {
+  const sql = sqlClient();
+  contactEventsTablePromise = (async () => {
+   await sql`CREATE TABLE IF NOT EXISTS listing_contact_events (
+    id BIGSERIAL PRIMARY KEY,
+    listing_slug TEXT NOT NULL,
+    event_type TEXT NOT NULL CHECK (event_type IN ('whatsapp_click')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+   )`;
+   await sql`CREATE INDEX IF NOT EXISTS listing_contact_events_slug_created_idx ON listing_contact_events (listing_slug, created_at DESC)`;
+   return sql;
+  })().catch((error) => {
+   contactEventsTablePromise = undefined;
+   throw error;
+  });
+ }
+ return contactEventsTablePromise;
 }
 
 export async function recordWhatsAppClick(slug: string): Promise<void> {
