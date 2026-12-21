@@ -1,4 +1,3 @@
-import { neon } from "@neondatabase/serverless";
 import type { Listing } from "@/app/data";
 
 function clean(value: string) {
@@ -9,17 +8,8 @@ export async function getOrCreateListingSeoIntro(item: Listing): Promise<string>
   const cached = item.seoIntro?.trim() || "";
   if (cached.length >= 250) return cached;
 
-  // Never call a slow external text-generation service during a visitor's page request.
-  // Use a deterministic local fallback and persist it best-effort.
+  // Build the fallback locally; do not perform a database write during page rendering.
   const generated = fallbackIntro(item);
-  if (process.env.DATABASE_URL) {
-    try {
-      const sql = neon(process.env.DATABASE_URL);
-      await sql`UPDATE listings SET seo_intro=${generated} WHERE slug=${item.slug} AND (seo_intro IS NULL OR seo_intro='')`;
-    } catch (error) {
-      console.warn("[listing-seo] SEO intro cache write failed:", error instanceof Error ? error.message : "unknown");
-    }
-  }
   return generated;
 }
 
