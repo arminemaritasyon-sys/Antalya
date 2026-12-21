@@ -4,7 +4,7 @@ import { default as handler } from "./.open-next/worker.js";
 export default {
   fetch: handler.fetch,
 
-  async scheduled(controller: ScheduledController, env: { CRON_SECRET: string }, ctx: ExecutionContext) {
+  async scheduled(controller: any, env: any, ctx: any) {
     const path = controller.cron === "* * * * *"
       ? "/api/cron/blog-automation"
       : "/api/cron/seo-audit";
@@ -16,4 +16,4 @@ export default {
 
     ctx.waitUntil(handler.fetch(request, env, ctx));
   }
-} satisfies ExportedHandler<{ CRON_SECRET: string }>;
+};
