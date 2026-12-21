@@ -45,18 +45,29 @@ export async function ensureBlogTable() {
   return sql;
 }
 
+let publishedBlogsCache: { expiresAt: number; promise: Promise<BlogPost[]> } | undefined;
+
 export async function getPublishedBlogs(): Promise<BlogPost[]> {
-  // Public reads must not run schema migrations or table writes on every homepage visit.
-  const sql = sqlClient();
-  const rows = await sql`SELECT id,slug,title,excerpt,content,seo_title,seo_description,keywords,cover_image,status,created_at,updated_at
-    FROM blog_posts WHERE status='published' ORDER BY created_at DESC LIMIT 30`;
-  return rows.map((row: any) => ({
-    ...row,
-    id: Number(row.id),
-    keywords: Array.isArray(row.keywords) ? row.keywords : [],
-    cover_image: String(row.cover_image || ""),
-    status: row.status === "published" ? "published" : "draft"
-  }));
+  // Homepage needs only preview fields. Avoid transferring full article bodies.
+  const now = Date.now();
+  if (publishedBlogsCache && publishedBlogsCache.expiresAt > now) return publishedBlogsCache.promise;
+  const promise = (async () => {
+    const sql = sqlClient();
+    const rows = await sql`SELECT id,slug,title,excerpt,''::text AS content,''::text AS seo_title,''::text AS seo_description,'[]'::jsonb AS keywords,cover_image,status,created_at,updated_at
+      FROM blog_posts WHERE status='published' ORDER BY created_at DESC LIMIT 8`;
+    return rows.map((row: any) => ({
+      ...row,
+      id: Number(row.id),
+      keywords: [],
+      cover_image: String(row.cover_image || ""),
+      status: "published" as const
+    }));
+  })().catch((error) => {
+    if (publishedBlogsCache?.promise === promise) publishedBlogsCache = undefined;
+    throw error;
+  });
+  publishedBlogsCache = { expiresAt: now + 60_000, promise };
+  return promise;
 }
 
 export async function getPublishedBlog(slug: string): Promise<BlogPost | null> {
