@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getPublicListing, getPublicListings } from "@/lib/listings";
+import { getPublicListing, getRelatedListings } from "@/lib/listings";
 import { ArrowLeft, MapPin, ShieldCheck, UserRound } from "lucide-react";
 import ListingGallery from "./ListingGallery";
 import { getIndexedLocationPaths, locationSlug } from "@/lib/locations";
@@ -40,7 +40,7 @@ function jsonLd(data: unknown) {
 
 export default async function ProfilePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const [item, allListings] = await Promise.all([getPublicListing(slug), getPublicListings()]);
+  const [item, related] = await Promise.all([getPublicListing(slug), getRelatedListings(slug)]);
   if (!item) notFound();
 
   const city = item.city || "Antalya";
@@ -48,14 +48,13 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
   const cleanDescription = (item.description || "").replace(/[^\p{L}\p{N}\s.,!?-]/gu, " ").replace(/\s+/g, " ").trim();
   const profileDescription = cleanDescription.length >= 35 ? cleanDescription : "";
   const seoText = await getOrCreateListingSeoIntro(item);
-  const related = allListings.filter((entry) => entry.slug !== item.slug && (entry.city || "Antalya") === city && (entry.district || entry.area).toLocaleLowerCase("tr-TR") === area.toLocaleLowerCase("tr-TR")).concat(allListings.filter((entry) => entry.slug !== item.slug && (entry.city || "Antalya") === city && (entry.district || entry.area).toLocaleLowerCase("tr-TR") !== area.toLocaleLowerCase("tr-TR"))).slice(0, 4);
   const digits = (item.contactPhone || "").replace(/\D/g, "");
   const whatsappNumber = digits.startsWith("90") ? digits : digits.startsWith("0") ? "9" + digits : digits.length === 10 ? "90" + digits : digits;
   const whatsappMessage = encodeURIComponent("Merhaba Antalya vitrin sitesinden yazıyorum bilgi alabilir miyim");
   const whatsappUrl = whatsappNumber.length >= 12 ? `https://wa.me/${whatsappNumber}?text=${whatsappMessage}` : `https://wa.me/?text=${whatsappMessage}`;
 
   const canonical = `${siteUrl}/${encodeURIComponent(item.slug)}`;
-  const locationPaths = getIndexedLocationPaths(allListings);
+  const locationPaths = getIndexedLocationPaths([item, ...related]);
   const cityPath = "/bolge/" + locationSlug(city);
   const districtPath = cityPath + "/" + locationSlug(area);
   const hasCityPage = locationPaths.has(cityPath);
