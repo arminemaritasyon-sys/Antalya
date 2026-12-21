@@ -921,3 +921,10 @@ body,.portal{max-width:100%;overflow-x:clip}
 @media(prefers-reduced-motion:reduce) { .royal-banner strong { animation:none!important; } }
 
 .profile-sticky-contact .profile-contact-count{display:block;text-align:center;padding-top:5px;font-size:11px;line-height:1.2;color:#656565;font-weight:600}
+
+
+/* WhatsApp click count sits at the right of the listing location. */
+.detail-rework .profile-location{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;width:100%}
+.detail-rework .profile-location-label{display:inline-flex;align-items:center;gap:7px;min-width:0}
+.detail-rework .profile-location .profile-contact-count{display:inline-flex;align-items:center;justify-content:flex-end;padding:0;margin-left:auto;text-align:right;white-space:nowrap;color:#687078;font-size:12px;font-weight:700;letter-spacing:0}
+@media(max-width:480px){.detail-rework .profile-location{gap:8px}.detail-rework .profile-location .profile-contact-count{font-size:10px}}
