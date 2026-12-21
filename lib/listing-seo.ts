@@ -2,7 +2,7 @@ import { neon } from "@neondatabase/serverless";
 import type { Listing } from "@/app/data";
 
 function clean(value: string) {
-  return value.replace(/<[^>]*>/g, " ").replace(/[\\u0000-\\u001f]/g, " ").replace(/\\s+/g, " ").trim().slice(0, 900);
+  return value.replace(/<[^>]*>/g, " ").replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 900);
 }
 
 export async function getOrCreateListingSeoIntro(item: Listing): Promise<string> {
@@ -35,5 +35,5 @@ function fallbackIntro(item: Listing): string {
     `Merhaba, ben ${name}; ${district} Escort aramalarında yolun buraya düştüyse hoş geldin.${age} Bir tanışmayı özel kılanın yalnızca ilk bakış değil, sohbetin enerjisi ve karşılıklı çekim olduğuna inanıyorum. ${city} Escort profilimde kendimi doğal bir dille tanıtıyor, iletişimde açıklığa ve karşılıklı saygıya önem veriyorum. ${description}`
   ];
   const index = Array.from(item.slug).reduce((sum, char) => sum + char.charCodeAt(0), 0) % variants.length;
-  return variants[index].replace(/\\s+/g, " ").trim().slice(0, 1400);
+  return variants[index].replace(/\s+/g, " ").trim().slice(0, 1400);
 }
