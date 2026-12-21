@@ -21,6 +21,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: { canonical: "/blog/" + post.slug },
     openGraph: {
       type: "article",
+      siteName: "Antalya Vitrin",
+      url: "https://www.antalyaescort.cloud/blog/" + post.slug,
       title: post.seo_title || post.title,
       description: post.seo_description || post.excerpt,
       images: post.cover_image ? [{ url: post.cover_image, alt: post.title }] : []
