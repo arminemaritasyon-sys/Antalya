@@ -23,8 +23,8 @@ export async function POST() {
   try {
     if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL eksik.");
     const { env } = getCloudflareContext();
-    const bucket = (env as unknown as { IMAGES?: ImageBucket }).IMAGES;
-    if (!bucket) throw new Error("Cloudflare Worker üzerinde IMAGES adlı R2 bucket bağlantısı bulunamadı.");
+    const bucket = (env as unknown as { LISTING_IMAGES?: ImageBucket }).LISTING_IMAGES;
+    if (!bucket) throw new Error("Cloudflare Worker üzerinde LISTING_LISTING_IMAGES adlı R2 bucket bağlantısı bulunamadı.");
     const sql = neon(process.env.DATABASE_URL);
     const rows = await sql`SELECT slug, images, cover_image FROM listings WHERE cover_image LIKE 'https://%' OR images::text LIKE '%vercel-storage.com%' ORDER BY created_at ASC LIMIT 2`;
     if (!rows.length) return NextResponse.json({ ok: true, migrated: 0, remaining: false, message: "Eski Vercel fotoğraf adresi kalmadı." });
