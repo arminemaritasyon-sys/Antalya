@@ -7,7 +7,22 @@ export const dynamic = "force-dynamic";
 const siteUrl = "https://www.antalyaescort.cloud";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [listings, blogs] = await Promise.all([getPublicListings(), getPublishedBlogs()]);
+  // A temporary database outage should not turn the sitemap into an HTTP 500.
+  // Keep the root URL valid and include whichever content source is available.
+  const [listingsResult, blogsResult] = await Promise.allSettled([
+    getPublicListings(),
+    getPublishedBlogs()
+  ]);
+  const listings = listingsResult.status === "fulfilled" ? listingsResult.value : [];
+  const blogs = blogsResult.status === "fulfilled" ? blogsResult.value : [];
+
+  if (listingsResult.status === "rejected") {
+    console.error("Sitemap listing query failed:", listingsResult.reason);
+  }
+  if (blogsResult.status === "rejected") {
+    console.error("Sitemap blog query failed:", blogsResult.reason);
+  }
+
   const cities = new Map<string, { name: string; count: number }>();
   const districts = new Map<string, { city: string; district: string; count: number }>();
 
@@ -30,8 +45,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: siteUrl, changeFrequency: "daily", priority: 1 },
     ...(blogs.length ? [{ url: `${siteUrl}/blog`, changeFrequency: "weekly" as const, priority: 0.8 }] : []),
     ...blogs.map(post => ({ url: `${siteUrl}/blog/${encodeURIComponent(post.slug)}`, changeFrequency: "monthly" as const, priority: 0.6 })),
-    ...Array.from(cities.entries()).filter(([,row]) => row.count >= MIN_LISTINGS_FOR_LOCATION_INDEX).map(([slug]) => ({ url: `${siteUrl}/bolge/${slug}`, changeFrequency: "weekly" as const, priority: 0.7 })),
-    ...Array.from(districts.entries()).filter(([,row]) => row.count >= MIN_LISTINGS_FOR_LOCATION_INDEX).map(([path]) => ({ url: `${siteUrl}/bolge/${path}`, changeFrequency: "weekly" as const, priority: 0.65 })),
+    ...Array.from(cities.entries()).filter(([, row]) => row.count >= MIN_LISTINGS_FOR_LOCATION_INDEX).map(([slug]) => ({ url: `${siteUrl}/bolge/${slug}`, changeFrequency: "weekly" as const, priority: 0.7 })),
+    ...Array.from(districts.entries()).filter(([, row]) => row.count >= MIN_LISTINGS_FOR_LOCATION_INDEX).map(([path]) => ({ url: `${siteUrl}/bolge/${path}`, changeFrequency: "weekly" as const, priority: 0.65 })),
     ...listings.map(item => ({ url: `${siteUrl}/${encodeURIComponent(item.slug)}`, changeFrequency: "weekly" as const, priority: 0.7 }))
   ];
 }
