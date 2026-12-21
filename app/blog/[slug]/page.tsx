@@ -114,7 +114,7 @@ export default async function BlogDetail({ params }: Props) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
-      <HomeClient listings={listings}>
+      <HomeClient listings={listings} showHomeSeo={false}>
         <section className="blog-detail-page">
           <article className="blog-detail-article">
             <h1 className="blog-detail-title">{post.title}</h1>
