@@ -46,9 +46,10 @@ export async function ensureBlogTable() {
 }
 
 export async function getPublishedBlogs(): Promise<BlogPost[]> {
-  const sql = await ensureBlogTable();
+  // Public reads must not run schema migrations or table writes on every homepage visit.
+  const sql = sqlClient();
   const rows = await sql`SELECT id,slug,title,excerpt,content,seo_title,seo_description,keywords,cover_image,status,created_at,updated_at
-    FROM blog_posts WHERE status='published' ORDER BY created_at DESC`;
+    FROM blog_posts WHERE status='published' ORDER BY created_at DESC LIMIT 30`;
   return rows.map((row: any) => ({
     ...row,
     id: Number(row.id),
