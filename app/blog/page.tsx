@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   title: "Antalya Rehberi ve Blog Yazıları",
   description: "Antalya hakkında yayınlanan rehber yazıları, bilgilendirici içerikler ve güncel makaleler.",
   alternates: { canonical: "/blog" },
-  openGraph: { type: "website", title: "Antalya Rehberi ve Blog Yazıları", description: "Antalya hakkında yayınlanan rehber yazıları ve bilgilendirici içerikler." }
+  openGraph: { siteName: "Antalya Vitrin", type: "website", url: "https://www.antalyaescort.cloud/blog", title: "Antalya Rehberi ve Blog Yazıları", description: "Antalya hakkında yayınlanan rehber yazıları ve bilgilendirici içerikler." }
 };
 
 export default async function BlogIndexPage() {
