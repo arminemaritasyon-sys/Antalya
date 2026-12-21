@@ -19,5 +19,10 @@
       "binding": "LISTING_IMAGES",
       "bucket_name": "antalya-listing-images"
     }
-  ]
+  ],
+  "images": {
+    "url_transformations": {
+      "enabled": true
+    }
+  }
 }
