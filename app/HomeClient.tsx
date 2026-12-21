@@ -15,7 +15,7 @@ function optimizedImageUrl(src: string, width: number, quality: number) {
   if (!path.startsWith("/api/media/")) return src;
   return `/cdn-cgi/image/width=${width},quality=${quality},format=auto,fit=cover${path}`;
 }
-export default function HomeClient({ listings, blogs = [], children }: { listings: Listing[]; blogs?: HomeBlog[]; children?: React.ReactNode }) {
+export default function HomeClient({ listings, blogs = [], children, showHomeSeo = true }: { listings: Listing[]; blogs?: HomeBlog[]; children?: React.ReactNode; showHomeSeo?: boolean }) {
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -70,11 +70,14 @@ export default function HomeClient({ listings, blogs = [], children }: { listing
       </article>)}
       {filtered.length===0 && <p className="no-results">Bu aramayla eşleşen ilan bulunamadı.</p>}
     </section>
+    {showHomeSeo && (
     <section className="home-seo-intro" aria-labelledby="home-title">
       <h1 id="home-title">Antalya Yetişkin Profil ve İlan Rehberi</h1>
       <p>Antalya Vitrin, Antalya genelinde yayınlanan yetişkin profil ve ilan bilgilerini tek bir yerde incelemeyi sağlayan bir rehberdir. Sayfalarda yer alan bölge, yaş ve açıklama bilgileri ilan sahiplerinin sağladığı kayıtlara dayanır. Bir profili değerlendirmeden önce bilgilerin güncelliğini ve doğruluğunu doğrudan ilan sahibiyle teyit edin.</p>
       <p>Platform yalnızca 18 yaşını doldurmuş kişiler içindir. Yalnızca yetişkinlerin kendi özgür iradeleriyle sağladığı, yasal ve doğrulanabilir içerikler yayınlanır. Rıza dışı, yanıltıcı, üçüncü kişilere ait veya yaşı doğrulanamayan içerikler kabul edilmez.</p>
     </section>
+    )}
+
     {areas.length > 0 && <nav className="area-directory" id="bolgeler" aria-label="Antalya bölge kategorileri">
       <h2>Antalya bölge kategorileri</h2>
       <p>Yayınlanmış ilan bulunan bölgeleri seçerek ilgili kayıtları görüntüleyin.</p>
