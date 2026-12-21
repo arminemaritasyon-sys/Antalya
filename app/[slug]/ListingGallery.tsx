@@ -13,9 +13,9 @@ export default function ListingGallery({images,name,area,initials}:{images:strin
  const next=()=>setActive(v=>(v+1)%count);
  return <section className="listing-gallery" aria-label={name+" fotoğraf galerisi"}>
   <div className="gallery-stage" onTouchStart={e=>{touchStart.current=e.touches[0]?.clientX??null;}} onTouchEnd={e=>onTouchEnd(e.changedTouches[0]?.clientX??0)}>
-   <Image unoptimized src={images[active]} alt={name+" Antalya "+area+" profil fotoğrafı "+(active+1)} width={1200} height={1500} sizes="100vw" priority quality={60} style={{width:"100%",height:"100%",objectFit:"cover"}} />
+   <Image src={images[active]} alt={name+" Antalya "+area+" profil fotoğrafı "+(active+1)} width={1200} height={1500} sizes="100vw" priority quality={60} style={{width:"100%",height:"100%",objectFit:"cover"}} />
    {count>1&&<><button type="button" className="gallery-arrow gallery-prev" onClick={previous} aria-label="Önceki görsel"><ChevronLeft/></button><button type="button" className="gallery-arrow gallery-next" onClick={next} aria-label="Sonraki görsel"><ChevronRight/></button><span className="gallery-count">{active+1} / {count}</span></>}
   </div>
-  {count>1&&<div className="gallery-thumbs">{images.map((src,i)=><button type="button" key={src+i} onClick={()=>setActive(i)} className={i===active?"active":""} aria-label={(i+1)+". görseli göster"} aria-current={i===active?"true":undefined}><Image unoptimized src={src} alt={name+" Antalya "+area+" fotoğrafı "+(i+1)} width={120} height={150} sizes="90px" quality={35} loading="lazy" style={{width:"100%",height:"100%",objectFit:"cover"}}/></button>)}</div>}
+  {count>1&&<div className="gallery-thumbs">{images.map((src,i)=><button type="button" key={src+i} onClick={()=>setActive(i)} className={i===active?"active":""} aria-label={(i+1)+". görseli göster"} aria-current={i===active?"true":undefined}><Image src={src} alt={name+" Antalya "+area+" fotoğrafı "+(i+1)} width={120} height={150} sizes="90px" quality={35} loading="lazy" style={{width:"100%",height:"100%",objectFit:"cover"}}/></button>)}</div>}
  </section>;
 }
