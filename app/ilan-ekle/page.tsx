@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { upload } from "@vercel/blob/client";
 import { ArrowLeft, ImagePlus, X } from "lucide-react";
 import { TURKEY_CITIES } from "@/lib/locations";
 
@@ -22,11 +21,12 @@ export default function IlanEklePage(){
    const fields=formElement.querySelectorAll<HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement>("input[name],textarea[name],select[name]");
    const values:Record<string,string>={};
    fields.forEach(field=>{if(field.name&&field.type!=="file")values[field.name]=field.value;});
-   const uploaded=await Promise.all(files.map((file,index)=>upload(
-    "listings/"+Date.now()+"-"+index+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_"),
-    file,{access:"public",handleUploadUrl:"/api/listing-upload",contentType:file.type}
-   )));
-   const response=await fetch("/api/public-listings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...values,images:uploaded.map(item=>item.url)})});
+   const uploadForm=new FormData();
+   files.forEach(file=>uploadForm.append("files",file));
+   const uploadResponse=await fetch("/api/public-image-upload",{method:"POST",body:uploadForm});
+   const uploadData=await uploadResponse.json() as {urls?:string[];error?:string};
+   if(!uploadResponse.ok||!uploadData.urls)throw new Error(uploadData.error||"Fotoğraflar yüklenemedi.");
+   const response=await fetch("/api/public-listings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...values,images:uploadData.urls})});
    const raw=await response.text();
    let data:{error?:string;slug?:string};
    try{data=JSON.parse(raw) as {error?:string;slug?:string};}
