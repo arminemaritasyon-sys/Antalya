@@ -36,6 +36,29 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </Script>
       </head>
       <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify([
+              {
+                "@context": "https://schema.org",
+                "@type": "Organization",
+                "@id": `${siteUrl}/#organization`,
+                name: "Antalya Vitrin",
+                url: siteUrl
+              },
+              {
+                "@context": "https://schema.org",
+                "@type": "WebSite",
+                "@id": `${siteUrl}/#website`,
+                name: "Antalya Vitrin",
+                url: siteUrl,
+                inLanguage: "tr-TR",
+                publisher: { "@id": `${siteUrl}/#organization` }
+              }
+            ]).replace(/</g, "\\u003c")
+          }}
+        />
         <noscript>
           <iframe
             src="https://www.googletagmanager.com/ns.html?id=GTM-T969XBZS"
