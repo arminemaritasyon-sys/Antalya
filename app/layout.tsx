@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   icons: { icon: [{ url: "/favicon.ico", sizes: "any" }, { url: "/favicon-192.png", type: "image/png", sizes: "192x192" }], shortcut: "/favicon.ico", apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }] },
   title: { default: "Antalya Escort Bayan | Antalya Profil ve İlan Vitrini", template: "%s | Antalya" },
-  description: "Antalya Lara, Konyaaltı ve Muratpaşa bölgelerindeki yetişkin profil ilanlarını keşfedin. Profil ve ilan bilgileri yayın öncesinde doğrulanır.",
+  description: "Antalya genelinde yayınlanan yetişkin profil ve ilan bilgilerini, fotoğrafları ve bölge kayıtlarını inceleyin. Bilgilerin güncelliğini doğrudan ilan sahibiyle teyit edin.",
   alternates: { canonical: "/" },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
   openGraph: { siteName: "Antalya Vitrin", title: "Antalya Escort Bayan | Profil Vitrini", description: "Antalya profil ve ilan vitrini.", type: "website", locale: "tr_TR", url: siteUrl },
