@@ -919,3 +919,5 @@ body,.portal{max-width:100%;overflow-x:clip}
 .royal-banner strong { font-size:clamp(17px,3.8vw,38px)!important; animation:royal-cta-safe-pulse 1.6s ease-in-out infinite!important; transform-origin:center; will-change:transform; }
 .notice { color:#595959; }
 @media(prefers-reduced-motion:reduce) { .royal-banner strong { animation:none!important; } }
+
+.profile-sticky-contact .profile-contact-count{display:block;text-align:center;padding-top:5px;font-size:11px;line-height:1.2;color:#656565;font-weight:600}
