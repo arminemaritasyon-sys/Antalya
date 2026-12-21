@@ -1,6 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+export function WhatsAppClickCount({ initialCount }: { initialCount: number }) {
+  const [count, setCount] = useState(initialCount);
+
+  useEffect(() => {
+    const update = () => setCount(value => value + 1);
+    window.addEventListener("whatsapp-contact-click", update);
+    return () => window.removeEventListener("whatsapp-contact-click", update);
+  }, []);
+
+  return <span className="profile-contact-count" aria-live="polite">{count.toLocaleString("tr-TR")} WhatsApp tıklaması</span>;
+}
 
 type Props = {
   slug: string;
@@ -9,10 +21,10 @@ type Props = {
 };
 
 export default function WhatsAppContact({ slug, href, clickCount }: Props) {
-  const [count, setCount] = useState(clickCount);
+
 
   function trackClick() {
-    setCount(value => value + 1);
+    window.dispatchEvent(new Event("whatsapp-contact-click"));
     try {
       void fetch("/api/listing-contact", {
         method: "POST",
@@ -34,9 +46,6 @@ export default function WhatsAppContact({ slug, href, clickCount }: Props) {
         </svg>
         WhatsApp'tan Yaz
       </a>
-      <span className="profile-contact-count" aria-live="polite">
-        {count.toLocaleString("tr-TR")} WhatsApp tıklaması
-      </span>
     </div>
   );
 }
