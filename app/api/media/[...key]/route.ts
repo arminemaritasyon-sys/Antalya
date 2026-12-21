@@ -13,7 +13,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ key
 
   try {
     const { env } = getCloudflareContext();
-    const bucket = (env as unknown as { IMAGES?: ImageBucket }).IMAGES;
+    const bucket = (env as unknown as { LISTING_IMAGES?: ImageBucket }).LISTING_IMAGES;
     if (!bucket) return new Response("Image storage unavailable", { status: 503 });
     const object = await bucket.get(key);
     if (!object) return new Response("Not found", { status: 404 });
