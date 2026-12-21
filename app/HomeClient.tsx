@@ -7,6 +7,14 @@ import { getIndexedLocationPaths, locationSlug } from "@/lib/locations";
 import { Menu, Search, X, MapPin, ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
 
 type HomeBlog = { slug: string; title: string; excerpt: string; cover_image?: string };
+
+function optimizedImageUrl(src: string, width: number, quality: number) {
+  const path = src.startsWith("https://www.antalyaescort.cloud")
+    ? src.slice("https://www.antalyaescort.cloud".length)
+    : src;
+  if (!path.startsWith("/api/media/")) return src;
+  return `/cdn-cgi/image/width=${width},quality=${quality},format=auto,fit=cover${path}`;
+}
 export default function HomeClient({ listings, blogs = [], children }: { listings: Listing[]; blogs?: HomeBlog[]; children?: React.ReactNode }) {
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -47,7 +55,7 @@ export default function HomeClient({ listings, blogs = [], children }: { listing
         <Link href={"/"+item.slug} className="showcase-link" aria-label={item.name+" profilini görüntüle"}>
           <div className="showcase-card">
             <div className="showcase-gallery"><div className="showcase-track">
-              {(item.images?.length ? item.images : item.coverImage ? [item.coverImage] : []).slice(0,4).map((src,index) => <div className="showcase-slide" key={src+index}><Image src={src} alt={item.name+" fotoğraf "+(index+1)} width={480} height={600} sizes="(max-width: 600px) 25vw, 180px" priority={listings[0]?.slug===item.slug && index===0} loading={listings[0]?.slug===item.slug && index===0 ? "eager" : "lazy"} fetchPriority={listings[0]?.slug===item.slug && index===0 ? "high" : "auto"} quality={60}/></div>)}
+              {(item.images?.length ? item.images : item.coverImage ? [item.coverImage] : []).slice(0,4).map((src,index) => <div className="showcase-slide" key={src+index}><Image src={optimizedImageUrl(src, 480, 68)} alt={item.name+" fotoğraf "+(index+1)} width={480} height={600} sizes="(max-width: 600px) 25vw, 180px" priority={listings[0]?.slug===item.slug && index===0} loading={listings[0]?.slug===item.slug && index===0 ? "eager" : "lazy"} fetchPriority={listings[0]?.slug===item.slug && index===0 ? "high" : "auto"} quality={60}/></div>)}
               {(!item.images?.length && !item.coverImage) && <div className="showcase-empty">{item.initials}</div>}
             </div></div>
             <div className="showcase-info">
@@ -72,7 +80,7 @@ export default function HomeClient({ listings, blogs = [], children }: { listing
       <p>Yayınlanmış ilan bulunan bölgeleri seçerek ilgili kayıtları görüntüleyin.</p>
       <div className="area-directory-links">{areas.map(({ href, label }) => <Link key={href} href={href}><MapPin size={14}/>{label}</Link>)}</div>
     </nav>}
-    {blogs.length > 0 && <section className="home-blog-section" aria-label="Yayınlanan blog yazıları"><h2>Antalya Rehberi ve Blog Yazıları</h2><div className="home-blog-list">{visibleBlogs.map(blog => <article className="home-blog-item" key={blog.slug}><div className="home-blog-copy"><h3><Link href={"/blog/" + blog.slug}>{blog.title}</Link></h3><p>{(blog.excerpt || "Antalya ve çevresindeki yetişkinlere yönelik rehber, profil değerlendirme, gizlilik ve güvenli iletişim konularında bilgilendirici içerik.").slice(0, 230)}{(blog.excerpt || "").length > 230 ? "…" : ""}</p><Link className="home-blog-readmore" href={"/blog/" + blog.slug}>{blog.title} yazısını oku <ArrowRight size={15}/></Link></div>{blog.cover_image && <Link className="home-blog-image" href={"/blog/" + blog.slug} aria-label={blog.title}><Image src={blog.cover_image} alt={blog.title} width={420} height={320} sizes="(max-width: 600px) 42vw, 220px" loading="lazy" quality={65}/></Link>}</article>)}</div>{blogPageCount > 1 && <nav className="home-blog-pagination" aria-label="Blog sayfaları"><button type="button" disabled={blogPage===1} onClick={()=>setBlogPage(p=>Math.max(1,p-1))}><ChevronLeft size={16}/> Previous</button><span>Page {blogPage} of {blogPageCount}</span><button type="button" disabled={blogPage===blogPageCount} onClick={()=>setBlogPage(p=>Math.min(blogPageCount,p+1))}>Next <ChevronRight size={16}/></button></nav>}</section>}
+    {blogs.length > 0 && <section className="home-blog-section" aria-label="Yayınlanan blog yazıları"><h2>Antalya Rehberi ve Blog Yazıları</h2><div className="home-blog-list">{visibleBlogs.map(blog => <article className="home-blog-item" key={blog.slug}><div className="home-blog-copy"><h3><Link href={"/blog/" + blog.slug}>{blog.title}</Link></h3><p>{(blog.excerpt || "Antalya ve çevresindeki yetişkinlere yönelik rehber, profil değerlendirme, gizlilik ve güvenli iletişim konularında bilgilendirici içerik.").slice(0, 230)}{(blog.excerpt || "").length > 230 ? "…" : ""}</p><Link className="home-blog-readmore" href={"/blog/" + blog.slug}>{blog.title} yazısını oku <ArrowRight size={15}/></Link></div>{blog.cover_image && <Link className="home-blog-image" href={"/blog/" + blog.slug} aria-label={blog.title}><Image src={optimizedImageUrl(blog.cover_image, 420, 65)} alt={blog.title} width={420} height={320} sizes="(max-width: 600px) 42vw, 220px" loading="lazy" quality={65}/></Link>}</article>)}</div>{blogPageCount > 1 && <nav className="home-blog-pagination" aria-label="Blog sayfaları"><button type="button" disabled={blogPage===1} onClick={()=>setBlogPage(p=>Math.max(1,p-1))}><ChevronLeft size={16}/> Previous</button><span>Page {blogPage} of {blogPageCount}</span><button type="button" disabled={blogPage===blogPageCount} onClick={()=>setBlogPage(p=>Math.min(blogPageCount,p+1))}>Next <ChevronRight size={16}/></button></nav>}</section>}
     {children}
     <section className="notice" id="iletisim"><strong>İlan ve yayın bilgileri</strong><p>Yalnızca 18 yaşını doldurmuş kişilerin, kendi açık rızalarıyla sağladığı içerikler yayınlanabilir. Fotoğraf, iletişim ve profil bilgileri yayın öncesinde doğrulanmalıdır.</p><a href="mailto:iletisim@antalyaescort.cloud">İlan başvurusu için iletişim</a></section>
     <footer className="portal-footer"><strong>ANTALYA VİTRİN</strong><span>© 2026 · Tüm hakları saklıdır · 18+</span></footer>
