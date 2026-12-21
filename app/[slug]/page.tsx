@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getPublicListing, getRelatedListings } from "@/lib/listings";
+import { getPublicListing, getRelatedListings, getWhatsAppClickCount } from "@/lib/listings";
+import WhatsAppContact from "./WhatsAppContact";
 import { ArrowLeft, MapPin, ShieldCheck, UserRound } from "lucide-react";
 import ListingGallery from "./ListingGallery";
 import { getIndexedLocationPaths, locationSlug } from "@/lib/locations";
@@ -47,7 +48,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
   const area = item.district || item.area.replace(/^Antalya\s+/i, "").trim() || "Merkez";
   const cleanDescription = (item.description || "").replace(/[^\p{L}\p{N}\s.,!?-]/gu, " ").replace(/\s+/g, " ").trim();
   const profileDescription = cleanDescription.length >= 35 ? cleanDescription : "";
-  const seoText = await getOrCreateListingSeoIntro(item);
+  const [seoText, whatsappClickCount] = await Promise.all([getOrCreateListingSeoIntro(item), getWhatsAppClickCount(item.slug)]);
   const digits = (item.contactPhone || "").replace(/\D/g, "");
   const whatsappNumber = digits.startsWith("90") ? digits : digits.startsWith("0") ? "9" + digits : digits.length === 10 ? "90" + digits : digits;
   const whatsappMessage = encodeURIComponent("Merhaba Antalya vitrin sitesinden yazıyorum bilgi alabilir miyim");
@@ -148,7 +149,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
         <div className="detail-bottom-nav"><Link href="/"><ArrowLeft size={17} /> Tüm ilanlara dön</Link><span>18+ · Yalnızca yetişkinler</span></div>
       </div>
 
-      <div className="profile-sticky-contact"><a href={whatsappUrl} target="_blank" rel="noopener noreferrer"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.2 11.8a8.2 8.2 0 0 1-12.1 7.2L3 20l1.1-4.9A8.2 8.2 0 1 1 20.2 11.8Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/><path d="M8.3 7.7c.2-.4.4-.4.7-.4h.5c.2 0 .4.1.5.4l.8 1.8c.1.2.1.4-.1.6l-.6.7c-.2.2-.2.4 0 .7.6 1 1.4 1.8 2.5 2.3.2.1.4.1.6-.1l.8-.9c.2-.2.4-.2.7-.1l1.7.8c.3.1.4.3.4.5 0 .4-.2 1.2-.7 1.6-.5.5-1.2.7-2 .6-1.1-.1-2.5-.8-3.9-2-1.6-1.4-2.6-3.1-2.8-4.2-.2-1 .1-1.8.6-2.3Z" fill="currentColor"/></svg> WhatsApp'tan Yaz</a></div>
+      <WhatsAppContact slug={item.slug} href={whatsappUrl} clickCount={whatsappClickCount} />
       <footer className="detail-footer"><Link href="/" className="detail-footer-brand">ANTALYA VİTRİN</Link><span>© 2026 Antalya Vitrin. Tüm hakları saklıdır.</span><span>18+</span></footer>
     </main>
   );
