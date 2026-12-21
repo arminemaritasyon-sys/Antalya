@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 function jsonLd(data: unknown) {
-  return { __html: JSON.stringify(data).replace(/</g, "\u003c") };
+  return { __html: JSON.stringify(data).replace(/</g, "\\u003c") };
 }
 
 export default async function ProfilePage({ params }: { params: Promise<{ slug: string }> }) {
