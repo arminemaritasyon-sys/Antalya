@@ -24,7 +24,7 @@ export default async function BlogIndexPage() {
   };
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
-    <HomeClient listings={listings}>
+    <HomeClient listings={listings} showHomeSeo={false}>
       <section className="blog-index">
         <nav aria-label="Sayfa yolu"><Link href="/">Ana sayfa</Link> / <strong>Antalya Rehberi</strong></nav>
         <h1>Antalya Rehberi ve Blog Yazıları</h1>
