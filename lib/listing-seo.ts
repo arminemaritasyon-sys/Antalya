@@ -1,29 +1,28 @@
 import type { Listing } from "@/app/data";
 
 function clean(value: string) {
-  return value.replace(/<[^>]*>/g, " ").replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 900);
+  return value
+    .replace(/<[^>]*>/g, " ")
+    .replace(/[\u0000-\u001f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 900);
 }
 
+/**
+ * Prefer copy actually supplied for the profile. Do not invent a first-person
+ * persona or repeat location keywords just to lengthen the page.
+ */
 export async function getOrCreateListingSeoIntro(item: Listing): Promise<string> {
-  const cached = item.seoIntro?.trim() || "";
-  if (cached.length >= 250) return cached;
+  const savedIntro = clean(item.seoIntro || "");
+  if (savedIntro.length >= 80) return savedIntro;
 
-  // Build the fallback locally; do not perform a database write during page rendering.
-  const generated = fallbackIntro(item);
-  return generated;
-}
+  const description = clean(item.description || "");
+  if (description.length >= 40) return description;
 
-function fallbackIntro(item: Listing): string {
   const city = clean(item.city || "Antalya");
   const district = clean(item.district || item.area || "Merkez");
-  const name = clean(item.name);
-  const age = item.age ? ` ${item.age} yaşındayım.` : "";
-  const description = clean(item.description || "");
-  const variants = [
-    `Merhaba, ben ${name}. ${district} Escort arayışında profilime rastladıysan, Antalya'da sıcak bir merhaba ve keyifli bir sohbet için buradayım.${age} Kendimi aceleye gelmeyen, karşılıklı uyumun ve çekimin önemsendiği bir tanışmanın parçası olarak anlatmayı seviyorum. ${city} Escort aramalarında karşıma çıkanlarla önce sohbet ederek birbirimizi tanımak, beklentileri açıkça konuşmak isterim. ${description}`,
-    `Selam, ben ${name}. ${city} ${district} Escort profilimde beni biraz daha yakından tanıyabilirsin.${age} İlk izlenimin, güzel bir sohbetin başlangıcı olmasını isterim; benim için nezaket, karşılıklı ilgi ve uyum her şeyden önce gelir. Antalya Escort ararken aradığın şey samimi bir iletişimse, merhaba demekten çekinme. ${description}`,
-    `Merhaba, ben ${name}; ${district} Escort aramalarında yolun buraya düştüyse hoş geldin.${age} Bir tanışmayı özel kılanın yalnızca ilk bakış değil, sohbetin enerjisi ve karşılıklı çekim olduğuna inanıyorum. ${city} Escort profilimde kendimi doğal bir dille tanıtıyor, iletişimde açıklığa ve karşılıklı saygıya önem veriyorum. ${description}`
-  ];
-  const index = Array.from(item.slug).reduce((sum, char) => sum + char.charCodeAt(0), 0) % variants.length;
-  return variants[index].replace(/\s+/g, " ").trim().slice(0, 1400);
+  const name = clean(item.name || "Profil");
+
+  return `${name} adlı profil kaydı ${district}, ${city} konum bilgisiyle yayınlanmıştır. Bu sayfada ilan sahibinin sağladığı temel profil bilgileri ve görseller yer alır. Bilgilerin güncelliğini ve doğruluğunu doğrudan ilan sahibiyle teyit edin.`;
 }
