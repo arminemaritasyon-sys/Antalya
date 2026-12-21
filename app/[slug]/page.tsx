@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   const city = item.city || "Antalya";
   const area = item.district || item.area.replace(/^Antalya\s+/i, "").trim() || "Merkez";
-  const title = (item.seoTitle?.trim() || `${item.name} | ${city} ${area} Profil Bilgileri`).slice(0, 65);
+  const title = (item.seoTitle?.trim() || `${item.name} | ${city} ${area} Profil Bilgileri`).slice(0, 55);
   const fallbackDescription = `${city} ${area} escort ilanları arasında ${item.name} profilini keşfedin. Fotoğrafları ve profil sunumunu inceleyerek Antalya escort seçeneklerine göz atın.`;
   const plainDescription = (item.description || "").replace(/[^\p{L}\p{N}\s.,!?-]/gu, " ").replace(/\s+/g, " ").trim();
   const description = (item.seoDescription?.trim() || (plainDescription.length >= 35 ? plainDescription : fallbackDescription)).replace(/\s+/g, " ").slice(0, 160);
