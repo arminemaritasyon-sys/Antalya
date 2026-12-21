@@ -26,7 +26,7 @@ export async function POST() {
     const bucket = (env as unknown as { LISTING_IMAGES?: ImageBucket }).LISTING_IMAGES;
     if (!bucket) throw new Error("Cloudflare Worker üzerinde LISTING_LISTING_IMAGES adlı R2 bucket bağlantısı bulunamadı.");
     const sql = neon(process.env.DATABASE_URL);
-    const rows = await sql`SELECT slug, images, cover_image FROM listings WHERE cover_image LIKE 'https://%' OR images::text LIKE '%vercel-storage.com%' ORDER BY created_at ASC LIMIT 2`;
+    const rows = await sql`SELECT slug, images, cover_image FROM listings WHERE cover_image LIKE '%vercel-storage.com%' OR images::text LIKE '%vercel-storage.com%' ORDER BY created_at ASC LIMIT 2`;
     if (!rows.length) return NextResponse.json({ ok: true, migrated: 0, remaining: false, message: "Eski Vercel fotoğraf adresi kalmadı." });
 
     let migrated = 0;
@@ -60,7 +60,7 @@ export async function POST() {
         await sql`UPDATE listings SET images=${JSON.stringify(newImages)}::jsonb, cover_image=${newCover} WHERE slug=${row.slug}`;
       }
     }
-    const remainingRows = await sql`SELECT COUNT(*)::int AS count FROM listings WHERE cover_image LIKE 'https://%' OR images::text LIKE '%vercel-storage.com%'`;
+    const remainingRows = await sql`SELECT COUNT(*)::int AS count FROM listings WHERE cover_image LIKE '%vercel-storage.com%' OR images::text LIKE '%vercel-storage.com%'`;
     return NextResponse.json({ ok: true, migrated, remaining: Number(remainingRows[0]?.count || 0) > 0, remainingListings: Number(remainingRows[0]?.count || 0), failures });
   } catch (error) {
     console.error("Legacy image migration failed:", error);
