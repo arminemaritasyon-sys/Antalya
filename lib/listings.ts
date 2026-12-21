@@ -84,3 +84,30 @@ export async function getRelatedListings(slug:string):Promise<Listing[]>{
   return rows.map(toListing);
  });
 }
+
+/** Aggregate WhatsApp CTA clicks per public listing. No phone number or message is stored. */
+async function ensureContactEventsTable() {
+ const sql = sqlClient();
+ await sql`CREATE TABLE IF NOT EXISTS listing_contact_events (
+  id BIGSERIAL PRIMARY KEY,
+  listing_slug TEXT NOT NULL,
+  event_type TEXT NOT NULL CHECK (event_type IN ('whatsapp_click')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+ )`;
+ await sql`CREATE INDEX IF NOT EXISTS listing_contact_events_slug_created_idx ON listing_contact_events (listing_slug, created_at DESC)`;
+ return sql;
+}
+
+export async function recordWhatsAppClick(slug: string): Promise<void> {
+ const sql = await ensureContactEventsTable();
+ await sql`INSERT INTO listing_contact_events (listing_slug, event_type)
+  SELECT ${slug}, 'whatsapp_click'
+  WHERE EXISTS (SELECT 1 FROM listings WHERE slug = ${slug} AND published = TRUE)`;
+}
+
+export async function getWhatsAppClickCount(slug: string): Promise<number> {
+ const sql = await ensureContactEventsTable();
+ const rows = await sql`SELECT COUNT(*)::int AS total FROM listing_contact_events
+  WHERE listing_slug = ${slug} AND event_type = 'whatsapp_click'`;
+ return Number(rows[0]?.total || 0);
+}
