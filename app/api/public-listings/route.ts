@@ -25,10 +25,13 @@ export async function POST(request: Request) {
     if (!name || !city || !district || !description || !Number.isInteger(age) || age < 18 || age > 99 || !Number.isInteger(height) || height < 130 || height > 220 || !Number.isInteger(weight) || weight < 35 || weight > 200 || !availability || !listingType)
       return NextResponse.json({ error: "İlan bilgilerini kontrol et. Yaş 18 veya üzeri olmalı." }, { status: 400 });
     if (images.length < 5 || images.length > 8) return NextResponse.json({ error: "5 ile 8 arasında fotoğraf eklemelisin." }, { status: 400 });
+    const siteOrigin = new URL(request.url).origin;
     for (const imageUrl of images) {
       let parsed: URL;
-      try { parsed = new URL(imageUrl); } catch { return NextResponse.json({ error: "Fotoğraf bağlantısı geçersiz." }, { status: 400 }); }
-      if (parsed.protocol !== "https:" || !parsed.hostname.endsWith(".public.blob.vercel-storage.com") || !parsed.pathname.startsWith("/listings/"))
+      try { parsed = new URL(imageUrl, siteOrigin); } catch { return NextResponse.json({ error: "Fotoğraf bağlantısı geçersiz." }, { status: 400 }); }
+      const cloudflareImage = parsed.origin === siteOrigin && parsed.pathname.startsWith("/api/media/listings/");
+      const legacyBlobImage = parsed.protocol === "https:" && parsed.hostname.endsWith(".public.blob.vercel-storage.com") && parsed.pathname.startsWith("/listings/");
+      if (!cloudflareImage && !legacyBlobImage)
         return NextResponse.json({ error: "Fotoğraf depolama bağlantısı doğrulanamadı." }, { status: 400 });
     }
     stage = "veritabanı bağlantısı";
