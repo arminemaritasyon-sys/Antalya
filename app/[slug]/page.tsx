@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     keywords: [item.name, `${city} ${area}`, `${item.area} profil`, `${city} profil ilanları`],
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
     alternates: { canonical: `${siteUrl}/${encodeURIComponent(item.slug)}` },
-    openGraph: { title, description, type: "profile", locale: "tr_TR", url: `${siteUrl}/${encodeURIComponent(item.slug)}`, images: image ? [{ url: image, alt: `${item.name} ${city} ${area} profil fotoğrafı` }] : undefined },
+    openGraph: { siteName: "Antalya Vitrin", title, description, type: "profile", locale: "tr_TR", url: `${siteUrl}/${encodeURIComponent(item.slug)}`, images: image ? [{ url: image, alt: `${item.name} ${city} ${area} profil fotoğrafı` }] : undefined },
     twitter: { card: "summary_large_image", title, description, images: image ? [image] : undefined }
   };
 }
