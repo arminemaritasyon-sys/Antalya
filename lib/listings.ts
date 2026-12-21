@@ -47,3 +47,9 @@ export async function getPublicListing(slug:string):Promise<Listing|null>{
  const rows=await sql`SELECT slug,name,area,city,district,age,description,images,cover_image,contact_phone,height,weight,availability,listing_type,seo_title,seo_description,seo_intro FROM listings WHERE published=TRUE AND slug=${slug} LIMIT 1`;
  return rows.length?toListing(rows[0]):null;
 }
+
+export async function getRelatedListings(slug:string):Promise<Listing[]>{
+ const sql=sqlClient();
+ const rows=await sql`SELECT slug,name,area,city,district,age,description,images,cover_image,contact_phone,height,weight,availability,listing_type,seo_title,seo_description,seo_intro FROM listings WHERE published=TRUE AND slug <> ${slug} AND city = (SELECT city FROM listings WHERE slug=${slug} AND published=TRUE LIMIT 1) ORDER BY CASE WHEN LOWER(district) = LOWER((SELECT district FROM listings WHERE slug=${slug} AND published=TRUE LIMIT 1)) THEN 0 ELSE 1 END, created_at DESC LIMIT 4`;
+ return rows.map(toListing);
+}
