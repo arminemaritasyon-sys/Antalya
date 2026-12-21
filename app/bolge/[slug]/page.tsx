@@ -49,7 +49,7 @@ export default async function CityPage({ params }: Props) {
     <header className="site-header"><Link href="/" className="site-title">Antalya Vitrin</Link></header>
     <section className="area-page-content">
       <nav className="area-breadcrumb" aria-label="Sayfa yolu"><Link href="/">Ana sayfa</Link><span>/</span><strong>{city}</strong></nav>
-      <p className="area-eyebrow">ŞEHİR REHBERİ</p><h1>{title}</h1>{!indexable && <meta name="robots" content="noindex,follow"/>}
+      <p className="area-eyebrow">ŞEHİR REHBERİ</p><h1>{title}</h1>
       <p className="area-description">{description} Yalnızca yayınlanmış ilanlar gösterilir. İlanlardaki bilgileri ve güncelliği doğrudan ilan sayfasından kontrol edin.</p>
       {districts.size>0 && <><h2>{city} ilçeleri</h2><ul className="profile-related-links">{Array.from(districts.entries()).filter(([,rows])=>rows.length>=MIN_LISTINGS_FOR_LOCATION_INDEX).map(([district])=><li key={district}><Link href={`/bolge/${slug}/${locationSlug(district)}`}>{city} {district} ilanları</Link></li>)}</ul></>}
       <h2>{city} genelindeki yayınlanmış ilanlar</h2>
