@@ -63,9 +63,9 @@ function toListing(row:any):Listing{
 }
 const columns = "slug,name,area,city,district,age,description,images,cover_image,contact_phone,height,weight,availability,listing_type,seo_title,seo_description,seo_intro";
 export async function getPublicListings():Promise<Listing[]>{
- return cachedQuery("public-listings", 30_000, async () => {
+ return cachedQuery("public-listings", 60_000, async () => {
   const sql=sqlClient();
-  const rows=await sql`SELECT slug,name,area,city,district,age,description,images,cover_image,contact_phone,height,weight,availability,listing_type,seo_title,seo_description,seo_intro FROM listings WHERE published=TRUE ORDER BY created_at DESC`;
+  const rows=await sql`SELECT slug,name,area,city,district,age,description,CASE WHEN jsonb_typeof(images) = 'array' THEN (SELECT COALESCE(jsonb_agg(photo ORDER BY position), '[]'::jsonb) FROM (SELECT value AS photo, ordinality AS position FROM jsonb_array_elements(images) WITH ORDINALITY AS entry(value, ordinality) WHERE ordinality <= 4) AS first_photos) ELSE '[]'::jsonb END AS images,cover_image,contact_phone,height,weight,availability,listing_type,seo_title,seo_description,seo_intro FROM listings WHERE published=TRUE ORDER BY created_at DESC`;
   return rows.map(toListing);
  });
 }
