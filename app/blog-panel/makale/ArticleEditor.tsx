@@ -22,6 +22,48 @@ function Count({ value, limit }: { value: string; limit: number }) {
   return <small className="ed-count">{value.length} / {limit}</small>;
 }
 
+
+/** Editorial warnings only. They do not certify originality or factual accuracy. */
+function editorialWarnings(content: string, title: string, posts: BlogPost[], allowed: Set<string>): string[] {
+  if (!content.trim()) return [];
+  const warnings: string[] = [];
+  const cleaned = content.replace(/\]\([^)]+\)/g, "]");
+  const tokens = cleaned.match(/[\p{L}\p{N}]+/gu) || [];
+  if (tokens.length < 300) warnings.push("Metin kısa (" + tokens.length + " kelime). Okurun sorusuna yeterli, somut yanıt verildiğini kontrol edin; tek başına uzunluk kalite ölçütü değildir.");
+
+  const stop = new Set(["ve","ile","bir","için","olan","olarak","nasıl","neden","nedir","önemi","sonuç","temel","göre","daha","gibi","konusunda"]);
+  const themes = (t: string, body: string) => new Set(
+    (t + " " + body.split(/\r?\n/).filter(line => /^(?:#{1,3}\s|H[123]\s*:)/i.test(line.trim())).join(" "))
+      .normalize("NFC").toLocaleLowerCase("tr-TR").match(/[\p{L}]+/gu)
+      ?.filter(term => term.length >= 5 && !stop.has(term)).map(term => term.slice(0,5)) || []
+  );
+  const current = themes(title, content);
+  let related = 0;
+  for (const post of posts) {
+    const previous = themes(post.title, post.content);
+    const shared = [...current].filter(term => previous.has(term)).length;
+    if (shared >= 5 && shared / Math.max(1, Math.min(current.size, previous.size)) >= 0.35) related++;
+  }
+  if (related) warnings.push(related + " önceki yazının başlıklarıyla konu örtüşmesi olabilir. Aynı bilgilerin yeniden anlatılıp anlatılmadığını kontrol edin.");
+
+  const markdownLinks = Array.from(content.matchAll(/\[([^\]\n]+)\]\(([^)\n]+)\)/g), match => match[2].trim());
+  if (markdownLinks.some(url => !allowed.has(url)) || /\b(?:https?:\/\/|www\.)?(?:www\.)?example\.(?:com|org|net)\b/i.test(content)) {
+    warnings.push("Geçersiz veya desteklenmeyen bağlantı var. Önizlemede gerçekten açılabildiğini kontrol edin.");
+  }
+  if (!markdownLinks.some(url => allowed.has(url)) && /(?:yazımızı|içeriğimizi|rehberimizi|makalemizi|rehberimize|içeriğimize)\s+(?:incele|göz at)/iu.test(content)) {
+    warnings.push("Başka bir yazıya atıf yapılmış ancak geçerli bağlantısı yok.");
+  }
+
+  const normalized = content.normalize("NFC").toLocaleLowerCase("tr-TR");
+  if (/(?:kalabalıktan uzak|tenha yer|ıssız yer|risklerin önüne geçer|riski tamamen ortadan|kesin güven|%100 güven|garanti eder|sorunsuz bir deneyim|sorunsuz bir hale)/u.test(normalized)) {
+    warnings.push("Güvenlik açısından riskli öneri veya kesin güvenlik vaadi olabilir. İddiaları doğrulayın, riskli ve garantili ifadeleri yayınlamayın.");
+  }
+  if (/(?:vpn|şifreleme|anonim|sağlık kontrol|cinsel sağlık|hijyen|doğrulanmış profil)/u.test(normalized)) {
+    warnings.push("Mahremiyet, sağlık veya doğrulama iddiaları içeriyor. Güvenilir ve güncel kaynaklarla elle doğrulayın; teknolojiler ve platformlar güvenliği garanti etmez.");
+  }
+  return warnings;
+}
+
 export default function ArticleEditor({ current, posts, password }: Props) {
   const [f, set] = useState(() => initial(current));
   const [preview, setPreview] = useState(false);
@@ -48,6 +90,7 @@ export default function ArticleEditor({ current, posts, password }: Props) {
   const comparison = useMemo(() => compare(f.content, index), [f.content, index]);
   const { checks, score, sameTitle } = analyze(f, index, comparison, allowed);
   const issues = checks.filter(c => !c.ok);
+  const reviewWarnings = useMemo(() => editorialWarnings(f.content, f.title, otherPosts, allowed), [f.content, f.title, otherPosts, allowed]);
   const level = score >= 85 ? "Güçlü" : score >= 60 ? "İyi" : score ? "Geliştirilebilir" : "Başlangıç";
   const stage = score >= 85 ? "good" : score >= 60 ? "medium" : "start";
 
@@ -142,8 +185,11 @@ export default function ArticleEditor({ current, posts, password }: Props) {
     if (status === "published" && !f.content.trim()) { setError("Yayınlamak için yazı metnini girin."); goTo("content"); return; }
     if (taken) { setError("Bu yazı adresi kullanılıyor."); goTo("slug"); return; }
     if (published && status === "draft" && !window.confirm("Yazı yayından kaldırılıp taslağa alınsın mı?")) return;
-    if (status === "published" && (sameTitle || comparison.similarity >= 70) &&
-        !window.confirm("Başlık veya metin mevcut bir yazıyla örtüşüyor. Yine de yayınlamak istiyor musunuz?")) return;
+    if (status === "published") {
+      const warnings = [...reviewWarnings];
+      if (sameTitle || comparison.similarity >= 70) warnings.unshift("Başlık veya metin mevcut bir yazıyla örtüşüyor.");
+      if (warnings.length && !window.confirm("Yayın öncesi kalite uyarıları:\n\n" + warnings.join("\n\n") + "\n\nBilgileri gözden geçirdiniz mi? Emin değilseniz taslağı kaydedin.")) return;
+    }
     const keywords = Array.from(new Set(f.tags.split(/[,;\n]+/).map(t => t.trim()).filter(Boolean)));
     if (keywords.length > 15 || keywords.some(tag => tag.length > 80)) {
       setError("En fazla 15 etiket girin. Her biri 80 karakteri geçmemeli."); goTo("tags"); return;
@@ -236,6 +282,14 @@ export default function ArticleEditor({ current, posts, password }: Props) {
             onSelect={e=>{selection.current=[e.currentTarget.selectionStart,e.currentTarget.selectionEnd];}}
             onChange={e=>{selection.current=[e.target.selectionStart,e.target.selectionEnd];update({content:e.target.value});}}
             placeholder="Yazınıza somut bir yanıtla başlayın. Kendi deneyiminizi ve örneklerinizi ekleyin."/>
+          {f.content.trim() && <div className="ed-match" aria-label="Yayın öncesi kalite kontrolü">
+            <strong>Yayın öncesi kalite kontrolü</strong>
+            <span>{reviewWarnings.length ? reviewWarnings.length + " uyarı" : "Otomatik uyarı bulunmadı"}</span>
+            <small>Bu kontrol doğruluk veya özgünlük garantisi değildir. Bilgileri ve kaynakları yayınlamadan önce elle doğrulayın.</small>
+            {reviewWarnings.length > 0 && <ul style={{width:"100%",margin:"8px 0 0",paddingLeft:18,lineHeight:1.5}}>
+              {reviewWarnings.map(warning => <li key={warning} className="ed-warning">{warning}</li>)}
+            </ul>}
+          </div>}
           <div className="ed-match">
             <strong>Site içi benzerlik</strong>
             <span>{comparison.count < 30 && !comparison.similarity ? "En az 30 kelime" : "%"+comparison.similarity}</span>
