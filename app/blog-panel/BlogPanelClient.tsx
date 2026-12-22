@@ -29,14 +29,28 @@ export default function BlogPanelClient({ editorId }: { editorId?: number | "new
  }
 
  async function loadPosts(secret: string) {
-   const response = await fetch("/api/blog-panel/posts", {
-     headers: { "x-blog-panel-password": secret },
-     cache: "no-store"
-   });
-   if (response.status === 401) throw new Error("Oturum doğrulanamadı. Şifreni yeniden gir.");
-   const data = await response.json();
-   if (!response.ok) throw new Error(data.error || "Yazılar yüklenemedi.");
-   setPosts(data);
+   const controller = new AbortController();
+   const timer = window.setTimeout(() => controller.abort(), 20000);
+   try {
+     const response = await fetch("/api/blog-panel/posts", {
+       headers: { "x-blog-panel-password": secret },
+       cache: "no-store",
+       signal: controller.signal
+     });
+     if (response.status === 401) {
+       sessionStorage.removeItem("antalya_blog_panel_session");
+       throw new Error("Oturum doğrulanamadı. Şifreni yeniden gir.");
+     }
+     const data = await response.json().catch(() => null);
+     if (!response.ok) throw new Error(data?.error || "Yazılar yüklenemedi (" + response.status + "). Yeniden deneyin.");
+     if (!Array.isArray(data)) throw new Error("Geçersiz sunucu yanıtı. Yeniden deneyin.");
+     setPosts(data);
+   } catch (e) {
+     if (controller.signal.aborted) throw new Error("Sunucu 20 saniye içinde yanıt vermedi. Bağlantını kontrol edip yeniden dene.");
+     throw e;
+   } finally {
+     window.clearTimeout(timer);
+   }
  }
  useEffect(()=>{
    const saved=sessionStorage.getItem("antalya_blog_panel_session");
@@ -48,7 +62,6 @@ export default function BlogPanelClient({ editorId }: { editorId?: number | "new
    setPassword(saved);
    loadPosts(saved).then(()=>setUnlocked(true)).catch((e)=>{
      setLoginError(e instanceof Error ? e.message : "Giriş yapılamadı.");
-     sessionStorage.removeItem("antalya_blog_panel_session");
    }).finally(()=>setChecking(false));
  },[editorId]);
  async function login(e:React.FormEvent){

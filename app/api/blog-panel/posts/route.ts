@@ -1,4 +1,5 @@
 import { authorized } from "@/lib/blog-access";
+import { neon } from "@neondatabase/serverless";
 import { ensureBlogTable, makeBlogSlug, invalidateBlogList } from "@/lib/blogs";
 
 export const runtime = "nodejs";
@@ -8,7 +9,10 @@ const clean = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
 export async function GET(req: Request) {
   if (!authorized(req)) return error("Panel şifresi hatalı.", 401);
   try {
-    const sql = await ensureBlogTable();
+    // The production schema already exists. Listing posts must not run DDL or legacy writes on every sign-in.
+    const database = process.env.DATABASE_URL;
+    if (!database) return error("Veritabanı bağlantısı yapılandırılmamış.", 503);
+    const sql = neon(database);
     const posts = await sql`SELECT id,slug,title,excerpt,content,seo_title,seo_description,keywords,focus_keyword,cover_image,cover_alt,status,created_at,updated_at
       FROM blog_posts ORDER BY updated_at DESC`;
     return Response.json(posts.map(row => ({
