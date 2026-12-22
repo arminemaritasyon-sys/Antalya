@@ -78,7 +78,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: message, nextAvailableAt: available[0].next_available_at || null }, { status: 502 });
     }
     const available = await sql`SELECT last_manual_at + INTERVAL '10 minutes' AS next_available_at FROM blog_automation_settings WHERE id=1`;
-    return NextResponse.json({ ok: true, keyword, url: result.url, nextAvailableAt: available[0].next_available_at || null, message: 'Makale oluşturuldu ve yayınlandı.' });
+    return NextResponse.json({ ok: true, keyword, url: result.url, nextAvailableAt: available[0].next_available_at || null, message: 'Makale inceleme için taslak olarak kaydedildi.' });
   } catch (error) {
     const message = error instanceof Error ? error.message.slice(0, 300) : "Manuel makale oluşturulamadı.";
     return NextResponse.json({ error: message }, { status: 500 });

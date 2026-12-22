@@ -72,7 +72,7 @@ export default function BlogPanelClient(){
      const r=await api("/api/blog-panel/automation",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({enabled:turnOn,interval_minutes:Number(minutes)||30,competitor_urls:lines(competitors),keywords:lines(keywords),content_intensity:intensity})});
      const d=await r.json();if(!r.ok)throw new Error(d.error||"Ayarlar kaydedilemedi.");
      setEnabled(Boolean(d.enabled));setNextRun(d.next_run_at||"");
-     setStatus(turnOn?"Otomasyon açıldı. Bloglar belirlediğin aralıkta sırayla yayınlanacak.":"Ayarların kaydedildi.");
+     setStatus(turnOn?"Otomasyon açıldı. Bloglar belirlediğin aralıkta inceleme için taslak olarak kaydedilecek.":"Ayarların kaydedildi.");
    }catch(e){setStatus(e instanceof Error?e.message:"İşlem başarısız.");}
    finally{setSettingsBusy(false);}
  }
@@ -82,7 +82,7 @@ export default function BlogPanelClient(){
    const competitorUrls=lines(competitors);
    const previousArticles=posts.filter(p=>p.status==="published").slice(0,10).map(p=>({title:p.title,keywords:p.keywords||[],excerpt:p.excerpt||p.content?.slice(0,500)||""}));
    const batchHistory=previousArticles;
-   setInstantBusy(true);setStatus("Toplu yayın hazırlanıyor…");
+   setInstantBusy(true);setStatus("Toplu taslaklar hazırlanıyor…");
    let published=0;
    try{
      for(let i=0;i<topics.length;i++){
@@ -96,14 +96,14 @@ export default function BlogPanelClient(){
          for(const part of parts){const line=part.split("\n").find(x=>x.startsWith("data: "));if(!line)continue;const ev=JSON.parse(line.slice(6));if(ev.type==="error")throw new Error(currentTopic+": "+(ev.error||"İçerik üretilemedi."));if(ev.type==="result")final=ev.result;}
        }
        if(!final?.title||!final?.markdown)throw new Error(currentTopic+": Blog taslağı alınamadı.");
-       const save=await api("/api/blog-panel/posts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:final.title,excerpt:final.excerpt||final.markdown.replace(/^#+.*$/gm,"").slice(0,320),content:final.markdown,seo_title:final.seoTitle||final.title,seo_description:final.metaDescription||"",keywords:Array.isArray(final.keywords)?final.keywords:[currentTopic],status:"published"})});
-       const saved=await save.json();if(!save.ok)throw new Error(currentTopic+": "+(saved.error||"Blog yayınlanamadı."));
+       const save=await api("/api/blog-panel/posts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:final.title,excerpt:final.excerpt||final.markdown.replace(/^#+.*$/gm,"").slice(0,320),content:final.markdown,seo_title:final.seoTitle||final.title,seo_description:final.metaDescription||"",keywords:Array.isArray(final.keywords)?final.keywords:[currentTopic],status:"draft"})});
+       const saved=await save.json();if(!save.ok)throw new Error(currentTopic+": "+(saved.error||"Taslak kaydedilemedi."));
        published++;
        batchHistory.unshift({title:final.title,keywords:Array.isArray(final.keywords)?final.keywords:[],excerpt:final.excerpt||final.markdown.slice(0,500)});
      }
-     setStatus(published+" blogun tamamı hemen yayınlandı. Tüm anahtar kelimeler, rakip bağlantıları ve seçtiğin %"+intensity+" içerik tonu kullanıldı.");
+     setStatus(published+" blog taslak olarak kaydedildi. Yayınlamadan önce editör incelemesi yap.");
      await refreshPosts();
-   }catch(e){setStatus((published?published+" blog yayınlandı; ":"")+(e instanceof Error?e.message:"Yayınlama başarısız."));await refreshPosts();}
+   }catch(e){setStatus((published?published+" taslak kaydedildi; ":"")+(e instanceof Error?e.message:"Taslak hazırlama başarısız."));await refreshPosts();}
    finally{setInstantBusy(false);}
  }
  async function generate(){
@@ -181,7 +181,7 @@ export default function BlogPanelClient(){
     <label style={{fontSize:13,fontWeight:700}}>Rakip sayfalar <span style={{fontWeight:400,color:"#888"}}>(isteğe bağlı)</span><textarea rows={4} value={competitors} onChange={e=>setCompetitors(e.target.value)} placeholder={"Her satıra bir URL yapıştır\nhttps://ornek.com/yazi"} style={{...input,marginTop:7,resize:"vertical"}}/></label>
     <div style={{borderTop:"1px solid #eee5e1",paddingTop:13}}><div style={{fontSize:10,letterSpacing:1.5,fontWeight:800,color:"#8b3149"}}>02 / YAZIM TONU</div><h2 style={{fontSize:18,margin:"5px 0 8px"}}>Erotik içerik düzeyi</h2><div style={{display:"flex",justifyContent:"space-between",fontSize:13,marginBottom:7}}><span>Bilgilendirici</span><strong style={{color:"#8b3149"}}>%{intensity}</strong><span>Daha cesur</span></div><input aria-label="Erotik içerik düzeyi" type="range" min="0" max="100" step="5" value={intensity} onChange={e=>setIntensity(Number(e.target.value))} style={{width:"100%",accentColor:"#8b3149"}}/><p style={{fontSize:12,color:"#888",margin:"6px 0 0"}}>Bu oran yetişkinlere yönelik romantik, flörtöz ve erotik anlatımın cesaretini belirler. İçerikler yetişkinler arasında karşılıklı rıza ve güven çerçevesinde hazırlanır; grafik cinsel eylem tasvirleri kullanılmaz.</p></div>
     <div style={{borderTop:"1px solid #eee5e1",paddingTop:13}}><div style={{fontSize:10,letterSpacing:1.5,fontWeight:800,color:"#8b3149"}}>03 / YAYIN TAKVİMİ</div><h2 style={{fontSize:18,margin:"5px 0 9px"}}>Otomatik yayın</h2>
-     <label style={{fontSize:13,fontWeight:700}}>Kaç dakikada bir blog yayınlansın?<input type="number" min="1" max="1440" value={minutes} onChange={e=>setMinutes(e.target.value)} style={{...input,marginTop:7}}/></label>
+     <label style={{fontSize:13,fontWeight:700}}>Kaç dakikada bir taslak hazırlansın?<input type="number" min="1" max="1440" value={minutes} onChange={e=>setMinutes(e.target.value)} style={{...input,marginTop:7}}/></label>
      <p style={{fontSize:12,color:"#888",margin:"7px 0 0"}}>Panel kapalıyken de sunucuda çalışır. Kelime listesi bitince otomatik durur.</p>
     </div>
     <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
@@ -189,10 +189,10 @@ export default function BlogPanelClient(){
      <button disabled={settingsBusy} onClick={()=>void saveSettings(!enabled)} style={{...button,background:enabled?"#61575a":"#26764a"}}>{settingsBusy?"Bekle…":enabled?"Otomasyonu durdur":"Otomasyonu başlat"}</button>
     </div>
     <div style={{fontSize:12,color:"#716568",background:"#f7f3f1",padding:11,borderRadius:9}}>{enabled?"● Otomasyon açık":"○ Otomasyon kapalı"}{nextRun&&<><br/>Sonraki çalışma: {new Date(nextRun).toLocaleString("tr-TR")}</>}{status&&<><br/>{status}</>}</div>
-    <button disabled={instantBusy||settingsBusy||!lines(keywords).length} onClick={()=>void publishImmediately()} style={{...button,width:"100%",background:"#26764a",padding:"15px 16px",fontSize:15}}>{instantBusy?"Bloglar sırayla hazırlanıyor ve yayınlanıyor…":"⚡ Hemen ekle ve tüm blogları yayınla"}</button>
-    <p style={{fontSize:12,color:"#888",margin:"-7px 0 0",textAlign:"center"}}>Listedeki tüm anahtar kelimeler kullanılır. Her blog seçtiğin içerik yüzdesi ve eklediğin rakip sayfalar incelenerek ayrı ayrı hazırlanıp hemen yayınlanır. Zamanlayıcı beklenmez.</p>
+    <button disabled={instantBusy||settingsBusy||!lines(keywords).length} onClick={()=>void publishImmediately()} style={{...button,width:"100%",background:"#26764a",padding:"15px 16px",fontSize:15}}>{instantBusy?"Blog taslakları sırayla hazırlanıyor…":"Tüm blog taslaklarını hazırla"}</button>
+    <p style={{fontSize:12,color:"#888",margin:"-7px 0 0",textAlign:"center"}}>Yazılar taslak olarak kaydedilir. Yayına almadan önce içerik doğruluğunu ve özgünlüğünü kontrol et.</p>
    </section>:tab==="posts"?<section style={{display:"grid",gap:10}}>
-     <div style={{...card,display:"flex",alignItems:"center",justifyContent:"space-between"}}><div><h2 style={{margin:0,fontSize:19}}>Yayınlanan bloglar</h2><p style={{margin:"4px 0 0",fontSize:12,color:"#888"}}>Yazılarını düzenle veya kaldır.</p></div><button style={button} onClick={()=>{setEditing(null);setGenerated(null);setTopic("");setShowEditor(true);}}>+ Yeni yazı</button></div>
+     <div style={{...card,display:"flex",alignItems:"center",justifyContent:"space-between"}}><div><h2 style={{margin:0,fontSize:19}}>Bloglar ve taslaklar</h2><p style={{margin:"4px 0 0",fontSize:12,color:"#888"}}>Yazılarını düzenle veya kaldır.</p></div><button style={button} onClick={()=>{setEditing(null);setGenerated(null);setTopic("");setShowEditor(true);}}>+ Yeni yazı</button></div>
      {showEditor&&<div style={{...card,display:"grid",gap:10}}><h3 style={{margin:0}}>{editing?"Blogu düzenle":"Yeni blog oluştur"}</h3><input value={topic} onChange={e=>setTopic(e.target.value)} placeholder="Anahtar kelime / konu" style={input}/>{!generated&&<textarea rows={3} value={manualCompetitors} onChange={e=>setManualCompetitors(e.target.value)} placeholder="Rakip sayfa URL'leri (isteğe bağlı, alt alta)" style={{...input,resize:"vertical"}}/>}
        {!generated?<button disabled={generating||!topic.trim()} onClick={()=>void generate()} style={button}>{generating?"Blog hazırlanıyor…":"Blog taslağı oluştur"}</button>:<><label style={{fontSize:12,fontWeight:700}}>Yazı başlığı (H1)<input value={generated.title} onChange={e=>setGenerated({...generated,title:e.target.value})} style={{...input,marginTop:5}}/></label><label style={{fontSize:12,fontWeight:700}}>Google SEO başlığı<input value={generated.seoTitle||generated.title} maxLength={65} onChange={e=>setGenerated({...generated,seoTitle:e.target.value})} style={{...input,marginTop:5}}/><span style={{fontSize:11,color:"#888"}}>{(generated.seoTitle||generated.title).length}/65 karakter</span></label><label style={{fontSize:12,fontWeight:700}}>Meta açıklaması<textarea rows={3} maxLength={170} value={generated.metaDescription||""} onChange={e=>setGenerated({...generated,metaDescription:e.target.value})} placeholder="SEO açıklaması" style={{...input,marginTop:5}}/><span style={{fontSize:11,color:"#888"}}>{(generated.metaDescription||"").length}/170 karakter</span></label><label style={{fontSize:12,fontWeight:700}}>SEO anahtar kelimeleri<textarea rows={2} value={(generated.keywords||[]).join(", ")} onChange={e=>setGenerated({...generated,keywords:lines(e.target.value).slice(0,15)})} placeholder="Ana kelime ve ilişkili aramalar" style={{...input,marginTop:5}}/></label><textarea rows={16} value={generated.markdown||""} onChange={e=>setGenerated({...generated,markdown:e.target.value})} style={{...input,resize:"vertical"}}/><div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}><button disabled={savingPost} onClick={()=>void savePost(false)} style={{...button,background:"#fff",color:"#7b263d",border:"1px solid #7b263d"}}>Taslak kaydet</button><button disabled={savingPost} onClick={()=>void savePost(true)} style={button}>Yayınla</button></div></>}
        <button onClick={()=>{setShowEditor(false);setGenerated(null);setEditing(null);}} style={{...button,background:"#f4f0ed",color:"#62575a"}}>Kapat</button>

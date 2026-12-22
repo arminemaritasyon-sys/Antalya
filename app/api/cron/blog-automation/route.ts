@@ -127,18 +127,18 @@ export async function GET(request: Request) {
     const slug = makeBlogSlug(title) + "-" + Date.now().toString(36);
     const keys = [keyword, ...(Array.isArray(article.keywords) ? article.keywords.slice(0, 10) : [])];
     const saved = await blog.query(
-      "INSERT INTO blog_posts(slug,title,excerpt,content,seo_title,seo_description,keywords,cover_image,status) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,'','published') RETURNING slug",
+      "INSERT INTO blog_posts(slug,title,excerpt,content,seo_title,seo_description,keywords,cover_image,status) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,'','draft') RETURNING slug",
       [slug, title, String(article.excerpt || "").slice(0, 350), content, String(article.seo_title || title).slice(0, 65), String(article.seo_description || article.excerpt || "").slice(0, 170), JSON.stringify(keys)]
     );
     const next = index + 1;
     const done = next >= words.length;
-    const postUrl = "https://www.antalyaescort.cloud/blog/" + saved[0].slug;
+    const postUrl = "https://www.antalyaescort.cloud/blog-panel";
     await sql.query(
       "UPDATE blog_automation_settings SET keyword_index=CASE WHEN $2 THEN 0 ELSE $1 END,enabled=TRUE,locked_until=NULL,last_run_at=NOW(),next_run_at=NOW()+(interval_minutes*INTERVAL '1 minute'),last_status=$3,last_message=$4,last_keyword=$5,last_post_url=$6 WHERE id=1",
-      [next, done, done ? "cycled" : "success", done ? "Konu havuzu tamamlandı; otomatik yayın yeni döngüye geçti." : "Blog yayınlandı; sıradaki makale günlük takvimde.", keyword, postUrl]
+      [next, done, done ? "cycled" : "success", done ? "Konu havuzu tamamlandı; yeni yazılar inceleme için taslak olarak kaydedildi." : "Blog taslağı kaydedildi; yayın öncesi inceleme gerekiyor.", keyword, postUrl]
     );
-    console.info("[blog-automation] Blog başarıyla yayınlandı:", keyword, postUrl);
-    return NextResponse.json({ ok: true, keyword, url: postUrl, completed: done });
+    console.info("[blog-automation] Blog taslağı kaydedildi:", keyword, saved[0].slug);
+    return NextResponse.json({ ok: true, keyword, url: postUrl, slug: saved[0].slug, status: "draft", completed: done });
   } catch (error) {
     const message = error instanceof Error ? error.message.slice(0, 300) : "Otomasyon başarısız.";
     console.error("[blog-automation] Üretim hatası:", message);

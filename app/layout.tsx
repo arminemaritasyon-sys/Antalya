@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: { default: "Antalya Escort Bayan | Antalya Profil ve İlan Vitrini", template: "%s | Antalya" },
   description: "Antalya genelinde yayınlanan yetişkin profil ve ilan bilgilerini, fotoğrafları ve bölge kayıtlarını inceleyin. Bilgilerin güncelliğini doğrudan ilan sahibiyle teyit edin.",
   alternates: { canonical: "/" },
+  other: { rating: "adult" },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
   openGraph: { siteName: "Antalya Vitrin", title: "Antalya Escort Bayan | Profil Vitrini", description: "Antalya profil ve ilan vitrini.", type: "website", locale: "tr_TR", url: siteUrl },
   twitter: { card: "summary_large_image", title: "Antalya Escort Bayan", description: "Antalya profil ve ilan vitrini." }
