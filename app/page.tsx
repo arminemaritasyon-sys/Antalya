@@ -57,7 +57,10 @@ function homepagePosts(posts: BlogPost[]) {
     selected.push({ slug: post.slug, title: post.title, cover_image: post.cover_image, excerpt });
     seen.add(key);
   }
-  return selected;
+  // getPublishedBlogs returns newest first (created_at DESC, id DESC).
+  // Preserve the editorial selection while presenting it in that same order.
+  const order = new Map(posts.map((post, index) => [post.slug, index]));
+  return selected.sort((a, b) => order.get(a.slug)! - order.get(b.slug)!);
 }
 
 export default async function HomePage() {
