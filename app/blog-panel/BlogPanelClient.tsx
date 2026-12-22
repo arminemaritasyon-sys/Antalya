@@ -16,11 +16,6 @@ export default function BlogPanelClient(){
  const [savingPost,setSavingPost]=useState(false);
  const [editor,setEditor]=useState<Post | "new" | null>(null);
  const [postMessage,setPostMessage]=useState("");
- const [tab,setTab]=useState<"posts"|"hypestat">("posts");
- const [hypestatDomains,setHypestatDomains]=useState("antalyaescort.cloud\nantalyahatuns.xyz\nelitemodelescort.com\nturkey.escortface.com\nturkey.escortnews.com");
- const [hypestatResults,setHypestatResults]=useState<any[]>([]);
- const [hypestatBusy,setHypestatBusy]=useState(false);
- const [hypestatMessage,setHypestatMessage]=useState("");
 
  async function api(path:string, init:RequestInit={}) {
    return fetch(path,{...init,headers:{...(init.headers||{}),"x-blog-panel-password":password},cache:"no-store"});
@@ -103,17 +98,6 @@ export default function BlogPanelClient(){
      setSavingPost(false);
    }
  }
- async function analyzeHypestat(){
-   setHypestatBusy(true);setHypestatMessage("HypeStat verileri alınıyor…");setHypestatResults([]);
-   try{
-     const r=await api("/api/blog-panel/hypestat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({domains:lines(hypestatDomains).slice(0,8)})});
-     const d=await r.json();if(!r.ok)throw new Error(d.error||"HypeStat analizi başarısız.");
-     setHypestatResults(d.results||[]);
-     const ok=(d.results||[]).filter((x:any)=>x.status==="ok").length;
-     setHypestatMessage(ok+" alan adı için analiz verisi alındı. Yeni analiz kuyruğa alınan veya verisi bulunmayan siteler ayrıca işaretlendi.");
-   }catch(e){setHypestatMessage(e instanceof Error?e.message:"HypeStat bağlantısı başarısız.");}
-   finally{setHypestatBusy(false);}
- }
 
  async function deletePost(post: Post) {
    if (!window.confirm('“' + post.title + '” yazısı silinsin mi?')) return;
@@ -146,11 +130,7 @@ export default function BlogPanelClient(){
     <div style={{fontSize:10,letterSpacing:2,fontWeight:800,color:"#e6b9c4"}}>ANTALYA · İÇERİK YAYIN MASASI</div>
     <h1 style={{fontSize:26,margin:"7px 0 4px"}}>Blog yönetimi</h1>
    </header>
-   {!editor && <nav style={{display:"flex",flexWrap:"wrap",gap:8,marginBottom:13}}>
-    <button onClick={()=>{setPostMessage("");setTab("posts");void refreshPosts();}} style={{...button,background:tab==="posts"?"#7b263d":"#fff",color:tab==="posts"?"#fff":"#6b5558"}}>Bloglarım · {posts.length}</button>
-    <button onClick={()=>setTab("hypestat")} style={{...button,background:tab==="hypestat"?"#7b263d":"#fff",color:tab==="hypestat"?"#fff":"#6b5558"}}>HypeStat analizi</button>
-   </nav>}
-   {tab==="posts"?<section style={{display:"grid",gap:10}}>
+   <section style={{display:"grid",gap:10}}>
      {postMessage && <p role="status" style={{margin:"5px 3px",color:"#7b263d"}}>{postMessage}</p>}
      {editor ? (
        <form key={current?.id ?? "new"} onSubmit={savePost}
@@ -189,35 +169,19 @@ export default function BlogPanelClient(){
        </form>
      ) : <>
        <div style={{...card,display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}>
-         <h2 style={{margin:0,fontSize:18}}>Yazılar ve taslaklar</h2>
+         <div>
+           <h2 style={{margin:0,fontSize:18}}>Yazılar ve taslaklar ({posts.length})</h2>
+           <button type="button" disabled={loadingPosts} onClick={()=>{setPostMessage("");void refreshPosts();}}
+             style={{...button,background:"transparent",color:"#7b263d",padding:"8px 0 0"}}>
+             {loadingPosts ? "Yenileniyor…" : "Listeyi yenile"}
+           </button>
+         </div>
          <button style={button} onClick={()=>openEditor("new")}>Yeni yazı</button>
        </div>
      {loadingPosts?<div style={card}>Bloglar yükleniyor…</div>:posts.map(post=><article key={post.id} style={{...card,display:"flex",gap:12,alignItems:"center",flexWrap:"wrap"}}><div style={{flex:"1 1 160px",minWidth:0}}><strong style={{display:"block",overflowWrap:"anywhere",fontSize:14,lineHeight:1.4}}>{post.title}</strong><span style={{fontSize:11,color:post.status==="published"?"#26764a":"#987d46"}}>{post.status==="published"?"YAYINDA":"TASLAK"} · {new Date(post.created_at).toLocaleDateString("tr-TR")}</span></div><button onClick={()=>openEditor(post)} style={{...button,padding:"9px 11px",fontSize:12}}>Düzenle</button><button onClick={()=>void deletePost(post)} style={{...button,padding:"9px 11px",fontSize:12,background:"#fff",color:"#a42f43",border:"1px solid #ead3d7"}}>Sil</button></article>)}
      {!loadingPosts&&!posts.length&&<div style={card}>Henüz blog yazısı yok.</div>}
      </>}
-   </section>:tab==="hypestat"?<section style={{display:"grid",gap:12}}>
-    <div style={card}>
-     <div style={{fontSize:10,letterSpacing:1.5,fontWeight:800,color:"#8b3149"}}>RAKİP ALAN ADI İNCELEMESİ</div>
-     <h2 style={{fontSize:20,margin:"5px 0 7px"}}>HypeStat alan adı analizi</h2>
-     <p style={{fontSize:13,color:"#766b68",lineHeight:1.5,margin:"0 0 12px"}}>Kendi siteni ve rakiplerini alt alta yaz. Trafik tahminleri, sıralama ve alan adı verileri tek ekranda karşılaştırılır. En fazla 8 alan adı.</p>
-     <textarea rows={6} value={hypestatDomains} onChange={e=>setHypestatDomains(e.target.value)} placeholder={"antalyaescort.cloud\n rakip-site.com"} style={{...input,resize:"vertical"}}/>
-     <button disabled={hypestatBusy||!lines(hypestatDomains).length} onClick={()=>void analyzeHypestat()} style={{...button,width:"100%",marginTop:9}}>{hypestatBusy?"Analiz ediliyor…":"Rakipleri analiz et"}</button>
-     {hypestatMessage&&<p role="status" style={{fontSize:12,color:"#7b263d",lineHeight:1.5,margin:"10px 0 0"}}>{hypestatMessage}</p>}
-    </div>
-    {hypestatResults.map((item:any)=>item.status==="ok"?<article key={item.domain} style={{...card,display:"grid",gap:9}}>
-     <div style={{display:"flex",justifyContent:"space-between",alignItems:"start",gap:8}}><div style={{minWidth:0}}><strong style={{fontSize:16,overflowWrap:"anywhere"}}>{item.domain}</strong><div style={{fontSize:12,color:"#766b68",marginTop:3}}>{item.title||"Site başlığı bulunamadı"}</div></div><span style={{fontSize:10,fontWeight:800,color:"#26764a",background:"#edf7f0",padding:"5px 8px",borderRadius:20}}>ANALİZ EDİLDİ</span></div>
-     <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
-      <div style={{background:"#f7f3f1",borderRadius:9,padding:11}}><div style={{fontSize:10,color:"#817471"}}>AYLIK ZİYARET (TAHMİN)</div><strong style={{fontSize:19}}>{item.monthlyVisits==null?"Veri yok":Number(item.monthlyVisits).toLocaleString("tr-TR")}</strong></div>
-      <div style={{background:"#f7f3f1",borderRadius:9,padding:11}}><div style={{fontSize:10,color:"#817471"}}>HYPESTAT OTORİTE</div><strong style={{fontSize:19}}>{item.authorityScore==null?"Veri yok":item.authorityScore+"/100"}</strong></div>
-      <div style={{background:"#f7f3f1",borderRadius:9,padding:11}}><div style={{fontSize:10,color:"#817471"}}>GLOBAL SIRALAMA</div><strong style={{fontSize:17}}>{item.globalRank==null?"Veri yok":Number(item.globalRank).toLocaleString("tr-TR")}</strong></div>
-      <div style={{background:"#f7f3f1",borderRadius:9,padding:11}}><div style={{fontSize:10,color:"#817471"}}>ÜLKE SIRALAMASI</div><strong style={{fontSize:17}}>{item.countryRank==null?"Veri yok":Number(item.countryRank).toLocaleString("tr-TR")}</strong></div>
-     </div>
-     <div style={{fontSize:11,color:"#827774"}}>Veri tarihi: {item.updated?new Date(item.updated).toLocaleDateString("tr-TR"):"Belirtilmemiş"} · Trafik kaynağı: {item.trafficSource==="google_analytics"?"Doğrulanmış Google Analytics":"Tahmin"}</div>
-     {item.backlinks&&<details style={{borderTop:"1px solid #eee8e4",paddingTop:8}}><summary style={{fontSize:13,fontWeight:700,cursor:"pointer"}}>Backlink ve yönlendiren domain verileri</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",fontSize:11,color:"#514648",background:"#f8f5f3",padding:10,borderRadius:8,marginTop:8}}>{JSON.stringify(item.backlinks,null,2)}</pre></details>}
-     <a href={item.profileUrl} target="_blank" rel="noreferrer" style={{fontSize:12,color:"#7b263d"}}>HypeStat raporunu aç ↗</a>
-    </article>:<article key={item.domain} style={{...card,display:"grid",gap:5}}><strong>{item.domain}</strong><span style={{fontSize:12,color:item.status==="pending"?"#987d46":"#a42f43"}}>{item.status==="pending"?"Analiz kuyruğuna alındı":"Analiz alınamadı"} · {item.error}</span></article>)}
-    <p style={{fontSize:11,color:"#8a7e7a",lineHeight:1.5,margin:"0 3px"}}>HypeStat trafik verileri tahmindir; kesin ziyaretçi sayısı değildir. Backlink verileri HypeStat bağlantı grafiğine dayanır, tüm bağlantı URL'lerini veya Google Search Console verisini temsil etmez. Ücretsiz hesap limitleri uygulanır.</p>
-   </section>:null}
+   </section>
    <footer style={{textAlign:"center",fontSize:11,color:"#9a8c88",padding:20}}>ANTALYA · BLOG YAYIN MASASI</footer>
   </div>
  </main>;
