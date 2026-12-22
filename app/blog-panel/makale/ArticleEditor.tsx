@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowUpRight, Bold, Check, ChevronDown, ImagePlus, Italic, Link2, List, Pencil, Eye } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Bold, Check, ChevronDown, ImagePlus, Italic, Link2, List, Pencil, Eye, Sparkles, LoaderCircle } from "lucide-react";
 import type { BlogPost } from "@/lib/blogs";
 import { makeBlogSlug } from "@/lib/blog-format";
 import { articleContent } from "@/app/blog/ArticleBody";
@@ -25,6 +25,8 @@ function Count({ value, limit }: { value: string; limit: number }) {
 export default function ArticleEditor({ current, posts, password }: Props) {
   const [f, set] = useState(() => initial(current));
   const [preview, setPreview] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [generationStep, setGenerationStep] = useState("");
   const [expanded, setExpanded] = useState(false);
   const [showLinks, setShowLinks] = useState(false);
   const [error, setError] = useState("");
@@ -107,6 +109,32 @@ export default function ArticleEditor({ current, posts, password }: Props) {
     finally { setBusy(""); }
   }
 
+  async function generateArticle() {
+    if (busy || generating) return;
+    setGenerating(true);
+    setGenerationStep("Önceki makaleler ve anahtar kelimeler inceleniyor…");
+    setError("");
+    try {
+      const response = await fetch("/api/blog-panel/generate", {
+        method:"POST",
+        headers:{"Content-Type":"application/json","x-blog-panel-password":password},
+        body:JSON.stringify({focus:f.focus || "Antalya escort", existing:otherPosts.map(p=>({title:p.title,excerpt:p.excerpt,content:p.content.slice(0,800),slug:p.slug})), links:links.filter(l=>l.url!=="/blog")})
+      });
+      setGenerationStep("SEO alanları ve özgünlük denetimi tamamlanıyor…");
+      const result = await response.json();
+      if (!response.ok || !result.article) throw new Error(result.error || "Makale oluşturulamadı.");
+      const article = result.article as Partial<Fields>;
+      update({title:article.title || "",excerpt:article.excerpt || "",content:article.content || "",
+        seo_title:article.seo_title || "",seo_description:article.seo_description || "",
+        focus:article.focus || "Antalya escort",tags:article.tags || "",slug:article.slug || "",
+        cover_image:f.cover_image,cover_alt:f.cover_alt});
+      setPreview(false);
+      setExpanded(true);
+      setGenerationStep("");
+    } catch(e) {setError(e instanceof Error ? e.message : "Makale oluşturulamadı.");}
+    finally {setGenerating(false);}
+  }
+
   async function save(status: BlogPost["status"]) {
     if (busy) return;
     setError("");
@@ -147,6 +175,8 @@ export default function ArticleEditor({ current, posts, password }: Props) {
         {preview ? <Pencil size={17}/> : <Eye size={18}/>}{preview ? "Düzenle" : "Önizle"}
       </button>
     </header>
+    {!current && <div style={{padding:"14px 20px 0"}}><button type="button" disabled={!!busy || generating} onClick={()=>void generateArticle()} style={{display:"flex",alignItems:"center",gap:9,padding:"12px 18px",background:"#161616",color:"#fff",border:0,borderRadius:10,fontWeight:650,cursor:"pointer"}}><Sparkles size={18}/> AI ile Makale Oluştur</button></div>}
+    {generating && <div role="dialog" aria-modal="true" aria-label="Makale oluşturuluyor" style={{position:"fixed",inset:0,zIndex:9999,background:"rgba(0,0,0,.55)",display:"grid",placeItems:"center",padding:20}}><div style={{background:"#fff",color:"#171717",borderRadius:18,padding:30,maxWidth:420,width:"100%",textAlign:"center",boxShadow:"0 18px 70px #0003"}}><LoaderCircle size={35} style={{margin:"0 auto 18px",animation:"spin 1s linear infinite"}}/><h2 style={{fontSize:21,margin:"0 0 10px"}}>Makale oluşturuluyor</h2><p style={{lineHeight:1.6,margin:0}}>{generationStep}</p><small style={{display:"block",marginTop:16,color:"#666"}}>Görseli daha sonra ekleyebilirsiniz. Makale otomatik yayınlanmaz.</small></div></div>}
     <div className="ed-layout">
       <aside className="ed-seo">
         <button type="button" className="ed-toggle" aria-expanded={expanded} aria-controls="checks" onClick={()=>setExpanded(!expanded)}>
