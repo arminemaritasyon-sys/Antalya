@@ -54,6 +54,8 @@ function inlineContent(line: string, keyPrefix: string, allowedInternalPaths: Se
 }
 
 function articleContent(content: string, allowedInternalPaths: Set<string>) {
+  // The article starts with H1; normalize an initial H3 to H2 for screen readers.
+  let hasSectionHeading = false;
   return content.split(/\r?\n/).map((line, index) => {
     const trimmed = line.trim();
     if (!trimmed) return null;
@@ -71,7 +73,8 @@ function articleContent(content: string, allowedInternalPaths: Set<string>) {
         ? (markdownHeading[1].length === 3 ? 3 : 2)
         : 0;
     const headingText = explicitHeading?.[2] || markdownHeading?.[2];
-    if (headingLevel === 2 && headingText) {
+    if ((headingLevel === 2 || (headingLevel === 3 && !hasSectionHeading)) && headingText) {
+      hasSectionHeading = true;
       return <h2 key={index} style={{ fontSize: 26, lineHeight: 1.3, margin: "34px 0 14px" }}>{inlineContent(headingText, "h" + index, allowedInternalPaths)}</h2>;
     }
     if (headingLevel === 3 && headingText) {
