@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import Link from "next/link";
 import type { BlogPost as Post } from "@/lib/blogs";
@@ -21,6 +21,13 @@ export default function BlogPanelClient({ editorId }: { editorId?: number | "new
  const [loginBusy,setLoginBusy]=useState(false);
  const [loginError,setLoginError]=useState("");
  const [posts,setPosts]=useState<Post[]>([]);
+ const [page,setPage]=useState(1);
+ const [total,setTotal]=useState(0);
+ const pageSize=20;
+ const totalPages=Math.max(1,Math.ceil(total/pageSize));
+ const listKey=JSON.stringify([page,search.trim(),filter]);
+ const lastList=useRef("");
+ const requestSerial=useRef(0);
  const [loadingPosts,setLoadingPosts]=useState(false);
  const [postMessage,setPostMessage]=useState("");
 
@@ -29,22 +36,37 @@ export default function BlogPanelClient({ editorId }: { editorId?: number | "new
  }
 
  async function loadPosts(secret: string) {
+   const requestId = ++requestSerial.current;
+   const requestedKey = listKey;
+   const isList = editorId === undefined;
+   const query = new URLSearchParams({ view:"list", page:String(page), q:search.trim(), filter });
+   const path = isList ? "/api/blog-panel/posts?" + query.toString() : "/api/blog-panel/posts";
    const controller = new AbortController();
    const timer = window.setTimeout(() => controller.abort(), 20000);
    try {
-     const response = await fetch("/api/blog-panel/posts", {
+     const response = await fetch(path, {
        headers: { "x-blog-panel-password": secret },
        cache: "no-store",
        signal: controller.signal
      });
      if (response.status === 401) {
-       sessionStorage.removeItem("antalya_blog_panel_session");
+       try { sessionStorage.removeItem("antalya_blog_panel_session"); } catch {}
        throw new Error("Oturum doğrulanamadı. Şifreni yeniden gir.");
      }
      const data = await response.json().catch(() => null);
      if (!response.ok) throw new Error(data?.error || "Yazılar yüklenemedi (" + response.status + "). Yeniden deneyin.");
-     if (!Array.isArray(data)) throw new Error("Geçersiz sunucu yanıtı. Yeniden deneyin.");
-     setPosts(data);
+     if (requestId !== requestSerial.current) return;
+     if (isList) {
+       if (!Array.isArray(data?.posts) || !Number.isFinite(data?.total)) throw new Error("Geçersiz liste yanıtı. Yeniden deneyin.");
+       lastList.current = requestedKey;
+       setPosts(data.posts);
+       setTotal(data.total);
+       const maxPage = Math.max(1, Math.ceil(data.total / pageSize));
+       if (page > maxPage) setPage(maxPage);
+     } else {
+       if (!Array.isArray(data)) throw new Error("Geçersiz sunucu yanıtı. Yeniden deneyin.");
+       setPosts(data);
+     }
    } catch (e) {
      if (controller.signal.aborted) throw new Error("Sunucu 20 saniye içinde yanıt vermedi. Bağlantını kontrol edip yeniden dene.");
      throw e;
@@ -53,11 +75,15 @@ export default function BlogPanelClient({ editorId }: { editorId?: number | "new
    }
  }
  useEffect(()=>{
-   const saved=sessionStorage.getItem("antalya_blog_panel_session");
-   if (editorId === undefined) {
-     const notice=sessionStorage.getItem("antalya_editor_notice");
-     if (notice) {setPostMessage(notice);sessionStorage.removeItem("antalya_editor_notice");}
-   }
+   setChecking(true);
+   let saved: string | null = null;
+   try {
+     saved=sessionStorage.getItem("antalya_blog_panel_session");
+     if (editorId === undefined) {
+       const notice=sessionStorage.getItem("antalya_editor_notice");
+       if (notice) {setPostMessage(notice);sessionStorage.removeItem("antalya_editor_notice");}
+     }
+   } catch { /* Storage may be disabled in a private browser; manual sign-in still works. */ }
    if (!saved) {setChecking(false);return;}
    setPassword(saved);
    loadPosts(saved).then(()=>setUnlocked(true)).catch((e)=>{
@@ -66,17 +92,26 @@ export default function BlogPanelClient({ editorId }: { editorId?: number | "new
  },[editorId]);
  async function login(e:React.FormEvent){
    e.preventDefault(); setLoginBusy(true); setLoginError("");
-   try{await loadPosts(password);sessionStorage.setItem("antalya_blog_panel_session",password);setUnlocked(true);}
+   try{await loadPosts(password);try{sessionStorage.setItem("antalya_blog_panel_session",password);}catch{}setUnlocked(true);}
    catch(err){setLoginError(err instanceof Error?err.message:"Giriş yapılamadı.");}
    finally{setLoginBusy(false);}
  }
 
  async function refreshPosts() {
+   const nextId=requestSerial.current+1;
    setLoadingPosts(true);
    try { await loadPosts(password); }
-   catch (e) { setPostMessage(e instanceof Error ? e.message : "Liste alınamadı."); }
-   finally { setLoadingPosts(false); }
+   catch(e) {
+     if(nextId===requestSerial.current) setPostMessage(e instanceof Error ? e.message : "Liste alınamadı.");
+   }
+   finally { if(nextId===requestSerial.current) setLoadingPosts(false); }
  }
+
+ useEffect(()=>{
+   if (!unlocked || editorId !== undefined || lastList.current === listKey) return;
+   const timer=window.setTimeout(()=>{void refreshPosts();},180);
+   return ()=>window.clearTimeout(timer);
+ },[unlocked,editorId,listKey,password]);
 
  async function deletePost(post: Post) {
    if (!window.confirm('“' + post.title + '” yazısı silinsin mi?')) return;
@@ -87,8 +122,8 @@ export default function BlogPanelClient({ editorId }: { editorId?: number | "new
        body: JSON.stringify({ id: post.id })
      });
      if (!response.ok) throw new Error((await response.json()).error || "Silinemedi.");
-     setPosts(items => items.filter(item => item.id !== post.id));
      setPostMessage("Yazı silindi.");
+     await refreshPosts();
    } catch (error) {
      setPostMessage(error instanceof Error ? error.message : "Silme başarısız.");
    }
@@ -109,8 +144,7 @@ export default function BlogPanelClient({ editorId }: { editorId?: number | "new
    if (editorId !== "new" && !post) return <main style={{padding:24}}>Yazı bulunamadı. <Link href="/blog-panel">Yazılara dön</Link></main>;
    return <ArticleEditor key={editorId} current={post} posts={posts} password={password} />;
  }
- const query=search.trim().toLocaleLowerCase("tr-TR");
- const visible=posts.filter(p=>(filter==="all" || p.status===filter) && (!query || (p.title+" "+p.slug+" "+(p.focus_keyword??"")).toLocaleLowerCase("tr-TR").includes(query)));
+ const visible=posts;
  return <main style={{minHeight:"100vh",background:"#f4f0ed",color:"#282321",padding:"18px 12px 50px",fontFamily:"Arial,sans-serif"}}>
   <div style={{maxWidth:850,margin:"0 auto"}}>
    <header style={{...card,background:"#38262a",color:"#fff",border:0,padding:"22px 20px",marginBottom:13}}>
@@ -121,7 +155,7 @@ export default function BlogPanelClient({ editorId }: { editorId?: number | "new
      {postMessage && <p role="status" style={{margin:"5px 3px",color:"#7b263d"}}>{postMessage}</p>}
        <div style={{...card,display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}>
          <div>
-           <h2 style={{margin:0,fontSize:18}}>Yazılar ve taslaklar ({posts.length})</h2>
+           <h2 style={{margin:0,fontSize:18}}>Yazılar ve taslaklar ({total})</h2>
            <button type="button" disabled={loadingPosts} onClick={()=>{setPostMessage("");void refreshPosts();}}
              style={{...button,background:"transparent",color:"#7b263d",padding:"8px 0 0"}}>
              {loadingPosts ? "Yenileniyor…" : "Listeyi yenile"}
@@ -129,12 +163,12 @@ export default function BlogPanelClient({ editorId }: { editorId?: number | "new
          </div>
          <Link href="/blog-panel/makale" style={{...button,whiteSpace:"nowrap",display:"inline-flex",alignItems:"center",minHeight:44}}>Yeni makale</Link>
        </div>
-     {posts.length > 0 && <div style={{display:"flex",gap:8}}>
-       <input type="search" aria-label="Yazılarda ara" placeholder="Yazılarda ara" style={{...input,minWidth:0}} value={search} onChange={e=>setSearch(e.target.value)}/>
-       <select aria-label="Yayın durumu" style={{...input,width:"auto",maxWidth:"50%"}} value={filter} onChange={e=>setFilter(e.target.value)}>
+     <div style={{display:"flex",gap:8}}>
+       <input type="search" aria-label="Yazılarda ara" placeholder="Yazılarda ara" style={{...input,minWidth:0}} value={search} onChange={e=>{setSearch(e.target.value);setPage(1);}}/>
+       <select aria-label="Yayın durumu" style={{...input,width:"auto",maxWidth:"50%"}} value={filter} onChange={e=>{setFilter(e.target.value);setPage(1);}}>
          <option value="all">Tümü</option><option value="draft">Taslaklar</option><option value="published">Yayında</option>
        </select>
-     </div>}
+     </div>
      {loadingPosts ? <div style={card}>Yazılar yükleniyor…</div> : visible.map(post=><article key={post.id} style={{...card,display:"flex",gap:12,alignItems:"center",flexWrap:"wrap"}}>
        <div style={{flex:"1 1 160px",minWidth:0}}>
          <strong style={{display:"block",overflowWrap:"anywhere",fontSize:15,lineHeight:1.4}}>{post.title}</strong>
@@ -144,7 +178,12 @@ export default function BlogPanelClient({ editorId }: { editorId?: number | "new
        <Link href={"/blog-panel/makale?id="+post.id} prefetch={false} style={{...button,padding:"11px 12px"}}>Düzenle</Link>
        <button onClick={()=>void deletePost(post)} style={{...button,padding:"10px 11px",fontSize:14,background:"#fff",color:"#a42f43",border:"1px solid #ead3d7"}}>Sil</button>
      </article>)}
-     {!loadingPosts&&!visible.length&&<div style={card}>{posts.length ? "Eşleşen yazı yok." : "Henüz blog yazısı yok."}</div>}
+     {!loadingPosts&&!visible.length&&<div style={card}>{search.trim() || filter!=="all" ? "Eşleşen yazı yok." : "Henüz blog yazısı yok."}</div>}
+     {total > 0 && <nav aria-label="Yazı sayfaları" style={{...card,display:"flex",gap:8,justifyContent:"space-between",alignItems:"center"}}>
+       <button type="button" disabled={page<=1||loadingPosts} onClick={()=>setPage(p=>p-1)} style={{...button,opacity:page<=1?0.45:1}}>Önceki</button>
+       <span aria-live="polite" style={{textAlign:"center",fontSize:14}}><b>{page} / {totalPages}</b><br/>{total} kayıt · 20 / sayfa</span>
+       <button type="button" disabled={page>=totalPages||loadingPosts} onClick={()=>setPage(p=>p+1)} style={{...button,opacity:page>=totalPages?0.45:1}}>Sonraki</button>
+     </nav>}
    </section>
    <footer style={{textAlign:"center",fontSize:11,color:"#9a8c88",padding:20}}>ANTALYA · BLOG YAYIN MASASI</footer>
   </div>

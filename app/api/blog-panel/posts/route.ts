@@ -13,6 +13,28 @@ export async function GET(req: Request) {
     const database = process.env.DATABASE_URL;
     if (!database) return error("Veritabanı bağlantısı yapılandırılmamış.", 503);
     const sql = neon(database);
+    const params = new URL(req.url).searchParams;
+    if (params.get("view") === "list") {
+      const size = 20;
+      const requested = Number(params.get("page") || "1");
+      const page = Number.isSafeInteger(requested) && requested > 0 ? Math.min(requested, 1000000) : 1;
+      const rawFilter = params.get("filter");
+      const filter = rawFilter === "published" || rawFilter === "draft" ? rawFilter : "all";
+      const query = clean(params.get("q"), 120).toLocaleLowerCase("tr-TR");
+      const rows = await sql`WITH filtered AS (
+        SELECT id, slug, title, status, focus_keyword, updated_at FROM blog_posts
+        WHERE (${filter} = 'all' OR status = ${filter})
+          AND (${query} = '' OR strpos(lower(title || ' ' || slug || ' ' || coalesce(focus_keyword,'')), ${query}) > 0)
+      ), page_rows AS (
+        SELECT * FROM filtered ORDER BY updated_at DESC, id DESC LIMIT ${size} OFFSET ${(page-1)*size}
+      )
+      SELECT (SELECT COUNT(*) FROM filtered) AS total,
+        COALESCE((SELECT jsonb_agg(to_jsonb(p) ORDER BY p.updated_at DESC, p.id DESC) FROM page_rows p),'[]'::jsonb) AS posts`;
+      const result = rows[0];
+      const posts = Array.isArray(result?.posts) ? result.posts.map((row: Record<string, unknown>) => ({...row, id:Number(row.id)})) : [];
+      return Response.json({ posts, total: Number(result?.total || 0), page, pageSize: size },
+        { headers: { "Cache-Control": "private, no-store" } });
+    }
     const posts = await sql`SELECT id,slug,title,excerpt,content,seo_title,seo_description,keywords,focus_keyword,cover_image,cover_alt,status,created_at,updated_at
       FROM blog_posts ORDER BY updated_at DESC`;
     return Response.json(posts.map(row => ({
