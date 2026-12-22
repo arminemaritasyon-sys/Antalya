@@ -16,10 +16,7 @@ export async function GET(req: Request) {
     const sql = neon(process.env.DATABASE_URL);
     await sql`CREATE TABLE IF NOT EXISTS seo_audit_runs (id BIGSERIAL PRIMARY KEY, checked_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), sitemap_status INTEGER NOT NULL DEFAULT 0, pages_checked INTEGER NOT NULL DEFAULT 0, issue_count INTEGER NOT NULL DEFAULT 0, results JSONB NOT NULL DEFAULT '[]'::jsonb)`;
     const runs = await sql`SELECT id,checked_at,sitemap_status,pages_checked,issue_count,results FROM seo_audit_runs ORDER BY checked_at DESC LIMIT 10`;
-    let blog = null;
-    try { const rows = await sql`SELECT enabled,interval_minutes,next_run_at,last_run_at,last_status,last_message,last_post_url FROM blog_automation_settings WHERE id=1`; blog = rows[0] || null; }
-    catch (error) { console.error('[seo-automation] Blog durumu okunamadı:', error); }
-    return NextResponse.json({ runs, blog }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ runs }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("[seo-automation] Rapor okunamadı:", error);
     return NextResponse.json({ error: error instanceof Error ? error.message : "SEO raporu okunamadı." }, { status: 503 });
