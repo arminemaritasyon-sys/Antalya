@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useMemo, useState } from "react";
 import { Listing } from "./data";
 import { getIndexedLocationPaths, locationSlug } from "@/lib/locations";
-import { Menu, Search, X, MapPin, ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
+import { Menu, Search, X, MapPin, ArrowRight } from "lucide-react";
 
 type HomeBlog = { slug: string; title: string; excerpt: string; cover_image?: string };
 
@@ -19,10 +19,6 @@ export default function HomeClient({ listings, blogs = [], children, showHomeSeo
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [blogPage, setBlogPage] = useState(1);
-  const BLOGS_PER_PAGE = 10;
-  const blogPageCount = Math.max(1, Math.ceil(blogs.length / BLOGS_PER_PAGE));
-  const visibleBlogs = blogs.slice((blogPage - 1) * BLOGS_PER_PAGE, blogPage * BLOGS_PER_PAGE);
   const areas = useMemo(() => {
     const validPaths = getIndexedLocationPaths(listings);
     const grouped = new Map<string, { href: string; label: string }>();
@@ -83,7 +79,32 @@ export default function HomeClient({ listings, blogs = [], children, showHomeSeo
       <p>Yayınlanmış ilan bulunan bölgeleri seçerek ilgili kayıtları görüntüleyin.</p>
       <div className="area-directory-links">{areas.map(({ href, label }) => <Link key={href} href={href}><MapPin size={14}/>{label}</Link>)}</div>
     </nav>}
-    {blogs.length > 0 && <section className="home-blog-section" aria-label="Yayınlanan blog yazıları"><h2>Antalya Rehberi ve Blog Yazıları</h2><div className="home-blog-list">{visibleBlogs.map(blog => <article className="home-blog-item" key={blog.slug}><div className="home-blog-copy"><h3><Link href={"/blog/" + blog.slug}>{blog.title}</Link></h3><p>{(blog.excerpt || "Antalya ve çevresindeki yetişkinlere yönelik rehber, profil değerlendirme, gizlilik ve güvenli iletişim konularında bilgilendirici içerik.").slice(0, 230)}{(blog.excerpt || "").length > 230 ? "…" : ""}</p><Link className="home-blog-readmore" href={"/blog/" + blog.slug}>{blog.title} yazısını oku <ArrowRight size={15}/></Link></div>{blog.cover_image && <Link className="home-blog-image" href={"/blog/" + blog.slug} aria-label={blog.title}><Image src={optimizedImageUrl(blog.cover_image, 420, 65)} alt={blog.title} width={420} height={320} sizes="(max-width: 600px) 42vw, 220px" loading="lazy" quality={65}/></Link>}</article>)}</div>{blogPageCount > 1 && <nav className="home-blog-pagination" aria-label="Blog sayfaları"><button type="button" disabled={blogPage===1} onClick={()=>setBlogPage(p=>Math.max(1,p-1))}><ChevronLeft size={16}/> Previous</button><span>Page {blogPage} of {blogPageCount}</span><button type="button" disabled={blogPage===blogPageCount} onClick={()=>setBlogPage(p=>Math.min(blogPageCount,p+1))}>Next <ChevronRight size={16}/></button></nav>}</section>}
+    {blogs.length > 0 && (
+      <section className="home-blog-section" aria-labelledby="home-blog-title">
+        <h2 id="home-blog-title">Antalya Rehberi ve Blog Yazıları</h2>
+        <div className="home-blog-list">
+          {blogs.map(blog => (
+            <article key={blog.slug} className="home-blog-item">
+              <Link href={"/blog/" + blog.slug} className={blog.cover_image ? "home-blog-link has-cover" : "home-blog-link"}
+                aria-labelledby={"preview-" + blog.slug}>
+                <div className="home-blog-copy">
+                  <h3 id={"preview-" + blog.slug}>{blog.title}</h3>
+                  {blog.excerpt && <p>{blog.excerpt}</p>}
+                  <span className="home-blog-readmore">Devamını oku <ArrowRight size={15} aria-hidden="true" /></span>
+                </div>
+                {blog.cover_image && (
+                  <Image className="home-blog-image" src={optimizedImageUrl(blog.cover_image, 420, 65)}
+                    alt="" width={420} height={320} sizes="(max-width: 600px) 30vw, 180px" loading="lazy" quality={65} />
+                )}
+              </Link>
+            </article>
+          ))}
+        </div>
+        <Link href="/blog#yazilar" className="home-blog-all">
+          Tüm yazıları görüntüle <ArrowRight size={17} aria-hidden="true" />
+        </Link>
+      </section>
+    )}
     {children}
     <section className="notice" id="iletisim"><strong>İlan ve yayın bilgileri</strong><p>Yalnızca 18 yaşını doldurmuş kişilerin, kendi açık rızalarıyla sağladığı içerikler yayınlanabilir. Fotoğraf, iletişim ve profil bilgileri yayın öncesinde doğrulanmalıdır.</p><a href="mailto:iletisim@antalyaescort.cloud">İlan başvurusu için iletişim</a></section>
     <footer className="portal-footer"><strong>ANTALYA VİTRİN</strong><Link href="/blog">Blog ve rehber</Link><span>© 2026 · Tüm hakları saklıdır · 18+</span></footer>
