@@ -1,11 +1,26 @@
 import { authorized } from "@/lib/blog-access";
 import { makeBlogSlug } from "@/lib/blog-format";
+import { getPublishedBlogs } from "@/lib/blogs";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const reply = (error: string, status: number) => Response.json({error},{status});
 const text = (v: unknown, max: number) => String(v ?? "").trim().slice(0,max);
+
+
+// Never trust a model-generated destination. Invalid links become plain text;
+// do not guess a replacement URL from a slug on an unrelated domain.
+function sanitizeGeneratedLinks(content: string, allowed: Set<string>): string {
+  return content
+    .replace(/!?\[([^\]\n]+)\]\(\s*(?:<([^>\n]+)>|([^\s)\n]+))(?:\s+["'][^"'\n]*["'])?\s*\)/g,
+      (_match, label: string, wrapped: string | undefined, bare: string | undefined) => {
+        const target = wrapped || bare || "";
+        return allowed.has(target) ? "[" + label + "](" + target + ")" : label;
+      })
+    .replace(/<https?:\/\/[^>\s]+>/gi, "")
+    .replace(/\b(?:https?:\/\/|www\.)[^\s<>\]\)]+/gi, "");
+}
 
 export async function POST(req: Request) {
   if (!authorized(req)) return reply("Panel oturumu geçersiz.",401);
@@ -17,7 +32,9 @@ export async function POST(req: Request) {
     const existing = Array.isArray(input.existing) ? input.existing.slice(0,80).map((p:Record<string,unknown>)=>({
       title:text(p.title,180),excerpt:text(p.excerpt,360),content:text(p.content,800)
     })) : [];
-    const links = Array.isArray(input.links) ? input.links.slice(0,20).filter((l:Record<string,unknown>)=>typeof l.url==="string" && /^\/(?!\/)[a-z0-9/\-]*$/i.test(l.url)).map((l:Record<string,unknown>)=>({title:text(l.title,180),url:l.url})) : [];
+    const published = await getPublishedBlogs();
+    const validPaths = new Set(["/", "/blog", ...published.map(post => "/blog/" + post.slug)]);
+    const links = Array.isArray(input.links) ? input.links.slice(0,20).filter((l:Record<string,unknown>)=>l && typeof l.url==="string" && validPaths.has(l.url)).map((l:Record<string,unknown>)=>({title:text(l.title,180),url:l.url})) : [];
     const response = await fetch("https://api.openai.com/v1/chat/completions",{
       method:"POST",signal:AbortSignal.timeout(50000),
       headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},
@@ -36,7 +53,7 @@ export async function POST(req: Request) {
     const raw = data.choices?.[0]?.message?.content;
     if (typeof raw !== "string") return reply("AI yanıtı boş geldi.",502);
     const parsed = JSON.parse(raw);
-    const title = text(parsed.title,180), content = text(parsed.content,30000);
+    const title = text(parsed.title,180), content = sanitizeGeneratedLinks(text(parsed.content,30000), new Set<string>(links.map((link: {url: string}) => link.url)));
     if (!title || content.length < 1000) return reply("Oluşturulan makale yetersiz. Tekrar deneyin.",502);
     let slug = makeBlogSlug(text(parsed.slug,100) || title);
     const existingSlugs = new Set(Array.isArray(input.existing) ? input.existing.map((p:Record<string,unknown>)=>String(p.slug)) : []);
