@@ -1,45 +1,73 @@
-import { NextResponse } from "next/server";
-import { timingSafeEqual } from "node:crypto";
-import { ensureBlogTable, makeBlogSlug } from "@/lib/blogs";
-export const runtime="nodejs";
-function authorized(req:Request){
- const expected=process.env.ADMIN_PASSWORD||"", supplied=req.headers.get("x-blog-panel-password")||"";
- if(!expected||!supplied)return false;const a=Buffer.from(expected),b=Buffer.from(supplied);
- return a.length===b.length&&timingSafeEqual(a,b);
+import { authorized } from "@/lib/blog-access";
+import { ensureBlogTable, makeBlogSlug, invalidateBlogList } from "@/lib/blogs";
+
+export const runtime = "nodejs";
+const error = (message: string, status: number) => Response.json({ error: message }, { status });
+const clean = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
+
+export async function GET(req: Request) {
+  if (!authorized(req)) return error("Panel şifresi hatalı.", 401);
+  try {
+    const sql = await ensureBlogTable();
+    const posts = await sql`SELECT id,slug,title,excerpt,content,seo_title,seo_description,keywords,focus_keyword,cover_image,cover_alt,status,created_at,updated_at
+      FROM blog_posts ORDER BY updated_at DESC`;
+    return Response.json(posts.map(row => ({
+      ...row, id: Number(row.id), keywords: Array.isArray(row.keywords) ? row.keywords : []
+    })), { headers: { "Cache-Control": "private, no-store" } });
+  } catch {
+    return error("Yazılar alınamadı.", 503);
+  }
 }
-const clean=(v:unknown,n:number)=>String(v??"").trim().slice(0,n);
-function values(body:any){
- const title=clean(body.title,180),excerpt=clean(body.excerpt,360),content=clean(body.content,30000);
- const seoTitle=clean(body.seo_title,65),seoDescription=clean(body.seo_description,170);
- const keywords=Array.isArray(body.keywords)?body.keywords.map((x:unknown)=>clean(x,80)).filter(Boolean).slice(0,15):[];
- const status=body.status==="published"?"published":"draft";
- if(!title||!content)return null;
- return {title,excerpt,content,seoTitle,seoDescription,keywords,status};
+
+async function save(req: Request, edit: boolean) {
+  if (!authorized(req)) return error("Panel şifresi hatalı.", 401);
+  try {
+    const body = await req.json();
+    const id = Number(body.id), title = clean(body.title, 180);
+    const excerpt = clean(body.excerpt, 360), content = clean(body.content, 30000);
+    const seoTitle = clean(body.seo_title, 65), description = clean(body.seo_description, 170);
+    const focus = clean(body.focus_keyword, 80);
+    const keywords = Array.isArray(body.keywords) ? body.keywords.map((v: unknown) => clean(v, 80)).filter(Boolean).slice(0, 15) : [];
+    const status = body.status === "published" ? "published" : "draft";
+    if (edit && (!Number.isSafeInteger(id) || id < 1)) return error("Yazı seçilmedi.", 400);
+    if (!title || (status === "published" && !content)) return error("Başlık ve yayın için metin gerekli.", 400);
+    if (String(body.content ?? "").trim().length > 30000) return error("Metin en fazla 30.000 karakter olabilir.", 400);
+    const cover = clean(body.cover_image, 500);
+    if (cover && !/^\/api\/media\/blog\/[a-f0-9-]{36}\.(?:jpg|png|webp)$/.test(cover)) return error("Geçersiz kapak görseli.", 400);
+    const alt = cover ? clean(body.cover_alt, 180) : "";
+    const updateCover = typeof body.cover_image === "string";
+    const sql = await ensureBlogTable();
+    const slug = makeBlogSlug(clean(body.slug, 100) || title);
+    const rows = edit
+      ? await sql`UPDATE blog_posts SET title=${title},excerpt=${excerpt},content=${content},
+          seo_title=${seoTitle},seo_description=${description},keywords=${JSON.stringify(keywords)}::jsonb,
+          focus_keyword=CASE WHEN ${typeof body.focus_keyword === "string"} THEN ${focus} ELSE focus_keyword END,
+          cover_image=CASE WHEN ${updateCover} THEN ${cover} ELSE cover_image END,
+          cover_alt=CASE WHEN ${updateCover} THEN ${alt} ELSE cover_alt END,
+          status=${status},updated_at=NOW() WHERE id=${id} RETURNING id,slug`
+      : await sql`INSERT INTO blog_posts(slug,title,excerpt,content,seo_title,seo_description,keywords,focus_keyword,cover_image,cover_alt,status)
+          VALUES(${slug},${title},${excerpt},${content},${seoTitle},${description},${JSON.stringify(keywords)}::jsonb,${focus},${cover},${alt},${status})
+          ON CONFLICT (slug) DO NOTHING RETURNING id,slug`;
+    if (!rows.length) return edit ? error("Yazı bulunamadı.", 404) : error("Bu adres kullanılıyor. Yazı adresini değiştirin.", 409);
+    invalidateBlogList();
+    return Response.json({ ok: true, id: Number(rows[0].id), slug: rows[0].slug });
+  } catch {
+    return error("Yazı kaydedilemedi. İçeriğiniz bu ekranda duruyor.", 503);
+  }
 }
-export async function GET(req:Request){
- if(!authorized(req))return NextResponse.json({error:"Panel şifresi hatalı."},{status:401});
- try{const sql=await ensureBlogTable();const rows=await sql`SELECT id,slug,title,excerpt,content,seo_title,seo_description,keywords,cover_image,status,created_at,updated_at FROM blog_posts ORDER BY updated_at DESC`;
- return NextResponse.json(rows.map((r:any)=>({...r,id:Number(r.id),keywords:Array.isArray(r.keywords)?r.keywords:[],cover_image:String(r.cover_image||"")})),{headers:{"Cache-Control":"no-store"}});
- }catch{return NextResponse.json({error:"Blog listesi alınamadı."},{status:503});}
-}
-export async function POST(req:Request){
- if(!authorized(req))return NextResponse.json({error:"Panel şifresi hatalı."},{status:401});
- try{const b=await req.json(),v=values(b);if(!v)return NextResponse.json({error:"Başlık ve içerik gerekli."},{status:400});
- const sql=await ensureBlogTable(),slug=makeBlogSlug(v.title)+"-"+Date.now().toString(36);
- const rows=await sql`INSERT INTO blog_posts(slug,title,excerpt,content,seo_title,seo_description,keywords,cover_image,status) VALUES(${slug},${v.title},${v.excerpt},${v.content},${v.seoTitle},${v.seoDescription},${JSON.stringify(v.keywords)}::jsonb,'',${v.status}) RETURNING id,slug`;
- return NextResponse.json({ok:true,id:Number(rows[0].id),slug:rows[0].slug});
- }catch{return NextResponse.json({error:"Blog kaydedilemedi."},{status:503});}
-}
-export async function PATCH(req:Request){
- if(!authorized(req))return NextResponse.json({error:"Panel şifresi hatalı."},{status:401});
- try{const b=await req.json(),id=Number(b.id),v=values(b);if(!Number.isInteger(id)||id<1||!v)return NextResponse.json({error:"Blog bilgilerini kontrol et."},{status:400});
- const sql=await ensureBlogTable();const rows=await sql`UPDATE blog_posts SET title=${v.title},excerpt=${v.excerpt},content=${v.content},seo_title=${v.seoTitle},seo_description=${v.seoDescription},keywords=${JSON.stringify(v.keywords)}::jsonb,status=${v.status},updated_at=NOW() WHERE id=${id} RETURNING id`;
- if(!rows.length)return NextResponse.json({error:"Blog bulunamadı."},{status:404});return NextResponse.json({ok:true});
- }catch{return NextResponse.json({error:"Blog güncellenemedi."},{status:503});}
-}
-export async function DELETE(req:Request){
- if(!authorized(req))return NextResponse.json({error:"Panel şifresi hatalı."},{status:401});
- try{const b=await req.json(),id=Number(b.id);if(!Number.isInteger(id)||id<1)return NextResponse.json({error:"Blog seçilmedi."},{status:400});
- const sql=await ensureBlogTable();await sql`DELETE FROM blog_posts WHERE id=${id}`;return NextResponse.json({ok:true});
- }catch{return NextResponse.json({error:"Blog silinemedi."},{status:503});}
+
+export async function POST(req: Request) { return save(req, false); }
+export async function PATCH(req: Request) { return save(req, true); }
+export async function DELETE(req: Request) {
+  if (!authorized(req)) return error("Panel şifresi hatalı.", 401);
+  try {
+    const id = Number((await req.json()).id);
+    if (!Number.isSafeInteger(id) || id < 1) return error("Yazı seçilmedi.", 400);
+    const sql = await ensureBlogTable();
+    await sql`DELETE FROM blog_posts WHERE id=${id}`;
+    invalidateBlogList();
+    return Response.json({ ok: true });
+  } catch {
+    return error("Yazı silinemedi.", 503);
+  }
 }

@@ -1,20 +1,27 @@
 "use client";
 import { useEffect, useState } from "react";
 
-type Post = { id:number; slug:string; title:string; excerpt:string; content:string; seo_title:string; seo_description:string; keywords:string[]; cover_image:string; status:"draft"|"published"; created_at:string };
-const input: React.CSSProperties = { width:"100%", border:"1px solid #ded8d4", borderRadius:9, padding:"12px 13px", minHeight:45, fontSize:15, color:"#272321", background:"#fff", outline:"none" };
+import Link from "next/link";
+import type { BlogPost as Post } from "@/lib/blogs";
+import dynamic from "next/dynamic";
+
+const ArticleEditor = dynamic(() => import("./makale/ArticleEditor"), {
+  loading: () => <p style={{ padding: 24 }}>Editör açılıyor…</p>
+});
+
+const input: React.CSSProperties = { width:"100%", border:"1px solid #ded8d4", borderRadius:9, padding:"12px 13px", minHeight:45, fontSize:16, color:"#272321", background:"#fff", outline:"none" };
 const button: React.CSSProperties = { border:0, borderRadius:9, padding:"12px 15px", background:"#7b263d", color:"#fff", fontWeight:700, fontSize:14, cursor:"pointer" };
 const card: React.CSSProperties = { background:"#fff", border:"1px solid #eee8e4", borderRadius:14, padding:17, boxShadow:"0 8px 24px rgba(45,25,25,.035)" };
-const lines = (s:string) => s.split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean);
-export default function BlogPanelClient(){
+export default function BlogPanelClient({ editorId }: { editorId?: number | "new" }) {
  const [password,setPassword]=useState("");
  const [unlocked,setUnlocked]=useState(false);
+ const [checking,setChecking]=useState(true);
+ const [search,setSearch]=useState("");
+ const [filter,setFilter]=useState("all");
  const [loginBusy,setLoginBusy]=useState(false);
  const [loginError,setLoginError]=useState("");
  const [posts,setPosts]=useState<Post[]>([]);
  const [loadingPosts,setLoadingPosts]=useState(false);
- const [savingPost,setSavingPost]=useState(false);
- const [editor,setEditor]=useState<Post | "new" | null>(null);
  const [postMessage,setPostMessage]=useState("");
 
  async function api(path:string, init:RequestInit={}) {
@@ -33,8 +40,17 @@ export default function BlogPanelClient(){
  }
  useEffect(()=>{
    const saved=sessionStorage.getItem("antalya_blog_panel_session");
-   if(saved){setPassword(saved);loadPosts(saved).then(()=>setUnlocked(true)).catch(()=>{sessionStorage.removeItem("antalya_blog_panel_session");});}
- },[]);
+   if (editorId === undefined) {
+     const notice=sessionStorage.getItem("antalya_editor_notice");
+     if (notice) {setPostMessage(notice);sessionStorage.removeItem("antalya_editor_notice");}
+   }
+   if (!saved) {setChecking(false);return;}
+   setPassword(saved);
+   loadPosts(saved).then(()=>setUnlocked(true)).catch((e)=>{
+     setLoginError(e instanceof Error ? e.message : "Giriş yapılamadı.");
+     sessionStorage.removeItem("antalya_blog_panel_session");
+   }).finally(()=>setChecking(false));
+ },[editorId]);
  async function login(e:React.FormEvent){
    e.preventDefault(); setLoginBusy(true); setLoginError("");
    try{await loadPosts(password);sessionStorage.setItem("antalya_blog_panel_session",password);setUnlocked(true);}
@@ -47,56 +63,6 @@ export default function BlogPanelClient(){
    try { await loadPosts(password); }
    catch (e) { setPostMessage(e instanceof Error ? e.message : "Liste alınamadı."); }
    finally { setLoadingPosts(false); }
- }
-
- function openEditor(value: Post | "new") {
-   setPostMessage("");
-   setEditor(value);
-   window.scrollTo({ top: 0, behavior: "smooth" });
- }
-
- const current = editor === "new" ? null : editor;
- async function savePost(event: React.FormEvent<HTMLFormElement>) {
-   event.preventDefault();
-   if (savingPost || !editor) return;
-   const fields = new FormData(event.currentTarget);
-   const read = (name: string) => String(fields.get(name) ?? "").trim();
-   const action = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
-   if (action !== "draft" && action !== "published") return;
-   const publish = action === "published";
-   if (!publish && current?.status === "published" && !window.confirm("Yazı yayından kaldırılıp taslağa alınsın mı?")) return;
-   const body = {
-     id: current?.id,
-     title: read("title"),
-     content: read("content"),
-     excerpt: read("excerpt"),
-     seo_title: read("seo_title"),
-     seo_description: read("seo_description"),
-     keywords: lines(read("keywords")),
-     status: publish ? "published" : "draft"
-   };
-   if (!body.title || !body.content) {
-     setPostMessage("Başlık ve yazı içeriği gerekli.");
-     return;
-   }
-   setSavingPost(true);
-   setPostMessage("");
-   try {
-     const response = await api("/api/blog-panel/posts", {
-       method: current ? "PATCH" : "POST",
-       headers: { "Content-Type": "application/json" },
-       body: JSON.stringify(body)
-     });
-     const result = await response.json();
-     if (!response.ok) throw new Error(result.error || "Yazı kaydedilemedi.");
-     setEditor(null);
-     setPostMessage(publish ? "Yazı yayında." : "Taslak kaydedildi.");
-     await refreshPosts();
-   } catch (e) {
-     setPostMessage(e instanceof Error ? e.message : "Kaydetme başarısız.");
-   } finally {
-     setSavingPost(false);
-   }
  }
 
  async function deletePost(post: Post) {
@@ -114,6 +80,7 @@ export default function BlogPanelClient(){
      setPostMessage(error instanceof Error ? error.message : "Silme başarısız.");
    }
  }
+ if(checking)return <main role="status" style={{padding:24}}>Yazılar yükleniyor…</main>;
  if(!unlocked)return <main style={{minHeight:"100vh",display:"grid",placeItems:"center",padding:20,background:"#f3efec",fontFamily:"Arial,sans-serif"}}>
    <form onSubmit={login} style={{...card,width:"min(100%,390px)",padding:26,borderRadius:18}}>
      <div style={{fontSize:11,fontWeight:800,letterSpacing:2,color:"#8b3149"}}>ANTALYA · YAYIN MASASI</div>
@@ -124,6 +91,13 @@ export default function BlogPanelClient(){
      <button disabled={loginBusy||!password} style={{...button,width:"100%",marginTop:13}}>{loginBusy?"Kontrol ediliyor…":"Panele gir"}</button>
    </form>
  </main>;
+ if (editorId !== undefined) {
+   const post = editorId === "new" ? undefined : posts.find(p => p.id === editorId);
+   if (editorId !== "new" && !post) return <main style={{padding:24}}>Yazı bulunamadı. <Link href="/blog-panel">Yazılara dön</Link></main>;
+   return <ArticleEditor key={editorId} current={post} posts={posts} password={password} />;
+ }
+ const query=search.trim().toLocaleLowerCase("tr-TR");
+ const visible=posts.filter(p=>(filter==="all" || p.status===filter) && (!query || (p.title+" "+p.slug+" "+(p.focus_keyword??"")).toLocaleLowerCase("tr-TR").includes(query)));
  return <main style={{minHeight:"100vh",background:"#f4f0ed",color:"#282321",padding:"18px 12px 50px",fontFamily:"Arial,sans-serif"}}>
   <div style={{maxWidth:850,margin:"0 auto"}}>
    <header style={{...card,background:"#38262a",color:"#fff",border:0,padding:"22px 20px",marginBottom:13}}>
@@ -132,42 +106,6 @@ export default function BlogPanelClient(){
    </header>
    <section style={{display:"grid",gap:10}}>
      {postMessage && <p role="status" style={{margin:"5px 3px",color:"#7b263d"}}>{postMessage}</p>}
-     {editor ? (
-       <form key={current?.id ?? "new"} onSubmit={savePost}
-         onKeyDown={event => {
-           if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault();
-         }}
-         style={{...card, display:"grid", gap:14}}>
-         <h2 style={{fontSize:20, margin:0}}>{current ? "Yazıyı düzenle" : "Yeni yazı"}</h2>
-         <label>Başlık
-           <input name="title" required maxLength={180} defaultValue={current?.title} style={input} />
-         </label>
-         <label>Özet
-           <textarea name="excerpt" rows={3} maxLength={360} defaultValue={current?.excerpt} style={input} />
-         </label>
-         <label>Yazı içeriği
-           <textarea name="content" required rows={16} maxLength={30000} defaultValue={current?.content} style={{...input,resize:"vertical"}} />
-         </label>
-         <label>SEO başlığı
-           <input name="seo_title" maxLength={65} defaultValue={current?.seo_title} style={input} />
-         </label>
-         <label>Meta açıklaması
-           <textarea name="seo_description" rows={3} maxLength={170} defaultValue={current?.seo_description} style={input} />
-         </label>
-         <label>Anahtar kelimeler
-           <input name="keywords" defaultValue={current?.keywords.join(", ")} placeholder="Virgülle ayırın" style={input} />
-         </label>
-         <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
-           <button type="submit" value="draft" disabled={savingPost} style={{...button,background:"#62575a"}}>
-             {current?.status==="published" ? "Taslağa al" : "Taslağı kaydet"}
-           </button>
-           <button type="submit" value="published" disabled={savingPost} style={button}>
-             {current?.status==="published" ? "Güncelle" : "Yayınla"}
-           </button>
-           <button type="button" disabled={savingPost} onClick={()=>{setEditor(null);setPostMessage("");}} style={{...button,background:"#f4f0ed",color:"#62575a"}}>İptal</button>
-         </div>
-       </form>
-     ) : <>
        <div style={{...card,display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}>
          <div>
            <h2 style={{margin:0,fontSize:18}}>Yazılar ve taslaklar ({posts.length})</h2>
@@ -176,11 +114,24 @@ export default function BlogPanelClient(){
              {loadingPosts ? "Yenileniyor…" : "Listeyi yenile"}
            </button>
          </div>
-         <button style={button} onClick={()=>openEditor("new")}>Yeni yazı</button>
+         <Link href="/blog-panel/makale" style={{...button,whiteSpace:"nowrap",display:"inline-flex",alignItems:"center",minHeight:44}}>Yeni makale</Link>
        </div>
-     {loadingPosts?<div style={card}>Bloglar yükleniyor…</div>:posts.map(post=><article key={post.id} style={{...card,display:"flex",gap:12,alignItems:"center",flexWrap:"wrap"}}><div style={{flex:"1 1 160px",minWidth:0}}><strong style={{display:"block",overflowWrap:"anywhere",fontSize:14,lineHeight:1.4}}>{post.title}</strong><span style={{fontSize:11,color:post.status==="published"?"#26764a":"#987d46"}}>{post.status==="published"?"YAYINDA":"TASLAK"} · {new Date(post.created_at).toLocaleDateString("tr-TR")}</span></div><button onClick={()=>openEditor(post)} style={{...button,padding:"9px 11px",fontSize:12}}>Düzenle</button><button onClick={()=>void deletePost(post)} style={{...button,padding:"9px 11px",fontSize:12,background:"#fff",color:"#a42f43",border:"1px solid #ead3d7"}}>Sil</button></article>)}
-     {!loadingPosts&&!posts.length&&<div style={card}>Henüz blog yazısı yok.</div>}
-     </>}
+     {posts.length > 0 && <div style={{display:"flex",gap:8}}>
+       <input type="search" aria-label="Yazılarda ara" placeholder="Yazılarda ara" style={{...input,minWidth:0}} value={search} onChange={e=>setSearch(e.target.value)}/>
+       <select aria-label="Yayın durumu" style={{...input,width:"auto",maxWidth:"50%"}} value={filter} onChange={e=>setFilter(e.target.value)}>
+         <option value="all">Tümü</option><option value="draft">Taslaklar</option><option value="published">Yayında</option>
+       </select>
+     </div>}
+     {loadingPosts ? <div style={card}>Yazılar yükleniyor…</div> : visible.map(post=><article key={post.id} style={{...card,display:"flex",gap:12,alignItems:"center",flexWrap:"wrap"}}>
+       <div style={{flex:"1 1 160px",minWidth:0}}>
+         <strong style={{display:"block",overflowWrap:"anywhere",fontSize:15,lineHeight:1.4}}>{post.title}</strong>
+         <span style={{fontSize:12,color:post.status==="published"?"#26764a":"#785f32"}}>{post.status==="published"?"YAYINDA":"TASLAK"} · {new Date(post.updated_at).toLocaleDateString("tr-TR")}</span>
+         {post.status==="published" && <a href={"/blog/"+post.slug+"#makale"} style={{display:"block",paddingTop:5,color:"#7b263d",fontSize:14}}>Görüntüle</a>}
+       </div>
+       <Link href={"/blog-panel/makale?id="+post.id} prefetch={false} style={{...button,padding:"11px 12px"}}>Düzenle</Link>
+       <button onClick={()=>void deletePost(post)} style={{...button,padding:"10px 11px",fontSize:14,background:"#fff",color:"#a42f43",border:"1px solid #ead3d7"}}>Sil</button>
+     </article>)}
+     {!loadingPosts&&!visible.length&&<div style={card}>{posts.length ? "Eşleşen yazı yok." : "Henüz blog yazısı yok."}</div>}
    </section>
    <footer style={{textAlign:"center",fontSize:11,color:"#9a8c88",padding:20}}>ANTALYA · BLOG YAYIN MASASI</footer>
   </div>
