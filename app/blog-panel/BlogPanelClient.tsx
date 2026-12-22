@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { BlogPost as Post } from "@/lib/blogs";
 import dynamic from "next/dynamic";
 
+class SessionExpired extends Error {}
 const ArticleEditor = dynamic(() => import("./makale/ArticleEditor"), {
   loading: () => <p style={{ padding: 24 }}>Editör açılıyor…</p>
 });
@@ -20,6 +21,11 @@ export default function BlogPanelClient({ editorId }: { editorId?: number | "new
  const [filter,setFilter]=useState("all");
  const [loginBusy,setLoginBusy]=useState(false);
  const [loginError,setLoginError]=useState("");
+ const [initialError,setInitialError]=useState("");
+ const [retryLoad,setRetryLoad]=useState(0);
+ const [comparisonReady,setComparisonReady]=useState(false);
+ const [comparisonError,setComparisonError]=useState("");
+ const [retryComparison,setRetryComparison]=useState(0);
  const [posts,setPosts]=useState<Post[]>([]);
  const [page,setPage]=useState(1);
  const [total,setTotal]=useState(0);
@@ -40,7 +46,8 @@ export default function BlogPanelClient({ editorId }: { editorId?: number | "new
    const requestedKey = listKey;
    const isList = editorId === undefined;
    const query = new URLSearchParams({ view:"list", page:String(page), q:search.trim(), filter });
-   const path = isList ? "/api/blog-panel/posts?" + query.toString() : "/api/blog-panel/posts";
+   const editorQuery = new URLSearchParams({view:"editor",articleId:typeof editorId==="number"?String(editorId):"0"});
+   const path = "/api/blog-panel/posts?" + (isList ? query : editorQuery).toString();
    const controller = new AbortController();
    const timer = window.setTimeout(() => controller.abort(), 20000);
    try {
@@ -51,7 +58,7 @@ export default function BlogPanelClient({ editorId }: { editorId?: number | "new
      });
      if (response.status === 401) {
        try { sessionStorage.removeItem("antalya_blog_panel_session"); } catch {}
-       throw new Error("Oturum doğrulanamadı. Şifreni yeniden gir.");
+       throw new SessionExpired("Oturum doğrulanamadı. Şifreni yeniden gir.");
      }
      const data = await response.json().catch(() => null);
      if (!response.ok) throw new Error(data?.error || "Yazılar yüklenemedi (" + response.status + "). Yeniden deneyin.");
@@ -76,6 +83,9 @@ export default function BlogPanelClient({ editorId }: { editorId?: number | "new
  }
  useEffect(()=>{
    setChecking(true);
+   setInitialError("");
+   setComparisonReady(false);
+   setComparisonError("");
    let saved: string | null = null;
    try {
      saved=sessionStorage.getItem("antalya_blog_panel_session");
@@ -83,18 +93,63 @@ export default function BlogPanelClient({ editorId }: { editorId?: number | "new
        const notice=sessionStorage.getItem("antalya_editor_notice");
        if (notice) {setPostMessage(notice);sessionStorage.removeItem("antalya_editor_notice");}
      }
-   } catch { /* Storage may be disabled in a private browser; manual sign-in still works. */ }
-   if (!saved) {setChecking(false);return;}
-   setPassword(saved);
-   loadPosts(saved).then(()=>setUnlocked(true)).catch((e)=>{
-     setLoginError(e instanceof Error ? e.message : "Giriş yapılamadı.");
+   } catch {}
+   const secret=saved || "";
+   setPassword(secret);
+   // Always try the secure session cookie, including when no old sessionStorage entry exists.
+   loadPosts(secret).then(()=>{
+     setUnlocked(true);
+     try { sessionStorage.removeItem("antalya_blog_panel_session"); } catch {}
+   }).catch(e=>{
+     if (e instanceof SessionExpired) {
+       setUnlocked(false);
+       if (secret) setLoginError(e.message);
+       else setLoginError("");
+     } else {
+       setInitialError(e instanceof Error ? e.message : "Yazılar yüklenemedi.");
+     }
    }).finally(()=>setChecking(false));
- },[editorId]);
+ },[editorId,retryLoad]);
+
  async function login(e:React.FormEvent){
    e.preventDefault(); setLoginBusy(true); setLoginError("");
-   try{await loadPosts(password);try{sessionStorage.setItem("antalya_blog_panel_session",password);}catch{}setUnlocked(true);}
-   catch(err){setLoginError(err instanceof Error?err.message:"Giriş yapılamadı.");}
+   try {
+     await loadPosts(password);
+     setUnlocked(true);
+     setInitialError("");
+     try { sessionStorage.removeItem("antalya_blog_panel_session"); } catch {}
+   } catch(err){setLoginError(err instanceof Error?err.message:"Giriş yapılamadı.");}
    finally{setLoginBusy(false);}
+ }
+
+ // The editor opens with the selected article and small previews. Full archive
+ // text is downloaded separately, and incomplete checks are labelled in the editor.
+ useEffect(()=>{
+   if (!unlocked || checking || editorId === undefined) return;
+   const controller = new AbortController();
+   let stopped=false;
+   const timer=window.setTimeout(()=>controller.abort(),20000);
+   setComparisonReady(false);
+   setComparisonError("");
+   fetch("/api/blog-panel/posts",{
+     headers:{"x-blog-panel-password":password},cache:"no-store",signal:controller.signal
+   }).then(async response=>{
+     const data=await response.json().catch(()=>null);
+     if (!response.ok || !Array.isArray(data)) throw new Error("Arşiv kontrolü yüklenemedi.");
+     if(!stopped){setPosts(data);setComparisonReady(true);}
+   }).catch(()=>{
+     if(!stopped)setComparisonError("Tam arşiv kontrolü yüklenemedi. Yeniden deneyin.");
+   }).finally(()=>window.clearTimeout(timer));
+   return ()=>{stopped=true;window.clearTimeout(timer);controller.abort();};
+ },[unlocked,checking,editorId,password,retryComparison]);
+
+ async function signOut() {
+   try {
+     const response=await fetch("/api/blog-panel/session",{method:"DELETE",cache:"no-store"});
+     if(!response.ok)throw new Error("Çıkış yapılamadı.");
+     try { sessionStorage.removeItem("antalya_blog_panel_session"); } catch {}
+     setPassword("");setUnlocked(false);setPosts([]);setLoginError("");lastList.current="";
+   } catch(e) {setPostMessage(e instanceof Error?e.message:"Çıkış yapılamadı.");}
  }
 
  async function refreshPosts() {
@@ -102,7 +157,10 @@ export default function BlogPanelClient({ editorId }: { editorId?: number | "new
    setLoadingPosts(true);
    try { await loadPosts(password); }
    catch(e) {
-     if(nextId===requestSerial.current) setPostMessage(e instanceof Error ? e.message : "Liste alınamadı.");
+     if(nextId===requestSerial.current) {
+       if(e instanceof SessionExpired) {setUnlocked(false);setPassword("");setLoginError(e.message);}
+       else setPostMessage(e instanceof Error ? e.message : "Liste alınamadı.");
+     }
    }
    finally { if(nextId===requestSerial.current) setLoadingPosts(false); }
  }
@@ -128,7 +186,8 @@ export default function BlogPanelClient({ editorId }: { editorId?: number | "new
      setPostMessage(error instanceof Error ? error.message : "Silme başarısız.");
    }
  }
- if(checking)return <main role="status" style={{padding:24}}>Yazılar yükleniyor…</main>;
+ if(checking)return <main role="status" style={{padding:24}}>Panel açılıyor…</main>;
+ if(initialError)return <main style={{padding:24}}><p role="alert">{initialError}</p><button type="button" style={button} onClick={()=>setRetryLoad(v=>v+1)}>Yeniden dene</button> <button type="button" style={{...button,background:"#555"}} onClick={()=>{setInitialError("");setUnlocked(false);}}>Şifreyle giriş</button></main>;
  if(!unlocked)return <main style={{minHeight:"100vh",display:"grid",placeItems:"center",padding:20,background:"#f3efec",fontFamily:"Arial,sans-serif"}}>
    <form onSubmit={login} style={{...card,width:"min(100%,390px)",padding:26,borderRadius:18}}>
      <div style={{fontSize:11,fontWeight:800,letterSpacing:2,color:"#8b3149"}}>ANTALYA · YAYIN MASASI</div>
@@ -142,7 +201,7 @@ export default function BlogPanelClient({ editorId }: { editorId?: number | "new
  if (editorId !== undefined) {
    const post = editorId === "new" ? undefined : posts.find(p => p.id === editorId);
    if (editorId !== "new" && !post) return <main style={{padding:24}}>Yazı bulunamadı. <Link href="/blog-panel">Yazılara dön</Link></main>;
-   return <ArticleEditor key={editorId} current={post} posts={posts} password={password} />;
+   return <ArticleEditor key={editorId} current={post} posts={posts} password={password} comparisonReady={comparisonReady} comparisonError={comparisonError} retryComparison={()=>setRetryComparison(v=>v+1)} />;
  }
  const visible=posts;
  return <main style={{minHeight:"100vh",background:"#f4f0ed",color:"#282321",padding:"18px 12px 50px",fontFamily:"Arial,sans-serif"}}>
@@ -150,6 +209,7 @@ export default function BlogPanelClient({ editorId }: { editorId?: number | "new
    <header style={{...card,background:"#38262a",color:"#fff",border:0,padding:"22px 20px",marginBottom:13}}>
     <div style={{fontSize:10,letterSpacing:2,fontWeight:800,color:"#e6b9c4"}}>ANTALYA · İÇERİK YAYIN MASASI</div>
     <h1 style={{fontSize:26,margin:"7px 0 4px"}}>Blog yönetimi</h1>
+    <button type="button" onClick={()=>void signOut()} style={{...button,background:"transparent",padding:"4px 0"}}>Çıkış yap</button>
    </header>
    <section style={{display:"grid",gap:10}}>
      {postMessage && <p role="status" style={{margin:"5px 3px",color:"#7b263d"}}>{postMessage}</p>}

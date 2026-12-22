@@ -1,4 +1,4 @@
-import { authorized } from "@/lib/blog-access";
+import { authorized, blogReadHeaders } from "@/lib/blog-access";
 import { neon } from "@neondatabase/serverless";
 import { ensureBlogTable, makeBlogSlug, invalidateBlogList } from "@/lib/blogs";
 
@@ -14,6 +14,7 @@ export async function GET(req: Request) {
     if (!database) return error("Veritabanı bağlantısı yapılandırılmamış.", 503);
     const sql = neon(database);
     const params = new URL(req.url).searchParams;
+    const headers = blogReadHeaders(req);
     if (params.get("view") === "list") {
       const size = 20;
       const requested = Number(params.get("page") || "1");
@@ -33,13 +34,20 @@ export async function GET(req: Request) {
       const result = rows[0];
       const posts = Array.isArray(result?.posts) ? result.posts.map((row: Record<string, unknown>) => ({...row, id:Number(row.id)})) : [];
       return Response.json({ posts, total: Number(result?.total || 0), page, pageSize: size },
-        { headers: { "Cache-Control": "private, no-store" } });
+        { headers });
+    }
+    if (params.get("view") === "editor") {
+      const rawId = Number(params.get("articleId") || "0");
+      const articleId = Number.isSafeInteger(rawId) && rawId > 0 ? rawId : 0;
+      const posts = await sql`SELECT id,slug,title,excerpt,CASE WHEN id=${articleId} THEN content ELSE left(content,400) END AS content,seo_title,seo_description,keywords,focus_keyword,cover_image,cover_alt,status,created_at,updated_at
+        FROM blog_posts ORDER BY updated_at DESC,id DESC`;
+      return Response.json(posts.map(row=>({...row,id:Number(row.id),keywords:Array.isArray(row.keywords)?row.keywords:[]})),{headers});
     }
     const posts = await sql`SELECT id,slug,title,excerpt,content,seo_title,seo_description,keywords,focus_keyword,cover_image,cover_alt,status,created_at,updated_at
       FROM blog_posts ORDER BY updated_at DESC`;
     return Response.json(posts.map(row => ({
       ...row, id: Number(row.id), keywords: Array.isArray(row.keywords) ? row.keywords : []
-    })), { headers: { "Cache-Control": "private, no-store" } });
+    })), { headers });
   } catch {
     return error("Yazılar alınamadı.", 503);
   }

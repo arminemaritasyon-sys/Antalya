@@ -7,7 +7,7 @@ import { makeBlogSlug } from "@/lib/blog-format";
 import { articleContent } from "@/app/blog/ArticleBody";
 import { analyze, compare, indexPosts, type Fields } from "./analysis";
 
-type Props = { current?: BlogPost; posts: BlogPost[]; password: string };
+type Props = { current?: BlogPost; posts: BlogPost[]; password: string; comparisonReady?: boolean; comparisonError?: string; retryComparison?: () => void };
 
 function initial(post?: BlogPost): Fields {
   return {
@@ -64,7 +64,7 @@ function editorialWarnings(content: string, title: string, posts: BlogPost[], al
   return warnings;
 }
 
-export default function ArticleEditor({ current, posts, password }: Props) {
+export default function ArticleEditor({ current, posts, password, comparisonReady=true, comparisonError="", retryComparison }: Props) {
   const [f, set] = useState(() => initial(current));
   const [preview, setPreview] = useState(false);
   const [generating, setGenerating] = useState(false);
@@ -187,6 +187,7 @@ export default function ArticleEditor({ current, posts, password }: Props) {
     if (published && status === "draft" && !window.confirm("Yazı yayından kaldırılıp taslağa alınsın mı?")) return;
     if (status === "published") {
       const warnings = [...reviewWarnings];
+      if (!comparisonReady) warnings.unshift("Tam arşiv henüz karşılaştırılmadı. Emin değilseniz taslağı kaydedin.");
       if (sameTitle || comparison.similarity >= 70) warnings.unshift("Başlık veya metin mevcut bir yazıyla örtüşüyor.");
       if (warnings.length && !window.confirm("Yayın öncesi kalite uyarıları:\n\n" + warnings.join("\n\n") + "\n\nBilgileri gözden geçirdiniz mi? Emin değilseniz taslağı kaydedin.")) return;
     }
@@ -205,7 +206,7 @@ export default function ArticleEditor({ current, posts, password }: Props) {
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.error || "Kayıt başarısız.");
       dirty.current = false;
-      sessionStorage.setItem("antalya_editor_notice", status === "draft" ? "Taslak kaydedildi." : published ? "Yazı güncellendi." : "Yazı yayınlandı.");
+      try { sessionStorage.setItem("antalya_editor_notice", status === "draft" ? "Taslak kaydedildi." : published ? "Yazı güncellendi." : "Yazı yayınlandı."); } catch {}
       window.location.replace("/blog-panel");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Kayıt başarısız.");
@@ -292,9 +293,10 @@ export default function ArticleEditor({ current, posts, password }: Props) {
           </div>}
           <div className="ed-match">
             <strong>Site içi benzerlik</strong>
-            <span>{comparison.count < 30 && !comparison.similarity ? "En az 30 kelime" : "%"+comparison.similarity}</span>
+            <span>{!comparisonReady ? "Ön kontrol" : comparison.count < 30 && !comparison.similarity ? "En az 30 kelime" : "%"+comparison.similarity}</span>
             <small>{comparison.match && comparison.similarity >= 10 ? "En çok örtüşen yazı · " + comparison.match + ". " : ""}
               {otherPosts.length} kayıtla karşılaştırılır. Yalnızca bu sitedeki kelime dizilerini kontrol eder.</small>
+            {!comparisonReady && <small role="status">{comparisonError || "Tam arşiv arka planda yükleniyor; mevcut sonuç kısmi."}{comparisonError && retryComparison && <button type="button" onClick={retryComparison}> Yeniden dene</button>}</small>}
           </div>
         </section>
 
