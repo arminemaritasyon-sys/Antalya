@@ -18,11 +18,7 @@ function extension(type: string) {
   return null;
 }
 
-/**
- * Cloudflare R2 replacement for the former Vercel Blob client upload route.
- * Accepts multipart/form-data with one or more "files" fields and returns
- * same-origin /api/media URLs, so no Vercel storage credentials are required.
- */
+// Store files in R2 and return same-origin media paths.
 export async function POST(request: Request) {
   try {
     const origin = request.headers.get("origin");

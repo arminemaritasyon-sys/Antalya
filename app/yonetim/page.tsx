@@ -11,26 +11,6 @@ export default function AdminPage(){
  async function load(){setLoading(true);try{const r=await fetch("/api/admin/listings",{cache:"no-store"});if(!r.ok)throw new Error("İlanlar alınamadı. Oturumun açık olduğundan emin ol.");setItems(await r.json());}catch(e){setMessage(e instanceof Error?e.message:"Liste yüklenemedi.");}finally{setLoading(false);}}
  useEffect(()=>{let active=true;fetch("/api/admin/login",{cache:"no-store"}).then(r=>r.json()).then(d=>{if(active)setLogged(Boolean(d.authenticated));}).catch(()=>{if(active)setLogged(false);}).finally(()=>{if(active)setCheckingSession(false);});return()=>{active=false;};},[]);
  useEffect(()=>{if(logged)void load();},[logged]);
- async function migrateImages(){
-  if(!window.confirm("Eski Vercel fotoğrafları Cloudflare R2 deposuna aktarılacak. Mevcut ilanlar ve fotoğraf kayıtları korunacak. Başlatılsın mı?"))return;
-  setBusy(true);setMessage("Eski fotoğraflar güvenli depoya aktarılıyor…");
-  let total=0;
-  try{
-   for(let i=0;i<30;i++){
-    const r=await fetch("/api/admin/migrate-images",{method:"POST"});
-    const d=await r.json();
-    if(!r.ok)throw new Error(d.error||"Fotoğraf aktarımı başarısız.");
-    total+=Number(d.migrated||0);
-    if(Array.isArray(d.failures)&&d.failures.length)throw new Error(d.failures.slice(0,2).join(" | "));
-    if(!d.remaining){setMessage(total?total+" fotoğraf Cloudflare'a aktarıldı.":"Aktarılacak eski Vercel fotoğrafı bulunamadı.");await load();return;}
-    if(!d.migrated)throw new Error("Bazı eski fotoğraf adresleri aktarılamadı. Kayıtlar korunarak işlem durduruldu.");
-    setMessage(total+" fotoğraf aktarıldı; devam ediliyor…");
-   }
-   setMessage(total+" fotoğraf aktarıldı. Kalan fotoğraflar için işlemi yeniden başlat.");
-   await load();
-  }catch(e){setMessage(e instanceof Error?e.message:"Fotoğraf aktarımı tamamlanamadı.");}
-  finally{setBusy(false);}
- }
  async function login(e:FormEvent){e.preventDefault();setBusy(true);setMessage("");try{const r=await fetch("/api/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password})});if(r.ok)setLogged(true);else setMessage("Şifre hatalı.");}catch{setMessage("Giriş başarısız.");}finally{setBusy(false);}}
  function edit(item:Listing){setForm({slug:item.slug,name:item.name,city:item.city||"Antalya",district:item.district||item.area,age:String(item.age),description:item.description||"",contact_phone:item.contact_phone||"",seo_title:item.seo_title||"",seo_description:item.seo_description||"",published:item.published,coverImage:item.cover_image||item.images?.[0]||"",images:item.images||[]});setCoverFile(null);setFiles(null);window.scrollTo({top:0,behavior:"smooth"});}
  function reset(){setForm(blank);setCoverFile(null);setFiles(null);const el=document.getElementById("admin-photos") as HTMLInputElement|null;if(el)el.value="";const cover=document.getElementById("admin-cover") as HTMLInputElement|null;if(cover)cover.value="";}
@@ -49,7 +29,7 @@ export default function AdminPage(){
  if(!logged)return <main className="admin-login"><form className="login-panel" onSubmit={login}><div className="admin-brand">A<span>•</span></div><h1>Yönetim Paneli</h1><p>Antalya Profil Vitrini · Güvenli yönetici girişi</p><label>Yönetici şifresi<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required autoComplete="current-password"/></label><button disabled={busy}>{busy?"Kontrol ediliyor…":"Giriş yap"}</button>{message&&<small>{message}</small>}</form></main>;
  return <main className="admin-dashboard">
   <aside className="admin-sidebar"><div className="admin-brand">A<span>•</span></div><strong>ANTALYA</strong><small>YÖNETİM MERKEZİ</small><nav><a className="selected" href="#dashboard">▦ Genel Bakış</a><a href="#editor">＋ İlan ekle</a><a href="#listing-table">▤ İlanlar</a></nav><div className="sidebar-bottom"><a href="/" target="_blank">Siteyi aç ↗</a><button onClick={async()=>{await fetch("/api/admin/login",{method:"DELETE"});setLogged(false);}}>Güvenli çıkış</button></div></aside>
-  <section className="admin-main" id="dashboard"><header className="admin-top"><div><span>YÖNETİM / KONTROL PANELİ</span><h1>Kontrol Paneli</h1></div><button className="refresh-btn" onClick={()=>void load()} disabled={loading}>↻ Yenile</button><button className="refresh-btn" onClick={()=>void migrateImages()} disabled={busy||loading}>Eski fotoğrafları düzelt</button></header>
+  <section className="admin-main" id="dashboard"><header className="admin-top"><div><span>YÖNETİM / KONTROL PANELİ</span><h1>Kontrol Paneli</h1></div><button className="refresh-btn" onClick={()=>void load()} disabled={loading}>↻ Yenile</button></header>
    <div className="admin-stats"><div><span>TOPLAM İLAN</span><b>{items.length}</b></div><div><span>YAYINDA</span><b>{items.filter(x=>x.published).length}</b></div><div><span>TASLAK</span><b>{items.filter(x=>!x.published).length}</b></div></div>
    <div className="admin-columns">
     <form className="editor-panel" id="editor" onSubmit={save}>

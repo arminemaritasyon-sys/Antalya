@@ -22,7 +22,7 @@ function cleanDomain(value: unknown) {
 export async function POST(req: Request) {
   if (!authorized(req)) return NextResponse.json({ error: "Yetkisiz." }, { status: 401 });
   const key = process.env.HYPESTAT_API_KEY;
-  if (!key) return NextResponse.json({ error: "HYPESTAT_API_KEY bulunamadı. Vercel Production ortam değişkenini kontrol et." }, { status: 503 });
+  if (!key) return NextResponse.json({ error: "HYPESTAT_API_KEY bulunamadı. Cloudflare Worker ayarlarını kontrol et." }, { status: 503 });
   try {
     const body = await req.json();
     const rawDomains = Array.isArray(body.domains) ? body.domains : String(body.domains || "").split(/[\n,;]+/);

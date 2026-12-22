@@ -1,3 +1,5 @@
+process.env.NEXT_TELEMETRY_DISABLED = "1";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
@@ -10,7 +12,6 @@ const nextConfig = {
   },
   images: {
     unoptimized: true,
-    remotePatterns: [{ protocol: "https", hostname: "**.public.blob.vercel-storage.com" }],
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 2592000
   }

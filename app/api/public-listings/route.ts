@@ -30,8 +30,7 @@ export async function POST(request: Request) {
       let parsed: URL;
       try { parsed = new URL(imageUrl, siteOrigin); } catch { return NextResponse.json({ error: "Fotoğraf bağlantısı geçersiz." }, { status: 400 }); }
       const cloudflareImage = parsed.origin === siteOrigin && parsed.pathname.startsWith("/api/media/listings/");
-      const legacyBlobImage = parsed.protocol === "https:" && parsed.hostname.endsWith(".public.blob.vercel-storage.com") && parsed.pathname.startsWith("/listings/");
-      if (!cloudflareImage && !legacyBlobImage)
+      if (!cloudflareImage)
         return NextResponse.json({ error: "Fotoğraf depolama bağlantısı doğrulanamadı." }, { status: 400 });
     }
     stage = "veritabanı bağlantısı";
